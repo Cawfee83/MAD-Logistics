@@ -27,9 +27,12 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
+**0.1.17 physical outgoing pickups.** Player liked 0.1.16 movement. Each station now persists two cargo slots in the warehouse controller. Before pickup simulate room in loaded, correctly paired aisle-facing rack chests, subtracting other in-flight cargo. Only remove fitting outgoing amounts. Walk the courier to the rack after returning and recheck space. Hold cargo and retry when space disappears. Recall and dusk wait for deposit. Teardown checks cargo. Request icons stay in the mailbox and request-only visits remain inspections. No incoming deliveries, worker posting or RS transfers yet.
+
+Next use Gary’s mailbox with one registered empty double chest, then test three different outgoing stacks, a partial fit, another courier, recall and a reload while carrying. Observe the crew page for Carrying goods, Storing goods or Need rack space. Simulated pickup and five standalone suites passed and partial Java compilation passed with cached classes and stubs. Full Gradle, added Minecraft CargoCheck persistence assertions and gameplay still pending.
+
 **0.1.16 outdoor idle correction.** In 0.1.15 couriers approached even dark boxes and ran straight back. Casual travel now targets sampled surface stops around Farming controllers known to the loaded mailbox directory. It favors paths and spreads out crew destinations. Aim for 3–6 stops including a pause at each, then walk home. Failed routes and scarce terrain can shorten a stroll. Only claimed mail, its inspection return, or a recall/shift return use running speed. Unlit boxes are never social targets. No inventory transfers.
 
-Next watch a full outing with Gary’s torch out, then light it during a walk and check one courier runs to inspect and returns. Verify doors and dusk recall. Five isolated tests and partial compilation with cached classes and dependency stubs passed. Full build and live movement pending.
 
 **0.1.15 village patrol and inspection test.** The player confirmed Gary's automatic pairing, duplicate exclusion and reassignment on 0.1.14. Loaded assigned mailboxes stand in for workplaces within 256 blocks. Idle couriers walk, pause and look around. One social visitor per workplace per crew. Unoccupied residents wander racks. Visible blue signals within 20 blocks create shared reports. One courier runs, looks at the box for two seconds and runs home. Busy couriers can report another signal. Inspection leaves contents and torch untouched. PilotInspected persists until all requests and outgoing goods clear. Remove this test latch when real pickup replaces inspection.
 
@@ -81,7 +84,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.16 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.17 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 

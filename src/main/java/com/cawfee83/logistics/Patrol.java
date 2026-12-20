@@ -56,7 +56,11 @@ final class Patrol {
     private static void look(Courier c,BlockPos p){
         c.getLookControl().setLookAt(p.getX()+.5,p.getY()+1.5,p.getZ()+.5,35,25);
     }
-    int work(Courier c,Hall hall,int index,List<Mailbox.Post> sites,List<BlockPos> centers,Courier[] crew,Sightings board,int[] budget){
+    void report(Courier c,Mailbox.Post post,Sightings board){
+        var pos=post.getBlockPos();
+        if(post.pending()&&sees(c,pos))board.spot(pos.asLong());
+    }
+    int work(Warehouse.Record home,Courier c,Hall hall,int index,List<Mailbox.Post> sites,List<BlockPos> centers,Courier[] crew,Sightings board,int[] budget){
         var level=(ServerLevel)c.level();
         long now=level.getGameTime();
         var rng=c.getRandom();
@@ -123,9 +127,20 @@ final class Patrol {
             if(!near(c,goal,2.2)||!sees(c,goal))start(c,RUN,goal,now);
             else if(now<until)return INSPECT;
             else{
-                // Inspection pilot only. Leave the signal and all stacks untouched.
-                current.inspected();
-                returnHome(c,hall,index,now);
+                if(current.out.isEmpty()){
+                    // Request icons are not physical goods. Keep them for the request milestone.
+                    current.inspected();
+                    returnHome(c,hall,index,now);
+                }else if(home.crew.cargo[index].pickup(home,current,level,home.crew.cargo)){
+                    if(!current.out.isEmpty())board.defer(goal.asLong(),c.getId(),now+80);
+                    else current.inspected();
+                    home.crew.noSpace[index]=0;
+                    returnHome(c,hall,index,now);
+                }else{
+                    home.crew.noSpace[index]=now+400;
+                    board.defer(goal.asLong(),c.getId(),now+600);
+                    walkHome(c,hall,index,now);
+                }
             }
         }
         if(!travel(c,now,budget)&&!headingHome()){

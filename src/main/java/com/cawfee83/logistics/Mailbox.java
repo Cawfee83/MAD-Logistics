@@ -96,7 +96,7 @@ final class Mailbox extends Block implements EntityBlock {
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
         private boolean inspected;
-        boolean pending(){return !inspected&&(!out.isEmpty()||!requests.isEmpty());}
+        boolean pending(){return !out.isEmpty()||!inspected&&!requests.isEmpty();}
         void inspected(){
             inspected=true;
             setChanged();

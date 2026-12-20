@@ -1,0 +1,115 @@
+package com.cawfee83.logistics;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+
+/** Cargo lives on the persistent warehouse, never on a disposable courier body. */
+final class Cargo {
+    final SimpleContainer pack=new SimpleContainer(2);
+    private BlockPos aisle;
+    private long retry,recheck;
+    private record Rack(BlockPos aisle,Container chest){}
+    private static List<Rack> racks(ServerLevel level,Hall hall){
+        var all=new ArrayList<Rack>();
+        for(int x:new int[]{1,12})for(int bay=0;bay<4;bay++)for(int y=0;y<4;y++){
+            int z=Hall.bay(bay);
+            var a=hall.at(x,y,z);
+            var b=hall.at(x,y,z+1);
+            var inward=hall.rotation().rotate(x==1?Direction.EAST:Direction.WEST);
+            var stance=hall.at(x==1?2:11,0,z);
+            if(!level.hasChunkAt(a)||!level.hasChunkAt(b)||!level.hasChunkAt(stance)
+                ||!level.hasChunkAt(a.relative(inward.getOpposite()))||!level.hasChunkAt(b.relative(inward.getOpposite()))
+                ||!Hall.pair(level,a,b,inward)||!Hall.pair(level,b,a,inward))continue;
+            if(level.getBlockEntity(a) instanceof ChestBlockEntity left
+                &&level.getBlockEntity(b) instanceof ChestBlockEntity right
+                &&left.getLootTable()==null&&right.getLootTable()==null){
+                all.add(new Rack(stance,left));
+                all.add(new Rack(stance,right));
+            }
+        }
+        return all;
+    }
+    // Simulate on a private slot list before taking anything out of the world.
+    static int reserve(List<ItemStack> slots,ItemStack item){
+        int left=item.getCount();
+        for(int pass=0;pass<2&&left>0;pass++)for(int i=0;i<slots.size()&&left>0;i++){
+            var old=slots.get(i);
+            if(old.isEmpty()!=(pass==1))continue;
+            if(!old.isEmpty()&&!ItemStack.isSameItemSameComponents(old,item))continue;
+            int count=Math.min(left,item.getMaxStackSize()-old.getCount());
+            if(count<=0)continue;
+            slots.set(i,item.copyWithCount(old.getCount()+count));
+            left-=count;
+        }
+        return item.getCount()-left;
+    }
+    boolean pickup(Warehouse.Record home,Mailbox.Post post,ServerLevel level,Cargo[] crew){
+        if(!pack.isEmpty()||post.isRemoved()||level.getBlockEntity(post.getBlockPos())!=post)return false;
+        var slots=new ArrayList<ItemStack>();
+        for(var rack:racks(level,home.hall()))
+            for(int i=0;i<rack.chest.getContainerSize();i++)slots.add(rack.chest.getItem(i));
+        for(var other:crew)for(var item:other.pack.getItems())if(!item.isEmpty())reserve(slots,item);
+        int next=0;
+        for(int i=0;i<post.out.getContainerSize()&&next<pack.getContainerSize();i++){
+            var item=post.out.getItem(i);
+            if(item.isEmpty())continue;
+            int count=reserve(slots,item);
+            if(count>0)pack.setItem(next++,post.out.removeItem(i,count));
+        }
+        if(pack.isEmpty())return false;
+        aisle=null;retry=0;
+        home.setChanged();
+        return true;
+    }
+    private record Move(Rack rack,int slot,int packSlot,int count){}
+    private Move find(ServerLevel level,Hall hall){
+        var options=racks(level,hall);
+        for(int pass=0;pass<2;pass++)for(var rack:options){
+            var box=rack.chest;
+            for(int i=0;i<box.getContainerSize();i++){
+                var old=box.getItem(i);
+                if(old.isEmpty()!=(pass==1))continue;
+                for(int j=0;j<pack.getContainerSize();j++){
+                    var stack=pack.getItem(j);
+                    if(stack.isEmpty()||!box.canPlaceItem(i,stack)
+                        ||!old.isEmpty()&&!ItemStack.isSameItemSameComponents(old,stack))continue;
+                    int count=Math.min(stack.getCount(),box.getMaxStackSize(stack)-old.getCount());
+                    if(count>0)return new Move(rack,i,j,count);
+                }
+            }
+        }
+        return null;
+    }
+    int deliver(Warehouse.Record home,ServerLevel level,Courier c){
+        long now=level.getGameTime();
+        if(aisle!=null&&now<recheck&&!c.walk(aisle,1.2))return 16;
+        if(now<retry)return 17;
+        // Resolve the actual chest again on arrival. A player may have filled or removed it.
+        var move=find(level,home.hall());
+        if(move==null){aisle=null;retry=now+60;return 17;}
+        aisle=move.rack.aisle;
+        recheck=now+60;
+        if(!c.walk(aisle,1.2))return 16;
+        var box=move.rack.chest;
+        var stack=pack.getItem(move.packSlot);
+        box.setItem(move.slot,stack.copyWithCount(box.getItem(move.slot).getCount()+move.count));
+        stack.shrink(move.count);
+        box.setChanged();
+        home.setChanged();
+        aisle=null;
+        return 16;
+    }
+    void save(CompoundTag tag,int i,HolderLookup.Provider provider){
+        if(!pack.isEmpty())tag.put("CourierCargo"+i,ContainerHelper.saveAllItems(new CompoundTag(),pack.getItems(),provider));
+    }
+    void load(CompoundTag tag,int i,HolderLookup.Provider provider){
+        pack.getItems().clear();
+        ContainerHelper.loadAllItems(tag.getCompound("CourierCargo"+i),pack.getItems(),provider);
+        aisle=null;retry=0;
+    }
+}

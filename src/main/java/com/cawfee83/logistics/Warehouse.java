@@ -49,6 +49,11 @@ final class Warehouse extends Block implements EntityBlock {
             }
         };
     }
+    @Override protected void onRemove(BlockState s,Level level,BlockPos pos,BlockState next,boolean moving){
+        if(!next.is(this)&&level instanceof ServerLevel server&&level.getBlockEntity(pos) instanceof Record home)
+            for(var cargo:home.crew.cargo)Containers.dropContents(server,pos,cargo.pack);
+        super.onRemove(s,level,pos,next,moving);
+    }
     @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new Record(p,s);}
     @Override public void appendHoverText(ItemStack stack,Item.TooltipContext context,List<Component> text,TooltipFlag flag){
         text.add(Component.literal("Distribution Hall • 14 × 17 • 32 double chests"));
@@ -84,7 +89,7 @@ final class Warehouse extends Block implements EntityBlock {
         Hall hall(){return new Hall(raisedController?worldPosition.below():worldPosition,Rotation.values()[facing],raisedController,rearRail);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
-            crew.save(tag);
+            crew.save(tag,r);
             tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(planned!=null){
@@ -96,7 +101,7 @@ final class Warehouse extends Block implements EntityBlock {
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
-            crew.load(tag);
+            crew.load(tag,r);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
             facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");raisedController=tag.getBoolean("RaisedController");rearRail=tag.getBoolean("RearRail");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
@@ -147,6 +152,7 @@ final class Warehouse extends Block implements EntityBlock {
         var before=new LinkedHashMap<BlockPos,BlockState>();
         var saved=new ListTag();
         boolean undo=data.built;
+        if(undo&&data.crew.loaded())return "Wait for cargo to unload or make room in rack chests";
         if(undo&&!data.crew.prepareRemoval(data))return "Couriers recalled • wait for packs, remove extras and retry";
         var protection=undo?HallProtection.get(l):null;
         BlockPos source=data.getBlockPos();

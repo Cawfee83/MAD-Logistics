@@ -154,7 +154,7 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
         }
         return n;
     }
-    private static boolean pair(Level l,BlockPos a,BlockPos b,Direction inward){
+    static boolean pair(Level l,BlockPos a,BlockPos b,Direction inward){
         var s=l.getBlockState(a);
         return joined(s,a,b,inward)&&l.getBlockState(a.relative(inward.getOpposite())).is(RACK.get());
     }

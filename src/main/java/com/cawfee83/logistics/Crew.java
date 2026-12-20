@@ -11,6 +11,9 @@ import static com.cawfee83.logistics.Logistics.*;
 final class Crew {
     final Courier[] workers=new Courier[4];
     final int[] status=new int[4];
+    final Cargo[] cargo={new Cargo(),new Cargo(),new Cargo(),new Cargo()};
+    final long[] noSpace=new long[4];
+    boolean loaded(){for(var bag:cargo)if(!bag.pack.isEmpty())return true;return false;}
     private int carried,recalled,sleepers;
     static BlockPos hook(Hall h,int i){return h.at(i<2?2:11,-3,i%2==0?5:10);}
     static BlockPos approach(Hall h,int i){return h.at(i<2?3:10,-4,i%2==0?5:10);}
@@ -23,12 +26,14 @@ final class Crew {
         return -1;
     }
     boolean away(int i){return (carried&Shift.bit(i))!=0;}
-    void save(CompoundTag tag){
+    void save(CompoundTag tag,net.minecraft.core.HolderLookup.Provider provider){
+        for(int i=0;i<4;i++)cargo[i].save(tag,i,provider);
         tag.putInt("SleepingCrew",sleepers);
         tag.putInt("WornPacks",carried);
         tag.putInt("Recalled",recalled);
     }
-    void load(CompoundTag tag){
+    void load(CompoundTag tag,net.minecraft.core.HolderLookup.Provider provider){
+        for(int i=0;i<4;i++)cargo[i].load(tag,i,provider);
         sleepers=tag.getInt("SleepingCrew")&15;
         carried=tag.getInt("WornPacks")&15;
         recalled=tag.getInt("Recalled")&15;
@@ -90,14 +95,14 @@ final class Crew {
             }
             var hookState=level.getBlockState(pos);
             // Missing hooks must not permanently strand a checked-out backpack.
-            if(hookState.isAir()&&away(i)){
+            if(hookState.isAir()&&away(i)&&cargo[i].pack.isEmpty()){
                 if(i!=0)Block.popResource(level,pos,new net.minecraft.world.item.ItemStack(PACK.get()));
                 carried&=~Shift.bit(i);
                 reset(home,i);
                 continue;
             }
-            if(!hookState.is(STAND.get())){status[i]=8;continue;}
-            boolean hanging=hookState.getValue(Hook.PACKED);
+            if(!hookState.is(STAND.get())&&cargo[i].pack.isEmpty()){status[i]=8;continue;}
+            boolean hanging=hookState.is(STAND.get())&&hookState.getValue(Hook.PACKED);
             int action=Shift.next(level.getDayTime(),powered,(recalled&Shift.bit(i))!=0,hanging,away(i));
             if(action==0){retire(i);continue;}
             if(hanging&&away(i)){status[i]=8;continue;}
@@ -120,6 +125,12 @@ final class Crew {
                 continue;
             }
             status[i]=action;
+            if(!cargo[i].pack.isEmpty()){
+                for(var post:sites)c.patrol.report(c,post,directory.reports);
+                if(c.patrol.recall(c,hall,i,directory.reports,searches))status[i]=18;
+                else status[i]=cargo[i].deliver(home,level,c);
+                continue;
+            }
             if(action==4&&c.patrol.recall(c,hall,i,directory.reports,searches))continue;
             if(action==2||action==4){
                 if(!c.walk(feet,1.0))continue;
@@ -128,7 +139,10 @@ final class Crew {
                 carried=puttingOn?carried|Shift.bit(i):carried&~Shift.bit(i);
                 c.wear(puttingOn);
                 home.setChanged();
-            }else if(action==3)status[i]=c.patrol.work(c,hall,i,sites,centers,workers,directory.reports,searches);
+            }else if(action==3){
+                status[i]=c.patrol.work(home,c,hall,i,sites,centers,workers,directory.reports,searches);
+                if(level.getGameTime()<noSpace[i]&&cargo[i].pack.isEmpty()&&status[i]!=12&&status[i]!=13)status[i]=17;
+            }
             else if(action==9){
                 if(c.isSleeping()){status[i]=6;continue;}
                 if(!c.walk(feet,0.85))continue;
