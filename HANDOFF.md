@@ -6,6 +6,8 @@
 
 **Confirmed in game.** Gary empties the whole mailbox in one visit. Two couriers worked together on a delivery.
 
+**Shared seed demand.** Standalone Phil requested 128 wheat seeds while Gary also requested wheat seeds. A courier spotted the blue flame but initially struggled with the hill. Phil received enough to plant before bedtime. Exact quantities, Gary’s fulfillment and route recovery mechanism remain unverified.
+
 **Next check in Neo Testing.** Watch a third visitor approach a busy mailbox. Verify the workers take turns at the envelope and resume their routes without getting stuck.
 
 ## MAD Workshop • Windows
