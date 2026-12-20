@@ -49,16 +49,22 @@ public final class Courier extends PathfinderMob {
     }
     boolean walk(BlockPos pos,double speed){
         var center=Vec3.atBottomCenterOf(pos);
-        if(distanceToSqr(center)<1.15){
+        double dx=center.x-getX(),dy=center.y-getY(),dz=center.z-getZ();
+        if(Shift.arrived(dx,dy,dz)){
             getNavigation().stop();
             target=null;
             return true;
         }
         long now=level().getGameTime();
         if(!pos.equals(target)||now>=nextWalk){
-            getNavigation().moveTo(center.x,center.y,center.z,speed);
+            // The default overload accepts a neighboring path node. Aim at the
+            // actual approach tile so the last node agrees with the reach check.
+            getNavigation().moveTo(center.x,center.y,center.z,0,speed);
             target=pos;
             nextWalk=now+40;
+        }
+        if(getNavigation().isDone()&&Shift.finalStep(dx,dy,dz)&&getNavigation().isStableDestination(pos)){
+            getMoveControl().setWantedPosition(center.x,center.y,center.z,speed);
         }
         return false;
     }

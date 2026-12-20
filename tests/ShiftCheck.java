@@ -2,6 +2,16 @@ package com.cawfee83.logistics;
 
 public class ShiftCheck {
     public static void main(String[] args){
+        for(int sign:new int[]{-1,1}){
+            assert !Shift.arrived(1.25*sign,0,0);
+            assert Shift.finalStep(1.25*sign,0,0);
+            assert Shift.finalStep(0,0,1.25*sign);
+            assert Shift.arrived(.4*sign,0,.4);
+            assert !Shift.finalStep(.4*sign,0,.4);
+            assert !Shift.finalStep(0,sign,0);
+            assert !Shift.arrived(0,sign,0);
+            assert !Shift.finalStep(2*sign,0,0);
+        }
         for(long day:new long[]{0,24000,24000L*100000}){
             for(boolean power:new boolean[]{false,true}){
                 for(boolean recall:new boolean[]{false,true}){

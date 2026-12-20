@@ -4,6 +4,12 @@ package com.cawfee83.logistics;
 final class Shift {
     static final String[] NAMES={"Pip","Hazel","Jasper","Clover"};
     static final String[] STATUS={"Empty hook","Off duty","Collecting pack","On rounds","Returning pack","Relaxing","Sleeping","Recalled","Waiting for access","Heading to bed"};
+    static boolean arrived(double dx,double dy,double dz){
+        return Math.abs(dy)<0.5 && dx*dx+dz*dz<=0.8*0.8;
+    }
+    static boolean finalStep(double dx,double dy,double dz){
+        return Math.abs(dy)<0.5 && dx*dx+dz*dz<=1.6*1.6 && !arrived(dx,dy,dz);
+    }
     static int stage(long time){
         long t=Math.floorMod(time,24000L);
         return t<12200?0:t<15000?1:2;

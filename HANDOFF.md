@@ -10,7 +10,9 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
-**0.1.6 resident pilot, milestone 1.** In-game report, Dec 20 — Pip reached the ground floor wearing the backpack, the assigned basement hook was empty and the front clasp was visible. Continuous rounds unconfirmed. Next check the return downstairs and rehanging at 12200, then sleep at 15000 and morning pickup. One starter courier (Pip), plus Hazel, Jasper and Clover from additional packs. Names and appearance are provisional. Controller NBT owns checked-out packs, recall and sleep claims. Unsaved bodies respawn at stations on reload. The rendered uniform uses a villager model, taiga coat, harness and the Logistics pack. Work 0–12199 with redstone, relax 12200–14999, sleep from 15000. Unpowered couriers stay home. No inventory transfers yet.
+**0.1.7 — retest the evening return at 12200.** In 0.1.6 Pip descended to the basement but stopped near his empty hook still wearing his pack. Likely cause is default pathfinding accepting a neighboring tile outside interaction reach. Now requests the exact approach tile with a short same-level finishing step. Standalone reach and shift tests passed, partial Java compile with temporary dependency stubs passed. Full build and gameplay unverified. Watch for the backpack to move to the hook, then check sleep at 15000 and pickup in the morning.
+
+**0.1.6 resident pilot, milestone 1.** In-game report, Dec 20 — Pip reached the ground floor wearing the backpack, the assigned basement hook was empty and the front clasp was visible. Continuous rounds unconfirmed. One starter courier (Pip), plus Hazel, Jasper and Clover from additional packs. Names and appearance are provisional. Controller NBT owns checked-out packs, recall and sleep claims. Unsaved bodies respawn at stations on reload. The rendered uniform uses a villager model, taiga coat, harness and the Logistics pack. Work 0–12199 with redstone, relax 12200–14999, sleep from 15000. Unpowered couriers stay home. No inventory transfers yet.
 
 Right-click an active empty hook with an empty hand to recall. After return, click again to retrieve an extra pack or resume Pip. Check return navigation, sleep, reloading mid-shift and overnight, no duplicate recruitment, and dismantling after recall. Check the Couriers tab for live status. Survival protection testing remains outstanding.
 
@@ -30,7 +32,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.6 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.7 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 
