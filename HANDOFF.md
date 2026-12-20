@@ -4,6 +4,8 @@
 
 **Logistics 0.1.28** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
 
+**In progress — warehouse Requests tab.** Add a live read-only list for testing shared demand before further worker expansion. Show pending pickups, collected orders, destinations, quantities, status and assigned couriers. Keep dispatch unchanged.
+
 **Confirmed in game.** Gary empties the whole mailbox in one visit. Two couriers worked together on a delivery.
 
 **Shared seed demand.** Phil’s first 128-seed paper appeared fulfilled and he requested 32 more. Gary received seeds after the player unchecked them and restocked the warehouse. The previous input save did not invalidate an existing ticket.
