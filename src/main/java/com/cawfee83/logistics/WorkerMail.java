@@ -89,6 +89,35 @@ public final class WorkerMail {
         if(post)p.write(slot,new OrderNote(key,total,choices,values,keep));
         return true;
     }
+    /** Invalidate the ticket just like manual cancellation. The warehouse releases
+     * both runners and returns packed goods. No inbox or player paper is touched. */
+    public static void restrictCompost(BlockEntity worker,Set<?> allowed){
+        var p=find(worker);
+        if(p==null)return;
+        for(int i=0;i<p.notes.length;i++){
+            var old=p.notes[i];
+            if(old==null||!(old.key.equals("compost")||old.key.equals("legacy")))continue;
+            boolean changed=false;
+            for(var option:old.options)if(!allowed.contains(option.getItem())){changed=true;break;}
+            if(!changed)continue;
+            var kept=new ArrayList<ItemStack>();
+            int[] values=new int[old.options.size()],keep=new int[values.length];
+            for(int j=0;j<values.length;j++){
+                var sample=old.options.get(j);
+                if(!allowed.contains(sample.getItem()))continue;
+                values[kept.size()]=old.value[j];
+                keep[kept.size()]=old.keep[j];
+                kept.add(sample);
+            }
+            int size=kept.size();
+            if(size==0||old.done()){p.write(i,null);continue;}
+            var revised=new OrderNote(old.key,old.total,kept,
+                Arrays.copyOf(values,size),Arrays.copyOf(keep,size));
+            revised.remaining=old.remaining;
+            revised.revision=old.revision+1;
+            p.write(i,revised);
+        }
+    }
     public static boolean waiting(BlockEntity worker){
         var p=find(worker);
         if(p!=null)for(var n:p.notes)if(n!=null&&!n.key.isEmpty())return true;

@@ -2,13 +2,15 @@
 
 ## Resume here
 
-**Logistics 0.1.27** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
+**Logistics 0.1.28** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
 
 **Confirmed in game.** Gary empties the whole mailbox in one visit. Two couriers worked together on a delivery.
 
-**Shared seed demand.** Standalone Phil requested 128 wheat seeds while Gary also requested wheat seeds. A courier spotted the blue flame but initially struggled with the hill. Phil received enough to plant before bedtime. Exact quantities, Gary’s fulfillment and route recovery mechanism remain unverified.
+**Shared seed demand.** Phil’s first 128-seed paper appeared fulfilled and he requested 32 more. Gary received seeds after the player unchecked them and restocked the warehouse. The previous input save did not invalidate an existing ticket.
 
-**Next check in Neo Testing.** Watch a third visitor approach a busy mailbox. Verify the workers take turns at the envelope and resume their routes without getting stuck.
+**Next in Neo Testing — Farming 0.7.32 and Logistics 0.1.28.** Leave wheat seeds unchecked at the composter, inspect its existing paper and restock seeds. Verify no new seeds arrive there. Check packed cargo returns and approved alternatives remain. Farming filters saved papers on input save and every second while loaded. Logistics replaces affected tickets, preserving remaining points and Keep credit, or clears empty papers. Player papers and delivered inventory stay untouched. Phil now orders the uncovered planting demand independently of carry capacity. Java 21 stub checks passed for seven ticket phases and the 160-plot case. Full build and in-game checks pending.
+
+**Later check.** Watch a third visitor approach a busy mailbox. Verify the workers take turns at the envelope and resume their routes without getting stuck.
 
 ## MAD Workshop • Windows
 
