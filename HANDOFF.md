@@ -12,7 +12,7 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 **0.1.12 seating and rendering.** Player liked the 0.1.11 couriers, especially individual hat colors and the hand holding a strap. Preserve both. Screenshot showed them sitting by the pillow facing the pack, with cap and arm flicker. Now approach the short foot end and face into the room. Sleep and pickup locations unchanged. Offset the cap from the forehead and enlarge sleeves slightly to separate elbow faces. Partial Java compile with stubs and standalone shift tests passed. Full Gradle, new HallCheck assertions and visuals pending.
 
-Next check 12200 for all four seated at the foot facing inward, move the camera around hat and elbow seams and verify sleep at 15000.
+Player likes the look, including distinct scarves. Minor seated knee/leg Z-fighting remains. Bundle the fix into the next feature build, no standalone build. Next milestone is the delivery network.
 
 **0.1.11 courier appearance.** User wants relaxed, homey workers with Farming-style faces and a slight forward lean under load. Replaced the villager model, crossed arms, robe, nose and chest jewel with a custom articulated model. Each station syncs its own look. Caps, scarves, worn work shirts, boots, one arm bracing the load, separate tired, relaxed and sleeping faces. Pack model and recipe unchanged. No AI or hall changes.
 
