@@ -16,6 +16,7 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.java.srcDirs = ['tests']
 tasks.register('checkHall', JavaExec) {
     dependsOn testClasses
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
     classpath = sourceSets.test.output + sourceSets.main.output + sourceSets.main.compileClasspath
     classpath += fileTree(layout.buildDirectory.dir("moddev/artifacts")) { include "*minecraft-resources.jar" }
     mainClass = 'com.cawfee83.logistics.HallCheck'
