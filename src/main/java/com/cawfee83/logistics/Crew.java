@@ -15,6 +15,9 @@ final class Crew {
     static BlockPos hook(Hall h,int i){return h.at(i<2?2:11,-3,i%2==0?5:10);}
     static BlockPos approach(Hall h,int i){return h.at(i<2?3:10,-4,i%2==0?5:10);}
     static BlockPos bed(Hall h,int i){return h.at(i<2?3:10,-4,i%2==0?4:11);}
+    static net.minecraft.core.Direction bedOut(Hall h,int i){
+        return h.rotation().rotate(i<2?net.minecraft.core.Direction.EAST:net.minecraft.core.Direction.WEST);
+    }
     static int station(Hall h,BlockPos pos){
         for(int i=0;i<4;i++)if(hook(h,i).equals(pos))return i;
         return -1;
@@ -131,7 +134,7 @@ final class Crew {
                     home.setChanged();
                     status[i]=6;
                 }else status[i]=8;
-            }else if(action==5)c.relax(pillow,feet);
+            }else if(action==5)c.relax(pillow,bedOut(hall,i));
             else c.walk(feet,0.8);
         }
     }

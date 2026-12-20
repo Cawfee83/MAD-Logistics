@@ -55,7 +55,7 @@ public final class CourierRenderer extends MobRenderer<Courier,CourierRenderer.R
             var neck=body.addOrReplaceChild("head",CubeListBuilder.create(),PartPose.offset(0,-12.3f,-.4f));
             for(int i=0;i<3;i++)
                 neck.addOrReplaceChild("face"+i,box(i*32,0,-4,-9,-4,8,9,8),PartPose.ZERO);
-            neck.addOrReplaceChild("cap",box(0,18,-4.5f,-10,-4,9,3,9)
+            neck.addOrReplaceChild("cap",box(0,18,-4.5f,-10,-4.5f,9,3,9)
                 .texOffs(38,18).addBox(-4.5f,-8,-4.5f,9,2,9,new CubeDeformation(.16f)),PartPose.ZERO);
             body.addOrReplaceChild("scarf",box(0,52,-4.5f,-12.4f,-3.5f,9,2,7)
                 .texOffs(40,52).addBox(-1.4f,-11,-3.9f,3,4,1),PartPose.ZERO);
@@ -63,7 +63,7 @@ public final class CourierRenderer extends MobRenderer<Courier,CourierRenderer.R
             for(int side:new int[]{-1,1}){
                 String name=side<0?"right":"left";
                 straps.addOrReplaceChild(name,box(30,32,-1,-12.6f,-3.6f,2,9,7),PartPose.offset(side*2.85f,0,0));
-                var arm=body.addOrReplaceChild(name,box(50,32,-2,-1,-2,4,6,4),PartPose.offset(side*6,-10,0));
+                var arm=body.addOrReplaceChild(name,CubeListBuilder.create().texOffs(50,32).addBox(-2,-1,-2,4,6,4,new CubeDeformation(.12f)),PartPose.offset(side*6,-10,0));
                 arm.addOrReplaceChild("forearm",box(68,32,-2,0,-2,4,5,4),PartPose.offset(0,5,0));
                 var leg=base.addOrReplaceChild(name,box(86,32,-2,0,-2,4,6,4),PartPose.offset(side*2,12,0));
                 leg.addOrReplaceChild("boot",box(104,32,-2,0,-2,4,6,4),PartPose.offset(0,6,0));

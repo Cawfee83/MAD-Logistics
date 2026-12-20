@@ -8,6 +8,9 @@ import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
 
 // The controller owns the persistent station and pack. The mobile body is transient.
@@ -73,20 +76,23 @@ public final class Courier extends PathfinderMob {
         entityData.set(SEAT,Optional.empty());
         entityData.set(BREAD,false);
     }
-    void relax(BlockPos pillow,BlockPos feet){
-        if(!walk(feet,.8)){stand();return;}
-        var state=level().getBlockState(pillow);
-        if(!state.is(net.minecraft.world.level.block.Blocks.CYAN_BED)
-            ||state.getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED)
-            ||!level().getBlockState(pillow.above()).isAir()){
+    void relax(BlockPos pillow,Direction out){
+        var foot=pillow.relative(out);
+        var landing=foot.relative(out);
+        if(!level().hasChunkAt(foot)||!level().hasChunkAt(landing)){stand();return;}
+        var head=level().getBlockState(pillow);
+        var end=level().getBlockState(foot);
+        if(!head.is(Blocks.CYAN_BED)||!end.is(Blocks.CYAN_BED)
+            ||head.getValue(BedBlock.PART)!=BedPart.HEAD||end.getValue(BedBlock.PART)!=BedPart.FOOT
+            ||head.getValue(BedBlock.FACING)!=out.getOpposite()||end.getValue(BedBlock.FACING)!=out.getOpposite()
+            ||head.getValue(BedBlock.OCCUPIED)||!level().getBlockState(foot.above()).isAir()
+            ||!walk(landing,.8)){
             stand();
             return;
         }
-        // Keep the navigation footprint beside the bed as in Farming's furniture rest.
-        var facing=Direction.fromDelta(feet.getX()-pillow.getX(),0,feet.getZ()-pillow.getZ());
-        if(facing==null){stand();return;}
-        entityData.set(OUT,facing);
-        entityData.set(SEAT,Optional.of(pillow));
+        // Sit on the short end with boots over the floor, facing away from the pillow.
+        entityData.set(OUT,out);
+        entityData.set(SEAT,Optional.of(foot));
     }
     void retire(){
         if(isSleeping())stopSleeping();

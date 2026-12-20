@@ -77,6 +77,12 @@ public class HallCheck {
                 assert m.get(Crew.hook(h,i)).is(STAND.get());
                 assert m.get(Crew.bed(h,i)).is(Blocks.CYAN_BED);
                 assert m.get(Crew.bed(h,i)).getValue(BedBlock.PART)==net.minecraft.world.level.block.state.properties.BedPart.HEAD;
+                var out=Crew.bedOut(h,i);
+                var foot=Crew.bed(h,i).relative(out);
+                assert m.get(foot).getValue(BedBlock.PART)==net.minecraft.world.level.block.state.properties.BedPart.FOOT;
+                assert m.get(foot).getValue(BedBlock.FACING)==out.getOpposite();
+                var landing=foot.relative(out);
+                assert m.get(landing).isAir()&&m.get(landing.above()).isAir()&&!m.get(landing.below()).isAir();
                 var feet=Crew.approach(h,i);
                 assert m.get(feet).isAir()&&m.get(feet.above()).isAir()&&!m.get(feet.below()).isAir();
             }
