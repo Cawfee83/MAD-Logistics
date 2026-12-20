@@ -4,21 +4,23 @@
 
 **Logistics 0.1.27** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
 
-**Next session — verify Gary's pickup in Neo Testing.** Check for Core 0.1.9, Farming 0.7.30 and Logistics 0.1.27. In MAD Workshop select only missing or outdated modules. The player identified outdated Farming after seeing one stack collected per visit. Installation of the fix and the retest are unconfirmed. With Gary empty-handed and chest space available, fill all six Incoming slots including a tool. Expect one visit and a chest deposit. Approved inputs alone can go straight to vats.
+**Confirmed in game.** Gary empties the whole mailbox in one visit. Two couriers worked together on a delivery.
+
+**Next check in Neo Testing.** Watch a third visitor approach a busy mailbox. Verify the workers take turns at the envelope and resume their routes without getting stuck.
 
 ## MAD Workshop • Windows
 
 For updates, give the player the **mod checkboxes, destination and one focused test**. Skip PowerShell unless requested or needed for troubleshooting. Default to **Neo Testing** only. Local means Neo Play. Release is for explicit release preparation. Check the installed version columns before diagnosing a missed update. Keep backups outside mods.
 
-MAD Workshop is a standalone Java 21 desktop app delivered as MAD-Workshop.zip. Its JAR stays outside mods. Git sync uses configured branches, with Mining and Utilities following the local checkout by default. Launch test save optionally installs a Testing-only helper for MAD_Testing. Workshop passed simulated install and rollback checks. Windows operation and the launch helper remain unconfirmed.
+MAD Workshop is a standalone Java 21 desktop app delivered as MAD-Workshop.zip. Its JAR stays outside mods. Git sync uses configured branches, with Mining and Utilities following the local checkout by default. Launch test save optionally installs a Testing-only helper for MAD_Testing. Workshop passed simulated install and rollback checks. The player confirmed Workshop 1.1 works on Windows and MAD_Testing loads automatically after clicking Play in CurseForge.
 
 ## Courier and mailbox checkpoint
 
-- The player confirmed automatic Composter assignment, a 9,344-point paper with ingredient equivalents, working deliveries and the courier inventory view. Seeing one runner was a player observation before the assistance change. Two-person dispatch and waiting turns still need gameplay verification.
+- The player confirmed automatic Composter assignment, a 9,344-point paper with ingredient equivalents, working deliveries and the courier inventory view.
 - `82e49cd` introduced four independent paper slots. Show scribbled paper only. Click samples on the same paper to add required items or quantity, close to post, right-click empty-handed to cancel. A shopping list needs every line. Gary's compost note accepts any mix by organic value. Hover for requested, delivered, outstanding and in-transit quantities. Scroll four options at a time with “+N more”.
 - `464ae98` exposes the whole assigned inbox. Farming `fee78c8` consumes it. Only accepted goods reduce the order. Check space before packing, return excess to the warehouse if the inbox fills en route, and let returning workers discover restocks naturally.
 - `5f22e8a` caps each paper at **two couriers**. Once the first departs, one available patroller can run home to help if stock and unreserved inbox space remain. No literal shout. Each two-slot pack reserves its actual cargo. Pickup and delivery share a short-lived queue at the envelope side. Respect the resident and retry after a bounded wait.
-- After Gary's check, try a large stocked order while others patrol. Watch for “Returning to help”, a maximum of two per paper and orderly turns when a third visitor arrives. Targeted compilation with stubs and simulated 1,200-carrot, reload, full-inbox and queue checks passed. These do not establish in-game behavior.
+- The two-per-paper cap under contention and third-visitor queue still need gameplay verification. Targeted compilation with stubs and simulated 1,200-carrot, reload, full-inbox and queue checks passed. These do not establish in-game behavior.
 
 ## Courier roadmap
 
