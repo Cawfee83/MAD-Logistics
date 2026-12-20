@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"mad_logistics:block/warehouse_controller"}}}
+{"variants":{"lit=false":{"model":"mad_logistics:block/warehouse_controller"},"lit=true":{"model":"mad_logistics:block/warehouse_controller_on"}}}

@@ -38,9 +38,12 @@ public final class Logistics {
         ()->IMenuTypeExtension.create(WarehouseMenu::new));
     static {
         TABS.register(ID,()->CreativeModeTab.builder().title(Component.literal("MAD: Logistics"))
-            .icon(()->new ItemStack(KIT.get())).displayItems((p,o)->{o.accept(KIT.get());o.accept(PACK.get());}).build());
+            .icon(()->new ItemStack(KIT.get())).displayItems((p,o)->{o.accept(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mad_core","corner_foundation")));
+                o.accept(KIT.get());o.accept(PACK.get());}).build());
     }
     public Logistics(IEventBus bus){
+        bus.addListener(Placement::register);
         BLOCKS.register(bus);ITEMS.register(bus);ENTITIES.register(bus);TABS.register(bus);MENUS.register(bus);
     }
 

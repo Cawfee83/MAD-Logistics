@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 final class WarehouseMenu extends AbstractContainerMenu {
     private final Warehouse.Record controller;
     private final BlockPos pos;
-    private final ContainerData data=new SimpleContainerData(10);
+    private final ContainerData data=new SimpleContainerData(11);
     private long next;
     WarehouseMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,buf.readBlockPos(),null);}
     WarehouseMenu(int id,Inventory inv,Warehouse.Record be){this(id,be.getBlockPos(),be);}
@@ -36,6 +36,7 @@ final class WarehouseMenu extends AbstractContainerMenu {
         }
         for(int i=0;i<8;i++)data.set(i,rows[i]);
         data.set(8,count);data.set(9,mask);
+        data.set(10,l.getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK)?1:0);
     }
     @Override public void broadcastChanges(){refresh();super.broadcastChanges();}
     @Override public boolean stillValid(Player p){

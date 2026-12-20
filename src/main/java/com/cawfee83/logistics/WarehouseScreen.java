@@ -40,7 +40,8 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
     @Override protected void renderLabels(GuiGraphics g,int x,int y){
         int n=menu.value(8),mask=menu.value(9);
         label(g,title.getString(),10,9,GOLD);
-        label(g,"Distribution Hall",290-font.width("Distribution Hall"),9,MUTED);
+        boolean on=menu.value(10)!=0; String status=on?"ONLINE":"OFFLINE";
+        label(g,status,290-font.width(status),9,on?GREEN:RED);
         if(n<0){label(g,"Warehouse partially unloaded",12,60,RED);return;}
         if(page==0){
             label(g,"Installed Double Chests",14,58,GOLD);

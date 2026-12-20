@@ -1,6 +1,10 @@
 package com.cawfee83.logistics;
 
 import java.util.*;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.entity.*;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.*;
@@ -20,15 +24,42 @@ import static com.cawfee83.logistics.Logistics.*;
 import static net.minecraft.world.level.block.Blocks.*;
 
 final class Warehouse extends Block implements EntityBlock {
-    Warehouse(){super(Properties.ofFullCopy(IRON_BLOCK).pushReaction(PushReaction.BLOCK).strength(-1,3600000));}
+    Warehouse(){
+        super(Properties.ofFullCopy(IRON_BLOCK).pushReaction(PushReaction.BLOCK).strength(-1,3600000)
+            .lightLevel(s->s.getValue(BlockStateProperties.LIT)?7:0));
+        registerDefaultState(defaultBlockState().setValue(BlockStateProperties.LIT,false));
+    }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(BlockStateProperties.LIT);}
+    static BlockState powered(Level l,BlockPos p){
+        return powerState(l.getBlockState(p.below()));
+    }
+    static BlockState powerState(BlockState below){
+        return CONTROL.get().defaultBlockState().setValue(BlockStateProperties.LIT,below.is(REDSTONE_BLOCK));
+    }
+    @Override public BlockState getStateForPlacement(BlockPlaceContext ctx){return powered(ctx.getLevel(),ctx.getClickedPos());}
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l,BlockState s,BlockEntityType<T> type){
+        if(l.isClientSide)return null;
+        return (world,p,state,be)->{
+            if(world.getGameTime()%5==0){
+                var desired=powered(world,p);
+                if(desired!=state)world.setBlock(p,desired,Block.UPDATE_CLIENTS);
+            }
+        };
+    }
     @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new Record(p,s);}
     @Override public void appendHoverText(ItemStack stack,Item.TooltipContext context,List<Component> text,TooltipFlag flag){
         text.add(Component.literal("Distribution Hall • 14 × 17 • 32 double chests"));
-        text.add(Component.literal("Creative • 5×5 corners • Sneak + right-click to preview or dismantle"));
+        text.add(Component.literal("Creative • 3 MAD Corner Foundations + controller in a 5×5 square"));
+        text.add(Component.literal("Sneak + right-click to preview or dismantle"));
+        text.add(Component.literal("Arrows move • R rotates • Enter builds • Esc cancels"));
+        text.add(Component.literal("Power with a redstone block directly underneath."));
     }
     static final class Record extends BlockEntity {
         ListTag original=new ListTag();
         int facing;
+        BlockPos origin;
+        int initialRotation;
+        Hall initial(){return new Hall(origin==null?worldPosition:origin,origin==null?hall().rotation():Rotation.values()[initialRotation]);}
         UUID owner;
         long until;
         boolean built;
@@ -37,12 +68,15 @@ final class Warehouse extends Block implements EntityBlock {
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
             tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);
+            if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(built&&owner!=null)tag.putUUID("Builder",owner);
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
             facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");until=tag.getLong("Preview");
+            origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
+            initialRotation=tag.getInt("InitialRotation")&3;
             owner=tag.hasUUID("Builder")?tag.getUUID("Builder"):null;
         }
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
@@ -58,19 +92,25 @@ final class Warehouse extends Block implements EntityBlock {
     static boolean clear(BlockState s,int dy){
         return s.isAir()||s.is(SNOW)||s.is(SHORT_GRASS)||dy<0&&terrain(s);
     }
-    private static String change(ServerPlayer player,Record data,Hall h){
+    static String change(ServerPlayer player,Record data,Hall h,Hall initial){
         var l=player.serverLevel();
-        var plan=h.plan();var marks=h.marks();
+        var plan=h.placement(initial);var marks=initial.marks();
         var before=new LinkedHashMap<BlockPos,BlockState>();
         var saved=new ListTag();
         boolean undo=data.built;
+        BlockPos source=data.getBlockPos();
+        BlockPos destination=undo?initial.root():h.root();
+        if(!l.mayInteract(player,source))return "No access to controller";
         for(var e:plan.entrySet()){
             var p=e.getKey();
-            if(p.equals(h.root()))continue;
             if(l.isOutsideBuildHeight(p)||!l.getWorldBorder().isWithinBounds(p)||!l.hasChunkAt(p)||!l.mayInteract(player,p))
                 return "Unavailable at "+p.toShortString();
             var current=l.getBlockState(p);
             var expected=e.getValue();
+            if(p.equals(source)){
+                before.put(p,current);
+                continue;
+            }
             if(p.equals(h.root().below())&&current.is(REDSTONE_BLOCK)){
                 if(!undo){
                     var entry=NbtUtils.writeBlockState(current);
@@ -100,7 +140,7 @@ final class Warehouse extends Block implements EntityBlock {
             }
             before.put(p,current);
         }
-        plan.remove(h.root());
+
         if(undo){
             if(data.original.size()<3)return "Missing foundation record";
             plan.replaceAll((p,s)->AIR.defaultBlockState());
@@ -112,6 +152,10 @@ final class Warehouse extends Block implements EntityBlock {
         }
         if(undo&&plan.get(h.root().below()).is(REDSTONE_BLOCK)&&!before.get(h.root().below()).is(REDSTONE_BLOCK))return "Restore power block first";
         if(before.get(h.root().below()).is(REDSTONE_BLOCK))plan.put(h.root().below(),before.get(h.root().below()));
+        // Create the replacement before touching the source so rollback preserves its journal.
+        plan.put(destination,CONTROL.get().defaultBlockState());
+        if(source.equals(destination))plan.put(source,before.get(source));
+        else {var tail=plan.remove(source);plan.put(source,tail);}
         for(var e:plan.entrySet()){
             if(!e.getValue().isAir()&&!before.get(e.getKey()).equals(e.getValue())
                 &&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(e.getKey())).isEmpty())
@@ -124,34 +168,38 @@ final class Warehouse extends Block implements EntityBlock {
             var p=e.getKey();
             if(before.get(p).equals(e.getValue()))continue;
             touched.add(p);
-            if(!l.setBlock(p,e.getValue(),flags)){
+            if(!l.setBlock(p,e.getValue(),flags)||p.equals(destination)&&!(l.getBlockEntity(p) instanceof Record)){
                 for(var q:touched.reversed())l.setBlock(q,before.get(q),flags);
                 return "Placement failed at "+p.toShortString();
             }
         }
-        data.original=saved;data.built=!undo;data.until=0;data.sync();
+        Record result=(Record)l.getBlockEntity(destination);
+        result.original=saved;result.built=!undo;result.until=0;
+        result.facing=h.rotation().ordinal();result.origin=undo?null:initial.root();
+        result.initialRotation=initial.rotation().ordinal();
+        result.owner=undo?null:player.getUUID();
+        result.sync();
         return undo?"Hall dismantled":"Distribution Hall • Place double chests facing the aisle";
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
         if(p instanceof ServerPlayer sp&&l.getBlockEntity(pos) instanceof Record data){
             String msg;
             if(!p.isShiftKeyDown()||!p.isCreative()){
-                if(!data.built)msg="Creative • Set three 5×5 corners and sneak + right-click";
+                if(!data.built)msg="Creative • Place three Corner Foundations in a 5×5 square and sneak + right-click";
                 else{
                     sp.openMenu(new SimpleMenuProvider((id,inv,user)->new WarehouseMenu(id,inv,data),
                         Component.literal("Warehouse Controller")),buf->buf.writeBlockPos(pos));
                     return InteractionResult.SUCCESS;
                 }
             }else if(data.built&&data.owner!=null&&!data.owner.equals(p.getUUID())&&!p.hasPermissions(2))msg="Only the builder can dismantle";
-            else{
-                Hall h=data.built?data.hall():Hall.find(l,pos);
-                if(h==null)msg="Use three MAD corner foundations in a 5×5 square";
-                else if(data.until>l.getGameTime()&&data.facing==h.rotation().ordinal()&&p.getUUID().equals(data.owner)){
-                    data.until=0;data.sync();msg=change(sp,data,h);
-                }else{
-                    data.facing=h.rotation().ordinal();data.until=l.getGameTime()+300;data.owner=p.getUUID();data.sync();
-                    msg=data.built?"Sneak + right-click again to dismantle":"14 × 17 • Excavates five layers • Sneak + right-click again to build";
-                }
+            else if(!data.built){
+                if(Hall.find(l,pos)==null)msg="Use three MAD Corner Foundations in a 5×5 square";
+                else{Placement.open(sp,data);return InteractionResult.SUCCESS;}
+            }else if(data.until>l.getGameTime()){
+                data.until=0;msg=change(sp,data,data.hall(),data.initial());
+            }else{
+                data.until=l.getGameTime()+300;
+                msg="Sneak + right-click again to dismantle";
             }
             p.displayClientMessage(Component.literal(msg),true);
         }

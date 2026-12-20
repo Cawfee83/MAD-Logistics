@@ -16,6 +16,8 @@ public class HallCheck {
         Registry.register(blocks,CONTROL.getId(),new Warehouse());
         Registry.register(blocks,RACK.getId(),new Panel());
         Registry.register(blocks,STAND.getId(),new Hook());
+        assert Warehouse.powerState(Blocks.REDSTONE_BLOCK.defaultBlockState()).getLightEmission()==7;
+        assert Warehouse.powerState(Blocks.STONE.defaultBlockState()).getLightEmission()==0;
         for(var r:Rotation.values()){
             var h=new Hall(BlockPos.ZERO,r);
             var m=h.plan();
@@ -44,6 +46,16 @@ public class HallCheck {
                 var right=chest.setValue(ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.RIGHT);
                 assert Hall.joined(left,a,b,in)&&Hall.joined(right,b,a,in);
                 assert !Hall.joined(chest,a,b,in)&&!Hall.joined(right,a,b,in)&&!Hall.joined(left,a,b,in.getOpposite());
+            }
+            for(var delta:java.util.List.of(BlockPos.ZERO,h.marks().getFirst(),new BlockPos(-2,1,4),new BlockPos(27,-1,0))){
+                for(var turn:Rotation.values()){
+                    var shifted=new Hall(delta,turn);
+                    var layout=shifted.placement(h);
+                    assert layout.keySet().containsAll(h.marks())&&layout.containsKey(h.root());
+                    assert layout.get(delta).is(CONTROL.get());
+                    assert layout.values().stream().filter(s->s.is(CONTROL.get())).count()==1;
+                    assert layout.values().stream().filter(s->s.is(RACK.get())).count()==64;
+                }
             }
             System.out.println(r+" passed");
         }

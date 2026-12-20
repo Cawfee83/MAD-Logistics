@@ -99,6 +99,13 @@ record Hall(BlockPos root,Rotation rotation) {
         }
         return out;
     }
+    // The original kit may be outside the footprint or directly under the new controller.
+    Map<BlockPos,BlockState> placement(Hall initial){
+        var out=plan();
+        out.putIfAbsent(initial.root(),AIR.defaultBlockState());
+        for(var marker:initial.marks())out.putIfAbsent(marker,AIR.defaultBlockState());
+        return out;
+    }
     int scan(Level level,int[] rows){
         int n=0;
         for(int x:new int[]{1,12})for(int i=0;i<4;i++)for(int y=0;y<4;y++){
