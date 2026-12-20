@@ -88,17 +88,46 @@ final class Cargo {
         }
         return null;
     }
-    int deliver(Warehouse.Record home,ServerLevel level,Courier c){
+    private static Rack source(ServerLevel level,Hall hall,ItemStack want){
+        for(var rack:racks(level,hall))for(int i=0;i<rack.chest.getContainerSize();i++){
+            var stack=rack.chest.getItem(i);
+            if(!stack.isEmpty()&&ItemStack.isSameItemSameComponents(stack,want))return rack;
+        }
+        return null;
+    }
+    static boolean stocked(ServerLevel level,Hall hall,ItemStack want){
+        return source(level,hall,want)!=null;
+    }
+    // Recheck the source after walking and after the chest animation.
+    int fetch(Warehouse.Record home,ServerLevel level,Courier c,ItemStack want,int limit){
         long now=level.getGameTime();
-        if(aisle!=null&&now<recheck&&!c.walk(aisle,1.2))return 16;
-        if(now<retry)return 17;
-        // Resolve the actual chest again on arrival. A player may have filled or removed it.
-        var move=find(level,home.hall());
-        if(move==null){aisle=null;opening=null;retry=now+60;return 17;}
-        aisle=move.rack.aisle;
+        if(aisle!=null&&now<recheck&&!c.walk(aisle,1.2))return 0;
+        var rack=source(level,home.hall(),want);
+        if(rack==null){aisle=null;opening=null;return -1;}
+        if(!ready(home,level,c,rack,now))return 0;
+        int count=0;
+        for(var half:racks(level,home.hall())){
+            if(!half.pair.equals(rack.pair))continue;
+            for(int i=0;i<half.chest.getContainerSize()&&count<limit;i++){
+                var stack=half.chest.getItem(i);
+                if(stack.isEmpty()||!ItemStack.isSameItemSameComponents(stack,want))continue;
+                var removed=half.chest.removeItem(i,limit-count);
+                if(removed.isEmpty())continue;
+                if(count==0)pack.setItem(0,removed);
+                else pack.getItem(0).grow(removed.getCount());
+                count+=removed.getCount();
+                half.chest.setChanged();
+                home.setChanged();
+            }
+        }
+        aisle=null;opening=null;retry=0;
+        return count>0?1:-1;
+    }
+    private boolean ready(Warehouse.Record home,ServerLevel level,Courier c,Rack rack,long now){
+        aisle=rack.aisle;
         recheck=now+60;
-        if(!c.walk(aisle,1.2)){opening=null;return 16;}
-        var pair=move.rack.pair;
+        if(!c.walk(aisle,1.2)){opening=null;return false;}
+        var pair=rack.pair;
         var a=pair.a();var b=pair.b();
         c.getLookControl().setLookAt((a.getX()+b.getX()+1)*.5,a.getY()+.6,(a.getZ()+b.getZ()+1)*.5,60,40);
         home.crew.visits.touch(level,pair);
@@ -106,7 +135,17 @@ final class Cargo {
             opening=pair;
             depositAt=now+20;
         }
-        if(now<depositAt)return 16;
+        if(now<depositAt)return false;
+        return true;
+    }
+    int deliver(Warehouse.Record home,ServerLevel level,Courier c){
+        long now=level.getGameTime();
+        if(aisle!=null&&now<recheck&&!c.walk(aisle,1.2))return 16;
+        if(now<retry)return 17;
+        // Resolve the actual chest again on arrival. A player may have filled or removed it.
+        var move=find(level,home.hall());
+        if(move==null){aisle=null;opening=null;retry=now+60;return 17;}
+        if(!ready(home,level,c,move.rack,now))return 16;
         var box=move.rack.chest;
         var stack=pack.getItem(move.packSlot);
         box.setItem(move.slot,stack.copyWithCount(box.getItem(move.slot).getCount()+move.count));

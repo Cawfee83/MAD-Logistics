@@ -69,6 +69,6 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             }
             label(g,"Empty hand on hook to recall or remove pack.",14,171,MUTED);
         }
-        label(g,page==1?"Green = installed     Racks 1–4 on the left":"Village patrol • Outgoing pickups",10,201,GOLD);
+        label(g,page==1?"Green = installed     Racks 1–4 on the left":"Village patrol • Supply deliveries",10,201,GOLD);
     }
 }

@@ -11,6 +11,7 @@ import static com.cawfee83.logistics.Logistics.*;
 final class Crew {
     final Courier[] workers=new Courier[4];
     final int[] status=new int[4];
+    final SupplyBook orders=new SupplyBook();
     final ChestVisits visits=new ChestVisits();
     final Cargo[] cargo={new Cargo(),new Cargo(),new Cargo(),new Cargo()};
     final long[] noSpace=new long[4];
@@ -28,12 +29,14 @@ final class Crew {
     }
     boolean away(int i){return (carried&Shift.bit(i))!=0;}
     void save(CompoundTag tag,net.minecraft.core.HolderLookup.Provider provider){
+        orders.save(tag);
         for(int i=0;i<4;i++)cargo[i].save(tag,i,provider);
         tag.putInt("SleepingCrew",sleepers);
         tag.putInt("WornPacks",carried);
         tag.putInt("Recalled",recalled);
     }
     void load(CompoundTag tag,net.minecraft.core.HolderLookup.Provider provider){
+        orders.load(tag);
         for(int i=0;i<4;i++)cargo[i].load(tag,i,provider);
         sleepers=tag.getInt("SleepingCrew")&15;
         carried=tag.getInt("WornPacks")&15;
@@ -49,6 +52,7 @@ final class Crew {
     }
     void reset(Warehouse.Record home,int i){
         recalled&=~Shift.bit(i);
+        orders.retire(i);
         retire(i);
         home.setChanged();
     }
@@ -73,6 +77,7 @@ final class Crew {
         var sites=directory.workplaces(home.getBlockPos());
         var centers=directory.patrolCenters(level,home.getBlockPos());
         int[] searches={2};
+        orders.prune(home,level);
         boolean powered=level.getBlockState(home.getBlockPos().below()).is(Blocks.REDSTONE_BLOCK);
         for(int i=0;i<4;i++){
             var pos=hook(hall,i);
@@ -126,6 +131,11 @@ final class Crew {
                 continue;
             }
             status[i]=action;
+            int supply=orders.tick(home,level,i,c,action,sites,directory.reports,searches);
+            if(supply!=0){
+                for(var post:sites)c.patrol.report(c,post,directory.reports);
+                status[i]=supply;continue;
+            }
             if(!cargo[i].pack.isEmpty()){
                 for(var post:sites)c.patrol.report(c,post,directory.reports);
                 if(c.patrol.recall(c,hall,i,directory.reports,searches))status[i]=18;

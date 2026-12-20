@@ -86,6 +86,7 @@ final class MailDirectory extends SavedData {
             var choices=new HashMap<Long,List<MailClaims.Option>>();
             for(var entry:active.entrySet()){
                 long key=entry.getKey();var post=entry.getValue();
+                post.validateOrders(level);
                 Long owner=claims.get(key);
                 if(owner!=null&&!level.hasChunkAt(BlockPos.of(owner))){
                     post.assignment="Assigned • Controller unloaded";continue;
@@ -103,6 +104,7 @@ final class MailDirectory extends SavedData {
             if(!result.equals(claims)){claims=result;setDirty();}
             choices.forEach((key,options)->{
                 var post=active.get(key);
+                post.bindOrders(claims.get(key));
                 post.assignment=options.isEmpty()?"Outside loaded Home and Work Zones":"All nearby controllers have mailboxes";
                 for(var option:options)if(Objects.equals(claims.get(key),option.site()))
                     post.assignment="Assigned to • "+option.label();

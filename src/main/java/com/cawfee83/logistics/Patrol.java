@@ -8,7 +8,7 @@ import net.minecraft.world.phys.*;
 
 /** One transient route per resident. The hook remains the source of pack ownership. */
 final class Patrol {
-    private static final int IDLE=3,WALK=10,VISIT=11,RUN=12,INSPECT=13,HOME=14,STROLL_HOME=15;
+    private static final int IDLE=3,WALK=10,VISIT=11,RUN=12,INSPECT=13,HOME=14,STROLL_HOME=15,SUPPLY=21;
     private int state=IDLE;
     private BlockPos goal,lastCenter;
     private int stopsLeft;
@@ -32,6 +32,18 @@ final class Patrol {
         start(c,STROLL_HOME,hall.at(6+index%2,0,2),now);
     }
     private boolean headingHome(){return state==HOME||state==STROLL_HOME;}
+    boolean availableForOrder(){return state==IDLE;}
+    void abortSupply(Courier c,Hall hall,int index,long now){returnHome(c,hall,index,now);}
+    int supply(Courier c,BlockPos box,long now,int[] budget){
+        if(state!=SUPPLY||!box.equals(goal)){start(c,SUPPLY,box,now);until=0;}
+        if(near(c,box,2.2)&&sees(c,box)){
+            c.getNavigation().stop();look(c,box);
+            if(until==0)until=now+20;
+            return now>=until?1:0;
+        }
+        until=0;
+        return travel(c,now,budget)?0:-1;
+    }
     private boolean busy(){return state==RUN||state==INSPECT;}
     boolean recall(Courier c,Hall hall,int index,Sightings board,int[] budget){
         if(state==IDLE){until=0;return false;}
@@ -127,19 +139,19 @@ final class Patrol {
             if(!near(c,goal,2.2)||!sees(c,goal))start(c,RUN,goal,now);
             else if(now<until)return INSPECT;
             else{
+                boolean letters=home.crew.orders.collect(home,current,index);
                 if(current.out.isEmpty()){
-                    // Request icons are not physical goods. Keep them for the request milestone.
-                    current.inspected();
+                    board.clear(goal.asLong());
                     returnHome(c,hall,index,now);
                 }else if(home.crew.cargo[index].pickup(home,current,level,home.crew.cargo)){
                     if(!current.out.isEmpty())board.defer(goal.asLong(),c.getId(),now+80);
-                    else current.inspected();
+                    else board.clear(goal.asLong());
                     home.crew.noSpace[index]=0;
                     returnHome(c,hall,index,now);
                 }else{
                     home.crew.noSpace[index]=now+400;
                     board.defer(goal.asLong(),c.getId(),now+600);
-                    walkHome(c,hall,index,now);
+                    if(letters)returnHome(c,hall,index,now);else walkHome(c,hall,index,now);
                 }
             }
         }
@@ -217,7 +229,7 @@ final class Patrol {
                 return headingHome();
             }
         }
-        nav.moveTo(leg,Stroll.speed(state==RUN||state==HOME));
+        nav.moveTo(leg,Stroll.speed(state==RUN||state==HOME||state==SUPPLY));
         return true;
     }
 }

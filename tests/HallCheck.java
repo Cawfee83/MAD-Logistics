@@ -21,6 +21,7 @@ public class HallCheck {
         SightingsCheck.main(args);
         StrollCheck.main(args);
         CargoCheck.check();
+        SupplyCheck.check();
         var blocks=BuiltInRegistries.BLOCK;
         ((MappedRegistry<Block>)blocks).unfreeze();
         Registry.register(blocks,CONTROL.getId(),new Warehouse());

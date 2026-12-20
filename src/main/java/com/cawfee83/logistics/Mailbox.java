@@ -95,12 +95,37 @@ final class Mailbox extends Block implements EntityBlock {
         // Request stacks describe item and quantity only. Never expose them to extraction or drops.
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
-        private boolean inspected;
-        boolean pending(){return !out.isEmpty()||!inspected&&!requests.isEmpty();}
-        void inspected(){
-            inspected=true;
+        final java.util.UUID[] tickets=new java.util.UUID[MailSignal.REQUESTS];
+        final BlockPos[] owner=new BlockPos[MailSignal.REQUESTS];
+        final int[] phases=new int[MailSignal.REQUESTS];
+        void phase(int slot,int value){
+            if(phases[slot]!=value){phases[slot]=value;setChanged();}
+        }
+        boolean pending(){
+            if(!out.isEmpty())return true;
+            for(int i=0;i<tickets.length;i++)if(tickets[i]==null&&!requests.getItem(i).isEmpty())return true;
+            return false;
+        }
+        void edit(int slot,ItemStack sample){
+            tickets[slot]=null;owner[slot]=null;phases[slot]=0;
+            requests.setItem(slot,sample);
+        }
+        private Long workplace;
+        void bindOrders(Long next){
+            if(next==null||next.equals(workplace))return;
+            if(workplace!=null){
+                // Accepted orders belong to the original workplace, not its replacement.
+                for(int i=0;i<tickets.length;i++)if(tickets[i]!=null)edit(i,ItemStack.EMPTY);
+            }
+            workplace=next;
             setChanged();
-            if(level instanceof ServerLevel server)MailDirectory.get(server).reports.clear(worldPosition.asLong());
+        }
+        void validateOrders(ServerLevel server){
+            for(int i=0;i<tickets.length;i++){
+                if(tickets[i]==null||!server.hasChunkAt(owner[i]))continue;
+                if(!(server.getBlockEntity(owner[i]) instanceof Warehouse.Record hall)
+                    ||!hall.built||!hall.crew.orders.contains(tickets[i]))edit(i,requests.getItem(i).copy());
+            }
         }
         Post(BlockPos p,BlockState s){
             super(MAIL_DATA.get(),p,s);
@@ -117,10 +142,9 @@ final class Mailbox extends Block implements EntityBlock {
             var p=worldPosition.above();
             var s=server.getBlockState(p);
             if(!s.is(MAIL.get())||!top(s))return;
-            var next=s.setValue(LIT,MailSignal.lit(!out.isEmpty(),!requests.isEmpty()))
+            var next=s.setValue(LIT,pending())
                 .setValue(LETTER,MailSignal.letter(!in.isEmpty())).setValue(OPEN,readers>0);
             if(!next.getValue(LIT)){
-                inspected=false;
                 MailDirectory.get(server).reports.clear(worldPosition.asLong());
             }
             if(next==s)return;
@@ -132,14 +156,24 @@ final class Mailbox extends Block implements EntityBlock {
         }
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
-            tag.putBoolean("PilotInspected",inspected);
+            if(workplace!=null)tag.putLong("OrderSite",workplace);
+            for(int i=0;i<tickets.length;i++)if(tickets[i]!=null){
+                tag.putUUID("Order"+i,tickets[i]);
+                tag.putLong("Warehouse"+i,owner[i].asLong());
+                tag.putInt("Phase"+i,phases[i]);
+            }
             tag.put("Outgoing",ContainerHelper.saveAllItems(new CompoundTag(),out.getItems(),r));
             tag.put("Incoming",ContainerHelper.saveAllItems(new CompoundTag(),in.getItems(),r));
             tag.put("Requests",ContainerHelper.saveAllItems(new CompoundTag(),requests.getItems(),r));
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
-            inspected=tag.getBoolean("PilotInspected");
+            workplace=tag.contains("OrderSite")?tag.getLong("OrderSite"):null;
+            for(int i=0;i<tickets.length;i++){
+                tickets[i]=tag.hasUUID("Order"+i)?tag.getUUID("Order"+i):null;
+                owner[i]=tickets[i]==null?null:BlockPos.of(tag.getLong("Warehouse"+i));
+                phases[i]=tickets[i]==null?0:Math.clamp(tag.getInt("Phase"+i),1,6);
+            }
             read(tag,"Outgoing",out,r);read(tag,"Incoming",in,r);read(tag,"Requests",requests,r);
         }
         private static void read(CompoundTag tag,String key,SimpleContainer box,HolderLookup.Provider r){

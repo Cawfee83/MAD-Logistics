@@ -27,9 +27,12 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
+**0.1.19 player-posted supply requests.** Shared reports approved, retain 20-block discovery with no extra hearing limit. A sample stack still sets item, components and quantity without consuming it. Clear old test icons before testing since they now create real orders. Accepted icons remain until fulfilled or canceled. Hover to see progress. Only uncollected requests and outgoing goods light the torch. Collect all new requests during a pickup and physically return before dispatch. Store outgoing cargo first. One runner per destination at a time, one request stack per trip from one validated double chest. Retry shortages and full inboxes after a delay when a courier is available. Returns go to Incoming and display the letter. Canceled or interrupted physical cargo goes back to storage. IDs, station, outstanding quantities and cargo persist. An actual change of workplace cancels accepted requests.
+
+Next test a request for 24 seeds with only 9 in a rack, then restock 15. Check counts and signals, try cancellation, dusk, save/reload, shared sightings and a full inbox. Mock order flow and five standalone tests passed, plus partial Java compilation using cached classes and stubs. Full game build, persistence and navigation need live verification. Worker-generated orders, shortage board and supplier referrals still pending.
+
 **0.1.18 chest visits and live cargo view.** Player confirmed physical pickups working in 0.1.17. Right-click a resident to view copies of the two station stacks and current activity while following within 16 blocks. No transfers, route pause or editing. On arrival face the rack, animate both chest halves with vanilla block events and sound, wait 20 ticks, recheck capacity and deposit. Shared visits extend the same lid animation for 15 ticks after last use. Respect vanilla player viewers without simulating player inventory access.
 
-Next test live quantities while following a courier, attempt shift-click and observe lid, sound and final counts. Also hold the same chest open through unloading. Simulated chest events and capacity changes passed, as did five isolated suites and partial compilation with cached classes and dependency stubs. Full build and game visuals pending.
 
 **0.1.17 physical outgoing pickups.** Player liked 0.1.16 movement. Each station now persists two cargo slots in the warehouse controller. Before pickup simulate room in loaded, correctly paired aisle-facing rack chests, subtracting other in-flight cargo. Only remove fitting outgoing amounts. Walk the courier to the rack after returning and recheck space. Hold cargo and retry when space disappears. Recall and dusk wait for deposit. Teardown checks cargo. Request icons stay in the mailbox and request-only visits remain inspections. No incoming deliveries, worker posting or RS transfers yet.
 
@@ -87,7 +90,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.18 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.19 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 

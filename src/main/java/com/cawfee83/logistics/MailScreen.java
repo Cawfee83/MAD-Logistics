@@ -29,6 +29,11 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
             var s=menu.getSlot(i);
             int x=leftPos+s.x,y=topPos+s.y;
             outline(g,x-1,y-1,18,18,2,i<6&&s.hasItem()?CYAN:EDGE,INSET);
+            if(i>=12&&i<16&&s.hasItem()){
+                int phase=menu.phase(i-12);
+                int color=switch(phase){case 0->CYAN;case 3,4->AMBER;case 6->GREEN;default->GOLD;};
+                g.fill(x,y+17,x+16,y+19,color);
+            }
             if(i>=12&&i<16&&!s.hasItem()){
                 g.renderFakeItem(paper,x,y);
                 g.fill(x,y,x+16,y+16,0xaa191715);
@@ -48,14 +53,14 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         g.drawString(font,"Incoming",131,45,TEXT,false);
         g.drawString(font,"Requests",11,84,GOLD,false);
         g.drawString(font,"Click with a sample stack",96,95,TEXT,false);
-        g.drawString(font,"Right-click empty to clear",96,106,MUTED,false);
+        g.drawString(font,"Right-click empty to cancel",96,106,MUTED,false);
         g.drawString(font,"Inventory",45,128,TEXT,false);
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         super.render(g,x,y,partial);
         if(hoveredSlot!=null&&hoveredSlot.index>=12&&hoveredSlot.index<16){
             var stack=hoveredSlot.getItem();
-            g.renderTooltip(font,Component.literal(stack.isEmpty()?"Request a copy of the held quantity":"Request • "+stack.getCount()+" × "+stack.getHoverName().getString()),x,y);
+            g.renderTooltip(font,Component.literal(stack.isEmpty()?"Request a copy of the held quantity":SupplyBook.LABEL[menu.phase(hoveredSlot.index-12)]+" • "+stack.getCount()+" × "+stack.getHoverName().getString()),x,y);
         }else renderTooltip(g,x,y);
     }
 }
