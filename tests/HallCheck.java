@@ -19,6 +19,7 @@ public class HallCheck {
         MailSignalCheck.main(args);
         MailClaimsCheck.main(args);
         SightingsCheck.main(args);
+        StrollCheck.main(args);
         var blocks=BuiltInRegistries.BLOCK;
         ((MappedRegistry<Block>)blocks).unfreeze();
         Registry.register(blocks,CONTROL.getId(),new Warehouse());

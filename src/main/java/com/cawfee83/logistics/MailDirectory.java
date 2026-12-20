@@ -13,6 +13,12 @@ final class MailDirectory extends SavedData {
     private Map<Long,Long> claims=new HashMap<>();
     private final Map<Long,Mailbox.Post> active=new LinkedHashMap<>();
     final Sightings reports=new Sightings();
+    private List<BlockPos> controllers=List.of();
+    List<BlockPos> patrolCenters(ServerLevel level,BlockPos home){
+        if(active.isEmpty())return List.of();
+        return controllers.stream().filter(pos->Sightings.inRange(home.distSqr(pos))
+            &&level.isPositionEntityTicking(pos)).toList();
+    }
     List<Mailbox.Post> workplaces(BlockPos home){
         var list=new ArrayList<Mailbox.Post>();
         for(var post:active.values()){
@@ -76,6 +82,7 @@ final class MailDirectory extends SavedData {
                     }
                 }
             }
+            controllers=sites.stream().map(FarmSites.Site::pos).toList();
             var choices=new HashMap<Long,List<MailClaims.Option>>();
             for(var entry:active.entrySet()){
                 long key=entry.getKey();var post=entry.getValue();

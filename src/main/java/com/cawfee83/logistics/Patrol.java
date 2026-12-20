@@ -8,9 +8,10 @@ import net.minecraft.world.phys.*;
 
 /** One transient route per resident. The hook remains the source of pack ownership. */
 final class Patrol {
-    private static final int IDLE=3,WALK=10,VISIT=11,RUN=12,INSPECT=13,HOME=14;
+    private static final int IDLE=3,WALK=10,VISIT=11,RUN=12,INSPECT=13,HOME=14,STROLL_HOME=15;
     private int state=IDLE;
-    private BlockPos goal,last;
+    private BlockPos goal,lastCenter;
+    private int stopsLeft;
     private long until,searchAt,progressAt;
     private double best;
     private final Map<BlockPos,Long> retry=new HashMap<>();
@@ -27,6 +28,10 @@ final class Patrol {
     private void returnHome(Courier c,Hall hall,int index,long now){
         start(c,HOME,hall.at(6+index%2,0,2),now);
     }
+    private void walkHome(Courier c,Hall hall,int index,long now){
+        start(c,STROLL_HOME,hall.at(6+index%2,0,2),now);
+    }
+    private boolean headingHome(){return state==HOME||state==STROLL_HOME;}
     private boolean busy(){return state==RUN||state==INSPECT;}
     boolean recall(Courier c,Hall hall,int index,Sightings board,int[] budget){
         if(state==IDLE){until=0;return false;}
@@ -51,7 +56,7 @@ final class Patrol {
     private static void look(Courier c,BlockPos p){
         c.getLookControl().setLookAt(p.getX()+.5,p.getY()+1.5,p.getZ()+.5,35,25);
     }
-    int work(Courier c,Hall hall,int index,List<Mailbox.Post> sites,Courier[] crew,Sightings board,int[] budget){
+    int work(Courier c,Hall hall,int index,List<Mailbox.Post> sites,List<BlockPos> centers,Courier[] crew,Sightings board,int[] budget){
         var level=(ServerLevel)c.level();
         long now=level.getGameTime();
         var rng=c.getRandom();
@@ -67,7 +72,7 @@ final class Patrol {
         }
         if(busy()&&(current==null||!current.pending()||!board.claim(goal.asLong(),c.getId(),now))){
             board.defer(goal.asLong(),c.getId(),now+40);
-            returnHome(c,hall,index,now);
+            walkHome(c,hall,index,now);
         }
         if(state!=HOME&&!busy()){
             available.sort(Comparator.comparingDouble(p->c.distanceToSqr(Vec3.atCenterOf(p.getBlockPos()))));
@@ -80,46 +85,34 @@ final class Patrol {
                 }
             }
         }
-        // Stagger social visits too. A sighting can still redirect any idle courier.
-        available.removeIf(post->{
-            var pos=post.getBlockPos();
-            if(board.reported(pos.asLong()))return true;
-            for(var other:crew)if(other!=null&&other!=c&&other.isAlive()&&pos.equals(other.patrol.goal))return true;
-            return false;
-        });
-        if((state==WALK||state==VISIT)&&board.reported(goal.asLong()))returnHome(c,hall,index,now);
         if(state==IDLE){
-            if(available.isEmpty()||now<until){c.idle(hall);return IDLE;}
+            if(centers.isEmpty()||now<until){c.idle(hall);return IDLE;}
             if(until==0){
-                until=now+20+index*30+rng.nextInt(40);
+                until=now+20+index*50+rng.nextInt(80);
                 c.idle(hall);return IDLE;
             }
-            if(available.size()>1)available.removeIf(p->p.getBlockPos().equals(last));
-            current=available.get(rng.nextInt(available.size()));
-            last=current.getBlockPos();
-            start(c,WALK,last,now);
+            stopsLeft=3+rng.nextInt(4);
+            if(!wander(c,hall,sites,centers,crew,now)){
+                until=now+100+rng.nextInt(120);
+                c.idle(hall);return IDLE;
+            }
         }
-        if((state==WALK||state==VISIT)&&current==null)returnHome(c,hall,index,now);
-        if(state==HOME&&near(c,goal,1.5)){
+        if(headingHome()&&near(c,goal,1.5)){
             start(c,IDLE,null,now);
             until=now+120+rng.nextInt(201);
             return IDLE;
         }
-        if(state==WALK&&near(c,goal,4)&&sees(c,goal)){
+        if(state==WALK&&near(c,goal,1.65)){
             start(c,VISIT,goal,now);
             until=now+70+rng.nextInt(131);
         }
         if(state==VISIT){
             if(now<until){
-                if(now%60==0)look(c,goal);
+                if(now%60==0&&lastCenter!=null)look(c,lastCenter);
                 else if(now%60==30)look(c,goal.offset(rng.nextInt(7)-3,0,rng.nextInt(7)-3));
                 return VISIT;
             }
-            if(available.size()>1&&rng.nextInt(4)!=0){
-                start(c,IDLE,null,now);until=now;
-                return IDLE;
-            }
-            returnHome(c,hall,index,now);
+            if(stopsLeft<=0||!wander(c,hall,sites,centers,crew,now))walkHome(c,hall,index,now);
         }
         if(state==RUN&&near(c,goal,2.2)&&sees(c,goal)){
             start(c,INSPECT,goal,now);
@@ -135,18 +128,63 @@ final class Patrol {
                 returnHome(c,hall,index,now);
             }
         }
-        if(!travel(c,now,budget)&&state!=HOME){
+        if(!travel(c,now,budget)&&!headingHome()){
             retry.put(goal,now+600);
             if(busy())board.defer(goal.asLong(),c.getId(),now+200);
-            returnHome(c,hall,index,now);
+            if(state!=WALK||stopsLeft<=0||!wander(c,hall,sites,centers,crew,now))walkHome(c,hall,index,now);
         }
         return state;
+    }
+    // Sample surface points around controller positions, never a mailbox approach.
+    // Bound the work per decision and let the regular route budget handle pathfinding.
+    private boolean wander(Courier c,Hall hall,List<Mailbox.Post> sites,List<BlockPos> centers,Courier[] crew,long now){
+        if(centers.isEmpty())return false;
+        var level=(ServerLevel)c.level();
+        var rng=c.getRandom();
+        BlockPos chosen=null,anchor=null;
+        double bestScore=-1;
+        int first=rng.nextInt(centers.size());
+        for(int i=0;i<24;i++){
+            var center=centers.get((first+i)%centers.size());
+            if(i<12&&centers.size()>1&&center.equals(lastCenter))continue;
+            double theta=rng.nextDouble()*Math.PI*2;
+            int radius=9+rng.nextInt(i%3==0?22:10);
+            var column=center.offset((int)Math.round(Math.cos(theta)*radius),0,(int)Math.round(Math.sin(theta)*radius));
+            if(!level.isPositionEntityTicking(column)||!level.hasChunkAt(column))continue;
+            var p=level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,column);
+            if(Math.abs(p.getY()-center.getY())>5||retry.containsKey(p))continue;
+            var floor=level.getBlockState(p.below());
+            boolean road=floor.is(net.minecraft.world.level.block.Blocks.DIRT_PATH);
+            if(!road&&!floor.isFaceSturdy(level,p.below(),net.minecraft.core.Direction.UP))continue;
+            if(floor.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
+                ||floor.is(net.minecraft.world.level.block.Blocks.CACTUS)
+                ||floor.is(net.minecraft.tags.BlockTags.LEAVES))continue;
+            if(!level.getFluidState(p).isEmpty()||!level.getBlockState(p).isAir()
+                ||!level.getBlockState(p.above()).isAir())continue;
+            double postGap=Double.MAX_VALUE,crewGap=Double.MAX_VALUE;
+            for(var post:sites)postGap=Math.min(postGap,horizontal(p,post.getBlockPos()));
+            for(var other:crew)if(other!=null&&other!=c&&other.isAlive()&&other.patrol.goal!=null)
+                crewGap=Math.min(crewGap,horizontal(p,other.patrol.goal));
+            if(!Stroll.space(hall.controller().distSqr(p),horizontal(p,c.blockPosition()),postGap,crewGap))continue;
+            double score=rng.nextDouble()+(road?2:0)+(center.equals(lastCenter)?0:1)
+                +(radius<=18?.35:0)-Math.abs(p.getY()-center.getY())*.15;
+            if(score>bestScore){bestScore=score;chosen=p;anchor=center;}
+        }
+        if(chosen==null)return false;
+        lastCenter=anchor;
+        stopsLeft--;
+        start(c,WALK,chosen,now);
+        return true;
+    }
+    private static double horizontal(BlockPos a,BlockPos b){
+        double dx=a.getX()-b.getX(),dz=a.getZ()-b.getZ();
+        return dx*dx+dz*dz;
     }
     private boolean travel(Courier c,long now,int[] budget){
         var nav=c.getNavigation();
         double distance=c.distanceToSqr(Vec3.atBottomCenterOf(goal));
         if(distance+1<best){best=distance;progressAt=now;}
-        if(now-progressAt>240&&state!=HOME)return false;
+        if(now-progressAt>160&&!headingHome())return false;
         if(now<searchAt||budget[0]<=0)return true;
         var path=nav.getPath();
         if(!nav.isDone()&&path!=null&&(path.canReach()||path.getNodeCount()-path.getNextNodeIndex()>6))return true;
@@ -161,10 +199,10 @@ final class Patrol {
         for(int i=0;i<leg.getNodeCount();i++){
             if(!((ServerLevel)c.level()).isPositionEntityTicking(leg.getNodePos(i))){
                 searchAt=now+60;
-                return state==HOME;
+                return headingHome();
             }
         }
-        nav.moveTo(leg,state==WALK?.68:1.28);
+        nav.moveTo(leg,Stroll.speed(state==RUN||state==HOME));
         return true;
     }
 }
