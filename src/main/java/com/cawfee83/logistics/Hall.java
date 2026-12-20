@@ -31,11 +31,17 @@ record Hall(BlockPos root,Rotation rotation) {
     static BlockState stair(Block b,Direction d){return b.defaultBlockState().setValue(StairBlock.FACING,d);}
     static BlockState lamp(){return LANTERN.defaultBlockState().setValue(LanternBlock.HANGING,true);}
     static BlockState beam(){return STRIPPED_SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.X);}
+    // Placement suppresses neighbor updates, so set both pane arms before rotating.
+    private static BlockState pane(boolean side){
+        return GLASS_PANE.defaultBlockState()
+            .setValue(IronBarsBlock.NORTH,side).setValue(IronBarsBlock.SOUTH,side)
+            .setValue(IronBarsBlock.EAST,!side).setValue(IronBarsBlock.WEST,!side);
+    }
     static BlockState cell(int x,int y,int z){
         int edge=Math.min(x,13-x);
         boolean center=edge==6, post=z>=2&&z<=14&&(z-2)%3==0;
         if(center&&z>=5&&z<=8&&y<0)
-            return y==3-z?stair(SPRUCE_STAIRS,NORTH):y>3-z?AIR.defaultBlockState():STONE_BRICKS.defaultBlockState();
+            return y==4-z?stair(SPRUCE_STAIRS,NORTH):y>4-z?AIR.defaultBlockState():STONE_BRICKS.defaultBlockState();
         if(y< -1){
             if(y==-5)return STONE_BRICKS.defaultBlockState();
             if(edge==2||z==2||z==13){
@@ -67,7 +73,7 @@ record Hall(BlockPos root,Rotation rotation) {
                 boolean right=(z%3==1)==(x==0);
                 return RACK.get().defaultBlockState().setValue(Panel.FACE,x==0?EAST:WEST).setValue(Panel.RIGHT,right);
             }
-            return (y==4?GLASS:y==0?STONE_BRICKS:BRICKS).defaultBlockState();
+            return y==4?pane(true):(y==0?STONE_BRICKS:BRICKS).defaultBlockState();
         }
         if(z==0||z==15){
             if(z==0&&x==4&&y==0)return CONTROL.get().defaultBlockState();
@@ -76,7 +82,7 @@ record Hall(BlockPos root,Rotation rotation) {
                 .setValue(DoorBlock.HALF,y==0?DoubleBlockHalf.LOWER:DoubleBlockHalf.UPPER);
             if(y==4||y==2&&edge>=5)return beam();
             if(edge==5&&y<4)return SPRUCE_LOG.defaultBlockState();
-            if(edge>=5&&y>=5&&y<=6||edge>=2&&edge<=3&&y>=1&&y<=2)return GLASS.defaultBlockState();
+            if(edge>=5&&y>=5&&y<=6||edge>=2&&edge<=3&&y>=1&&y<=2)return pane(false);
             return (y==0?STONE_BRICKS:y<4?BRICKS:STRIPPED_OAK_LOG).defaultBlockState();
         }
         if(y==4&&post)return beam();
@@ -104,6 +110,16 @@ record Hall(BlockPos root,Rotation rotation) {
         var out=plan();
         out.putIfAbsent(initial.root(),AIR.defaultBlockState());
         for(var marker:initial.marks())out.putIfAbsent(marker,AIR.defaultBlockState());
+        return out;
+    }
+    // Older halls retain their original blocks until the player dismantles them.
+    Map<BlockPos,BlockState> legacyPlacement(Hall initial){
+        var out=placement(initial);
+        out.replaceAll((p,s)->s.is(GLASS_PANE)?GLASS.defaultBlockState():s);
+        for(int x=6;x<=7;x++)for(int z=5;z<=8;z++){
+            out.put(at(x,4-z,z),AIR.defaultBlockState());
+            out.put(at(x,3-z,z),stair(SPRUCE_STAIRS,NORTH).rotate(rotation));
+        }
         return out;
     }
     int scan(Level level,int[] rows){

@@ -62,25 +62,25 @@ final class Warehouse extends Block implements EntityBlock {
         Hall initial(){return new Hall(origin==null?worldPosition:origin,origin==null?hall().rotation():Rotation.values()[initialRotation]);}
         UUID owner;
         long until;
-        boolean built;
+        boolean built,raisedStairs;
         Record(BlockPos p,BlockState s){super(DATA.get(),p,s);}
         Hall hall(){return new Hall(worldPosition,Rotation.values()[facing]);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
-            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);
+            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(built&&owner!=null)tag.putUUID("Builder",owner);
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
-            facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");until=tag.getLong("Preview");
+            facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
             initialRotation=tag.getInt("InitialRotation")&3;
             owner=tag.hasUUID("Builder")?tag.getUUID("Builder"):null;
         }
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
-            var tag=new CompoundTag();tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putLong("Preview",until);return tag;
+            var tag=new CompoundTag();tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putLong("Preview",until);return tag;
         }
         @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
         void sync(){setChanged();level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
@@ -92,9 +92,21 @@ final class Warehouse extends Block implements EntityBlock {
     static boolean clear(BlockState s,int dy){
         return s.isAir()||s.is(SNOW)||s.is(SHORT_GRASS)||dy<0&&terrain(s);
     }
+    static String dismantleIssue(BlockState current,BlockState expected){
+        if(expected.is(STAND.get())&&current.isAir())return null;
+        if(current.is(CHEST))return "Remove your chests before dismantling";
+        if(expected.is(STAND.get())&&current.is(STAND.get())&&current.getValue(Logistics.Hook.PACKED)&&!expected.getValue(Logistics.Hook.PACKED))
+            return "Remove extra backpacks first";
+        if(expected.is(STAND.get())&&current.is(STAND.get())&&expected.getValue(Logistics.Hook.PACKED)&&!current.getValue(Logistics.Hook.PACKED))
+            return "Return the starter backpack to its hook";
+        if(current.is(CYAN_BED)&&current.getValue(BedBlock.OCCUPIED))return "Bed occupied";
+        if(current.getBlock()!=expected.getBlock()&&!(expected.isAir()&&(current.isAir()||current.is(SNOW))))
+            return "Changed block";
+        return null;
+    }
     static String change(ServerPlayer player,Record data,Hall h,Hall initial){
         var l=player.serverLevel();
-        var plan=h.placement(initial);var marks=initial.marks();
+        var plan=data.built&&!data.raisedStairs?h.legacyPlacement(initial):h.placement(initial);var marks=initial.marks();
         var before=new LinkedHashMap<BlockPos,BlockState>();
         var saved=new ListTag();
         boolean undo=data.built;
@@ -121,14 +133,8 @@ final class Warehouse extends Block implements EntityBlock {
                 continue;
             }
             if(undo){
-                if(current.is(CHEST))return "Remove your chests before dismantling";
-                if(current.is(STAND.get())&&current.getValue(Logistics.Hook.PACKED)&&!expected.getValue(Logistics.Hook.PACKED))
-                    return "Remove extra backpacks first";
-                if(expected.is(STAND.get())&&expected.getValue(Logistics.Hook.PACKED)&&!current.equals(expected))
-                    return "Return the starter backpack to its hook";
-                if(current.is(CYAN_BED)&&current.getValue(BedBlock.OCCUPIED))return "Bed occupied";
-                if(current.getBlock()!=expected.getBlock()&&!(expected.isAir()&&(current.isAir()||current.is(SNOW))))
-                    return "Changed block at "+p.toShortString();
+                String issue=dismantleIssue(current,expected);
+                if(issue!=null)return issue+" at "+p.toShortString();
                 if(l.getBlockEntity(p)!=null&&!current.is(CYAN_BED))return "Remove equipment at "+p.toShortString();
             }else{
                 if(!marks.contains(p)&&(!clear(current,p.getY()-h.root().getY())||l.getBlockEntity(p)!=null))
@@ -174,7 +180,7 @@ final class Warehouse extends Block implements EntityBlock {
             }
         }
         Record result=(Record)l.getBlockEntity(destination);
-        result.original=saved;result.built=!undo;result.until=0;
+        result.raisedStairs=!undo;result.original=saved;result.built=!undo;result.until=0;
         result.facing=h.rotation().ordinal();result.origin=undo?null:initial.root();
         result.initialRotation=initial.rotation().ordinal();
         result.owner=undo?null:player.getUUID();

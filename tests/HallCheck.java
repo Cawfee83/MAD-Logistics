@@ -32,8 +32,39 @@ public class HallCheck {
                 assert back.is(RACK.get());
                 assert back.getValue(Panel.FACE)==r.rotate(x==1?Direction.EAST:Direction.WEST);
             }
+            var old=h.legacyPlacement(h);
+            assert m.values().stream().noneMatch(s->s.is(Blocks.GLASS));
+            assert old.values().stream().noneMatch(s->s.is(Blocks.GLASS_PANE));
+            for(var e:m.entrySet()){
+                var pos=e.getKey();var state=e.getValue();
+                if(state.is(Blocks.GLASS_PANE)){
+                    assert old.get(pos).is(Blocks.GLASS);
+                    int arms=0;
+                    for(var dir:Direction.Plane.HORIZONTAL){
+                        if(state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(dir))){
+                            arms++;
+                            assert !m.get(pos.relative(dir)).isAir();
+                            assert state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(dir.getOpposite()));
+                        }
+                    }
+                    assert arms==2;
+                }
+                if(state.is(STAND.get())){
+                    assert Warehouse.dismantleIssue(Blocks.AIR.defaultBlockState(),old.get(pos))==null;
+                    assert Warehouse.dismantleIssue(Blocks.AIR.defaultBlockState(),state)==null;
+                    assert Warehouse.dismantleIssue(Blocks.CHEST.defaultBlockState(),state)!=null;
+                    assert Warehouse.dismantleIssue(Blocks.STONE.defaultBlockState(),state)!=null;
+                    assert Warehouse.dismantleIssue(state.cycle(Hook.PACKED),state)!=null;
+                }
+            }
+            assert Warehouse.dismantleIssue(Blocks.AIR.defaultBlockState(),Blocks.STONE.defaultBlockState())!=null;
             for(int x:new int[]{6,7})for(int z=5;z<=8;z++){
-                var stair=h.at(x,3-z,z);
+                var stair=h.at(x,4-z,z);
+                assert old.get(stair.below()).is(Blocks.SPRUCE_STAIRS);
+                assert m.get(stair.below()).is(Blocks.STONE_BRICKS);
+                assert m.get(stair).getValue(StairBlock.FACING)==r.rotate(Direction.NORTH);
+                if(z==5)assert m.get(h.at(x,-1,4)).is(Blocks.SPRUCE_PLANKS);
+                if(z==8)assert m.get(h.at(x,-5,9)).is(Blocks.STONE_BRICKS);
                 assert m.get(stair).is(Blocks.SPRUCE_STAIRS);
                 for(int y=1;y<=2;y++)assert m.get(stair.above(y)).isAir();
             }

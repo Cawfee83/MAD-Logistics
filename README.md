@@ -2,7 +2,7 @@
 MAD: Logistics — Warehouse management, physical item transportation, and courier-driven automation for Minecraft. Part of Modular Automated Design (MAD).
 
 
-## Warehouse preview · 0.1.1
+## Warehouse preview · 0.1.2
 
 The Distribution Hall includes eight four-tier racks for 32 player-supplied double chests, a storage display and four basement backpack stations. Courier residents, deliveries and Refined Storage integration are planned.
 
