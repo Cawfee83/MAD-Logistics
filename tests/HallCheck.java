@@ -1,0 +1,51 @@
+package com.cawfee83.logistics;
+
+import net.minecraft.core.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.*;
+import static com.cawfee83.logistics.Logistics.*;
+
+// Isolated JVM only. Populate a temporary block registry for the layout checks.
+public class HallCheck {
+    public static void main(String[] args){
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(),java.util.List.of(),java.util.List.of(),java.util.List.of(),java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var blocks=BuiltInRegistries.BLOCK;
+        ((MappedRegistry<Block>)blocks).unfreeze();
+        Registry.register(blocks,CONTROL.getId(),new Warehouse());
+        Registry.register(blocks,RACK.getId(),new Panel());
+        Registry.register(blocks,STAND.getId(),new Hook());
+        for(var r:Rotation.values()){
+            var h=new Hall(BlockPos.ZERO,r);
+            var m=h.plan();
+            assert m.get(h.root()).is(CONTROL.get());
+            assert m.values().stream().filter(s->s.is(RACK.get())).count()==64;
+            assert m.values().stream().filter(s->s.is(STAND.get())).count()==4;
+            assert m.values().stream().filter(s->s.is(STAND.get())&&s.getValue(Hook.PACKED)).count()==1;
+            assert m.values().stream().filter(s->s.is(Blocks.CYAN_BED)).count()==8;
+            for(int x:new int[]{1,12})for(int z:new int[]{3,4,6,7,9,10,12,13})for(int y=0;y<4;y++){
+                assert m.get(h.at(x,y,z)).isAir();
+                var back=m.get(h.at(x==1?0:13,y,z));
+                assert back.is(RACK.get());
+                assert back.getValue(Panel.FACE)==r.rotate(x==1?Direction.EAST:Direction.WEST);
+            }
+            for(int x:new int[]{6,7})for(int z=5;z<=8;z++){
+                var stair=h.at(x,3-z,z);
+                assert m.get(stair).is(Blocks.SPRUCE_STAIRS);
+                for(int y=1;y<=2;y++)assert m.get(stair.above(y)).isAir();
+            }
+            for(var facing:java.util.List.of(Direction.EAST,Direction.WEST)){
+                var in=r.rotate(facing);
+                var a=h.at(1,0,3);
+                var b=a.relative(in.getClockWise());
+                var chest=Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,in);
+                var left=chest.setValue(ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+                var right=chest.setValue(ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.RIGHT);
+                assert Hall.joined(left,a,b,in)&&Hall.joined(right,b,a,in);
+                assert !Hall.joined(chest,a,b,in)&&!Hall.joined(right,a,b,in)&&!Hall.joined(left,a,b,in.getOpposite());
+            }
+            System.out.println(r+" passed");
+        }
+    }
+}

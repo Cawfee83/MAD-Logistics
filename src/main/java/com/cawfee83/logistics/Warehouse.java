@@ -1,0 +1,160 @@
+package com.cawfee83.logistics;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.*;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.*;
+import static com.cawfee83.logistics.Logistics.*;
+import static net.minecraft.world.level.block.Blocks.*;
+
+final class Warehouse extends Block implements EntityBlock {
+    Warehouse(){super(Properties.ofFullCopy(IRON_BLOCK).pushReaction(PushReaction.BLOCK).strength(-1,3600000));}
+    @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new Record(p,s);}
+    @Override public void appendHoverText(ItemStack stack,Item.TooltipContext context,List<Component> text,TooltipFlag flag){
+        text.add(Component.literal("Distribution Hall • 14 × 17 • 32 double chests"));
+        text.add(Component.literal("Creative • 5×5 corners • Sneak + right-click to preview or dismantle"));
+    }
+    static final class Record extends BlockEntity {
+        ListTag original=new ListTag();
+        int facing;
+        UUID owner;
+        long until;
+        boolean built;
+        Record(BlockPos p,BlockState s){super(DATA.get(),p,s);}
+        Hall hall(){return new Hall(worldPosition,Rotation.values()[facing]);}
+        @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
+            super.saveAdditional(tag,r);
+            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);
+            if(built&&owner!=null)tag.putUUID("Builder",owner);
+        }
+        @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
+            super.loadAdditional(tag,r);
+            original=tag.getList("Ground",Tag.TAG_COMPOUND);
+            facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");until=tag.getLong("Preview");
+            owner=tag.hasUUID("Builder")?tag.getUUID("Builder"):null;
+        }
+        @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
+            var tag=new CompoundTag();tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putLong("Preview",until);return tag;
+        }
+        @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
+        void sync(){setChanged();level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
+    }
+    static boolean terrain(BlockState s){
+        return s.is(DIRT)||s.is(GRASS_BLOCK)||s.is(STONE)||s.is(GRAVEL)||s.is(SAND)
+            ||s.is(ANDESITE)||s.is(DIORITE)||s.is(GRANITE)||s.is(COARSE_DIRT)||s.is(DEEPSLATE);
+    }
+    static boolean clear(BlockState s,int dy){
+        return s.isAir()||s.is(SNOW)||s.is(SHORT_GRASS)||dy<0&&terrain(s);
+    }
+    private static String change(ServerPlayer player,Record data,Hall h){
+        var l=player.serverLevel();
+        var plan=h.plan();var marks=h.marks();
+        var before=new LinkedHashMap<BlockPos,BlockState>();
+        var saved=new ListTag();
+        boolean undo=data.built;
+        for(var e:plan.entrySet()){
+            var p=e.getKey();
+            if(p.equals(h.root()))continue;
+            if(l.isOutsideBuildHeight(p)||!l.getWorldBorder().isWithinBounds(p)||!l.hasChunkAt(p)||!l.mayInteract(player,p))
+                return "Unavailable at "+p.toShortString();
+            var current=l.getBlockState(p);
+            var expected=e.getValue();
+            if(p.equals(h.root().below())&&current.is(REDSTONE_BLOCK)){
+                if(!undo){
+                    var entry=NbtUtils.writeBlockState(current);
+                    entry.putLong("At",p.asLong());saved.add(entry);
+                }
+                plan.put(p,current);
+                before.put(p,current);
+                continue;
+            }
+            if(undo){
+                if(current.is(CHEST))return "Remove your chests before dismantling";
+                if(current.is(STAND.get())&&current.getValue(Logistics.Hook.PACKED)&&!expected.getValue(Logistics.Hook.PACKED))
+                    return "Remove extra backpacks first";
+                if(expected.is(STAND.get())&&expected.getValue(Logistics.Hook.PACKED)&&!current.equals(expected))
+                    return "Return the starter backpack to its hook";
+                if(current.is(CYAN_BED)&&current.getValue(BedBlock.OCCUPIED))return "Bed occupied";
+                if(current.getBlock()!=expected.getBlock()&&!(expected.isAir()&&(current.isAir()||current.is(SNOW))))
+                    return "Changed block at "+p.toShortString();
+                if(l.getBlockEntity(p)!=null&&!current.is(CYAN_BED))return "Remove equipment at "+p.toShortString();
+            }else{
+                if(!marks.contains(p)&&(!clear(current,p.getY()-h.root().getY())||l.getBlockEntity(p)!=null))
+                    return "Obstructed at "+p.toShortString();
+                if(!current.isAir()){
+                    var entry=NbtUtils.writeBlockState(current);
+                    entry.putLong("At",p.asLong());saved.add(entry);
+                }
+            }
+            before.put(p,current);
+        }
+        plan.remove(h.root());
+        if(undo){
+            if(data.original.size()<3)return "Missing foundation record";
+            plan.replaceAll((p,s)->AIR.defaultBlockState());
+            for(int i=0;i<data.original.size();i++){
+                var t=data.original.getCompound(i);var p=BlockPos.of(t.getLong("At"));
+                if(!plan.containsKey(p))return "Invalid foundation record";
+                plan.put(p,NbtUtils.readBlockState(l.registryAccess().lookupOrThrow(Registries.BLOCK),t));
+            }
+        }
+        if(undo&&plan.get(h.root().below()).is(REDSTONE_BLOCK)&&!before.get(h.root().below()).is(REDSTONE_BLOCK))return "Restore power block first";
+        if(before.get(h.root().below()).is(REDSTONE_BLOCK))plan.put(h.root().below(),before.get(h.root().below()));
+        for(var e:plan.entrySet()){
+            if(!e.getValue().isAir()&&!before.get(e.getKey()).equals(e.getValue())
+                &&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(e.getKey())).isEmpty())
+                return "Move clear of "+e.getKey().toShortString();
+        }
+        // Suppress shape updates until both halves of each bed and door exist.
+        int flags=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS;
+        var touched=new ArrayList<BlockPos>();
+        for(var e:plan.entrySet()){
+            var p=e.getKey();
+            if(before.get(p).equals(e.getValue()))continue;
+            touched.add(p);
+            if(!l.setBlock(p,e.getValue(),flags)){
+                for(var q:touched.reversed())l.setBlock(q,before.get(q),flags);
+                return "Placement failed at "+p.toShortString();
+            }
+        }
+        data.original=saved;data.built=!undo;data.until=0;data.sync();
+        return undo?"Hall dismantled":"Distribution Hall • Place double chests facing the aisle";
+    }
+    @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
+        if(p instanceof ServerPlayer sp&&l.getBlockEntity(pos) instanceof Record data){
+            String msg;
+            if(!p.isShiftKeyDown()||!p.isCreative()){
+                if(!data.built)msg="Creative • Set three 5×5 corners and sneak + right-click";
+                else{
+                    sp.openMenu(new SimpleMenuProvider((id,inv,user)->new WarehouseMenu(id,inv,data),
+                        Component.literal("Warehouse Controller")),buf->buf.writeBlockPos(pos));
+                    return InteractionResult.SUCCESS;
+                }
+            }else if(data.built&&data.owner!=null&&!data.owner.equals(p.getUUID())&&!p.hasPermissions(2))msg="Only the builder can dismantle";
+            else{
+                Hall h=data.built?data.hall():Hall.find(l,pos);
+                if(h==null)msg="Use three MAD corner foundations in a 5×5 square";
+                else if(data.until>l.getGameTime()&&data.facing==h.rotation().ordinal()&&p.getUUID().equals(data.owner)){
+                    data.until=0;data.sync();msg=change(sp,data,h);
+                }else{
+                    data.facing=h.rotation().ordinal();data.until=l.getGameTime()+300;data.owner=p.getUUID();data.sync();
+                    msg=data.built?"Sneak + right-click again to dismantle":"14 × 17 • Excavates five layers • Sneak + right-click again to build";
+                }
+            }
+            p.displayClientMessage(Component.literal(msg),true);
+        }
+        return InteractionResult.SUCCESS;
+    }
+}

@@ -1,0 +1,36 @@
+# MAD Logistics live handoff
+
+## Resume here
+
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.0 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+
+First milestone is warehouse setup. Clean Gradle build and isolated HallCheck passed all four rotations, including paired chest direction, stair headroom and station counts. No live gameplay report yet. Test a flat, clear patch with five layers of ordinary ground. Place a Warehouse Controller at one corner of a 5×5 square and three MAD Core foundation markers at the other corners. In Creative, sneak and right-click the controller empty-handed for a 15-second preview. Repeat to build. Controller stays in the front wall. Same two clicks dismantle after chests are removed and packs reset. The 14×17 footprint includes a one-block entrance canopy. The 10×12 basement starts two blocks inside the hall. Check all rotations, corner restoration, double door swing, staircase access, chest lid clipping, hook interaction, world reload and obstruction refusal before expanding the layout.
+
+Next milestone after feedback: actual backpack-wearing courier resident, station ownership, sleep and recall. Current hooks track equipment only. No delivery jobs, power logic, upgrades, RS integration, rolling ladders or second design yet. Preserve the existing direct RS paths in other modules. Don't overwrite the layout used to restore old prefabs when introducing variants.
+
+## MAD Logistics design
+
+- A required warehouse prefab combines courier quarters, workstation and racks. Offer selectable designs with equivalent function. Players supply the double chests. No separate courier huts or building growth tiers.
+- Keep direct Refined Storage transfers for networked controllers. Couriers serve linked redstone-powered sites so remote farms and lodges need no long cable runs. Support optional warehouse integration with Refined Storage and reserved supplies. Batch collections and combine deliveries with return pickups.
+- Recruitment design agreed. Four basement stations with beds, named hooks and one included Courier’s Backpack. Each additional equipped stand recruits a courier. Workers take packs on shift and hang them up at night. Recall an active worker to finish the delivery before removing the pack. No player inventory in the pack.
+- Current shaped recipe for one pack, top to bottom — leather / Ender Pearl / leather, leather / regular chest / leather, iron ingot / diamond / iron ingot. The pearl replaces gold. No Ender Chest or Nether trip required. The recipe and stand interaction are implemented.
+
+## Later design notes
+
+Start with two carrying slots and one extra per speed upgrade. The tall and single-level layouts should have equivalent capacity. Plan rolling ladders for upper racks. Keep a brass-framed pearl clasp on the chest straps. Prioritize needed deliveries, collect on return trips, coordinate reservations across couriers and respect Keep thresholds. Consider reserved, shared and deposit-only rack access via one warehouse interface. Confirm details before implementing.
+
+## How we work together
+
+- Be direct, warm and conversational. A little humor fits. Explain mechanics in plain language using what the player sees. When asked why something happened, trace the actual behavior before guessing or changing it.
+- Treat brainstorming as design discussion. When asked for concepts, stay at that stage. Generate images only on explicit request. Once the direction is approved, take initiative on details and deliver a meaningful, testable milestone. Ask only when a decision affects the result and existing work doesn't answer it.
+- Review the screenshots, previous decisions and related implementations first. If the user says “like the others,” find the working example. Don't make them teach the same behavior again.
+- Keep the testing loop simple. Give one copyable PowerShell block when needed, with verified branch, dependencies and filenames. Stop on errors, back up outside the mods folder, and replace only the intended module after a successful build. Explain where backups land. Distinguish isolated checks, builds and actual gameplay.
+- Preserve what the user already likes. A request to fix the direction of an animation shouldn't change movement, timing or balance. Treat existing worlds and player-built structures as valuable.
+
+## MAD design preferences
+
+- Use the established family of controller faces, tabs, upgrade slots, icons, labels, tooltips and interactions. Check a sibling controller before designing a new one. Keep settings relevant and defaults useful.
+- Make work understandable from across the yard. Workers face the object, reach the right part and take long enough to see what happened. Align the animation, visible contents and actual transfer. Check clearance and sight lines from player height.
+- Favor practical mechanisms, restrained materials and small functional details. Use vanilla items where they fit. Introduce custom parts when they earn their place. Keep manual interaction convenient alongside automation.
+- Automate repetitive errands. Batch trips, account for stack limits and different outputs, respect stock reserves, and let workers continue useful tasks when one input is unavailable.
+
