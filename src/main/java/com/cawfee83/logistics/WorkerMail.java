@@ -118,6 +118,46 @@ public final class WorkerMail {
             p.write(i,revised);
         }
     }
+    /** Reduce only a resident farmer’s seed line. Keep delivered credit and
+     * the ticket for partial revisions. SupplyBook rechecks wanted() at handoff. */
+    public static void trimFarmerSeeds(BlockEntity worker,net.minecraft.world.item.Item seed,int deficit){
+        var p=find(worker);
+        if(p==null)return;
+        for(int slot=0;slot<p.notes.length;slot++){
+            var note=p.notes[slot];
+            if(note==null||!note.key.equals("farmer"))continue;
+            for(var line:note.lines){
+                var sample=line.options.getFirst();
+                if(sample.getItem()==net.minecraft.world.item.Items.BONE_MEAL||line.remaining==0)continue;
+                int wanted=sample.getItem()==seed?Math.max(0,deficit):0;
+                for(var stack:p.in.getItems())if(stack.getItem()==seed)wanted=Math.max(0,wanted-stack.getCount());
+                if(wanted>=line.remaining)continue;
+                if(wanted==0){
+                    // Drop the resolved line rather than crediting a fictitious delivery.
+                    // Preserve an outstanding bone meal line, even if seed was the header.
+                    OrderNote next=null;
+                    for(var other:note.lines)if(other!=line&&other.remaining>0){
+                        var copy=new OrderNote(next==null?"farmer":"",other.total,other.options,other.value,other.keep);
+                        copy.remaining=other.remaining;
+                        if(next==null)next=copy;else next.lines.add(copy);
+                    }
+                    if(next==null)p.write(slot,null);
+                    else{
+                        next.revision=note.revision+1;
+                        p.notes[slot]=next;
+                        p.requests.setItem(slot,next.options.getFirst().copy());
+                        p.setChanged();
+                    }
+                }else{
+                    line.total-=line.remaining-wanted;
+                    line.remaining=wanted;
+                    note.revision++;
+                    p.setChanged();
+                }
+                break;
+            }
+        }
+    }
     public static boolean waiting(BlockEntity worker){
         var p=find(worker);
         if(p!=null)for(var n:p.notes)if(n!=null&&!n.key.isEmpty())return true;
@@ -126,7 +166,12 @@ public final class WorkerMail {
     public static int send(BlockEntity worker,BlockPos address,ItemStack offer,boolean put){
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address)||offer.isEmpty())return 0;
-        if(!put)return Cargo.reserve(new ArrayList<>(p.out.getItems()),offer);
-        return offer.getCount()-p.out.addItem(offer.copy()).getCount();
+        if(offer.getCount()!=offer.getMaxStackSize())return 0;
+        // Do not split the batch over half-full slots or top up a player's partial stack.
+        for(int i=0;i<p.out.getContainerSize();i++)if(p.out.getItem(i).isEmpty()){
+            if(put)p.out.setItem(i,offer.copy());
+            return offer.getCount();
+        }
+        return 0;
     }
 }

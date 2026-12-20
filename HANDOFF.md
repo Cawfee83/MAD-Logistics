@@ -2,9 +2,13 @@
 
 ## Resume here
 
-**Logistics 0.1.30** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
+**Logistics 0.1.31** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
 
-**Next in Neo Testing — update Logistics only.** Check the board from inside the existing hall. It should turn inward on its next loaded refresh. Right-click for an independent parchment list. Follow a courier indoors and verify writing at the post. Test reload, a blocked writing spot and teardown.
+**Next in Neo Testing — Farming 0.7.33 and Logistics 0.1.31.** After a report of couriers moving two seeds per harvest, the player wants producers to store locally first. Check wheat with Goal unlimited. At 62 spare wheat no shipment should post. At 64 watch the chest visit, full outgoing stack and warehouse pickup. Also verify old farmer seed requests shrink as demand falls while bone meal stays open.
+
+**Chest-first exports.** SurplusTrip handles ordinary stackable harvests, composter bone meal, livestock stock outputs, kept stackable catches and selected logs at mailbox-linked resident sites. Require one full standard stack from a single reached storage unit above protected needs. Recheck on arrival. Use persisted cargo on interruption. Keep direct RS separate. WorkerMail trims only automatic farmer seed lines and limits worker outbound deposits to whole stacks. Cargo leaves full stacks if the warehouse lacks room. Manual partial offers and inbound requests can still be small. Java 21 parsing and isolated simulated batching, seed revision and capacity checks passed. Full builds and gameplay pending.
+
+**Prior test still relevant.** Check the board from inside the existing hall. It should turn inward on its next loaded refresh. Right-click for an independent parchment list. Follow a courier indoors and verify writing at the post. Test reload, a blocked writing spot and teardown.
 
 **0.1.30 correction.** The player liked the 0.1.29 model, pencil and writing but the board was on the wrong face. Keep the artwork, place the board inside and use a dedicated menu and screen. Identify the requester explicitly, distinguish manual player papers and show total and outstanding quantities. The controller retains Overview, Storage and Couriers only. Hall.boardFace() and writingSpot() align the interaction and courier for each rotation. Java 21 source parsing, isolated geometry checks and request simulation passed. Full build and gameplay still pending.
 

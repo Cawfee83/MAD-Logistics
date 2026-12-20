@@ -61,7 +61,12 @@ final class Cargo {
         for(int i=0;i<post.out.getContainerSize()&&next<pack.getContainerSize();i++){
             var item=post.out.getItem(i);
             if(item.isEmpty())continue;
-            int count=reserve(slots,item);
+            // Leave a full export intact when only a few items would fit at home.
+            // reserve replaces list entries and never mutates the original stacks.
+            var trial=new ArrayList<>(slots);
+            int count=reserve(trial,item);
+            if(item.getCount()==item.getMaxStackSize()&&count<item.getCount())continue;
+            slots=trial;
             if(count>0)pack.setItem(next++,post.out.removeItem(i,count));
         }
         if(pack.isEmpty())return false;
