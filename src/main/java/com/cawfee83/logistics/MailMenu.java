@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class MailMenu extends AbstractContainerMenu {
     private final Mailbox.Post post;
-    private final SimpleContainerData data=new SimpleContainerData(69);
+    private final SimpleContainerData data=new SimpleContainerData(70);
     private long next;
     MailMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,inv,(Mailbox.Post)null);}
     MailMenu(int id,Inventory inv,Mailbox.Post post){
@@ -31,6 +31,7 @@ final class MailMenu extends AbstractContainerMenu {
         if(post!=null){post.open(true);refresh();}
     }
     private void refresh(){
+        if(post!=null)data.set(69,post.alternatives.isEmpty()?0:post.workerSlot+1);
         if(post!=null)for(int i=0;i<4;i++)data.set(65+i,post.phases[i]);
         if(post==null||!(post.getLevel() instanceof ServerLevel level)||level.getGameTime()<next)return;
         next=level.getGameTime()+10;
@@ -45,6 +46,7 @@ final class MailMenu extends AbstractContainerMenu {
         return text.toString();
     }
     int distance(){return data.get(0)-1;}
+    boolean flexible(int i){return data.get(69)==i+1;}
     int phase(int i){return data.get(65+i);}
     boolean pickup(){
         for(int i=0;i<16;i++)if((i<6||i>=12&&phase(i-12)==0)&&getSlot(i).hasItem())return true;

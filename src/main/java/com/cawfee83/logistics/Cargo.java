@@ -95,6 +95,21 @@ final class Cargo {
         }
         return null;
     }
+    static ItemStack choose(ServerLevel level,Hall hall,List<ItemStack> choices){
+        var available=racks(level,hall);
+        ItemStack best=ItemStack.EMPTY;
+        int most=0;
+        for(var option:choices){
+            int have=0;
+            for(var rack:available)for(int i=0;i<rack.chest.getContainerSize();i++){
+                var stack=rack.chest.getItem(i);
+                if(!stack.isEmpty()&&ItemStack.isSameItemSameComponents(option,stack))have+=stack.getCount();
+                if(have>=option.getCount())return option;
+            }
+            if(have>most){best=option;most=have;}
+        }
+        return best;
+    }
     static boolean stocked(ServerLevel level,Hall hall,ItemStack want){
         return source(level,hall,want)!=null;
     }

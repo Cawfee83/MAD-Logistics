@@ -27,6 +27,10 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
+**Farming 0.7.24 and Logistics 0.1.21 • Gary mailbox pilot.** Use the composter cottage on Farming feature/composter-cottage and Logistics main. Player approved one flexible note listing checked inputs. The warehouse chooses one stocked option after receipt, preferring a full quantity, then stays with that item for partial deliveries. Gary requests only for an actual production shortage, accounting for Keep and remaining vat points, up to one stack. He visits the assigned post, retrieves approved inputs into persistent worker cargo, stores them and uses the normal supply routine. Export only bone meal above a positive local goal. No exports for zero or unlimited. Powered RS bypasses automatic mail. Other workers and manual requests are unchanged. Cattle grid lever and moving louvers are tracked separately in MAD-Farming issue #48.
+
+Next test with powered redstone, empty vats and local barrels, goal 8 bone meal, Keep 0, wheat and carrots checked, only carrots in a registered double chest. Expect 16 carrots requested. Check receipt and production, then add 5 bone meal above goal and watch 5 go out. Test blocked mail, reload and zero goal. Policy and mock order tests passed. Logistics partial compile, Farming syntax and bridge compile only. Full Gradle and gameplay pending.
+
 **0.1.20 courier door guidance.** Player confirmed supply requests, partial restocking and live backpack viewing. Keep the wait for a free courier to rediscover restocked goods at the warehouse. No new remote notifications. Couriers caught the edge of open doors. Adapted Farming WorkerDoors.guide after ground navigation ticks. Both travel directions and hinges on both axes passed isolated geometry tests. Partial compilation passed with cached game classes and dependency stubs. Full build and gameplay pending.
 
 Next test walking and running through the open warehouse doors in both directions, including a diagonal approach and recall. Worker-generated requests, shortage board and supplier referrals remain pending.
@@ -93,7 +97,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.20 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.21 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 

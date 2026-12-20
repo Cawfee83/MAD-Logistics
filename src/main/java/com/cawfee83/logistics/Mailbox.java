@@ -95,6 +95,8 @@ final class Mailbox extends Block implements EntityBlock {
         // Request stacks describe item and quantity only. Never expose them to extraction or drops.
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
+        int workerSlot=-1;
+        java.util.List<ItemStack> alternatives=java.util.List.of();
         final java.util.UUID[] tickets=new java.util.UUID[MailSignal.REQUESTS];
         final BlockPos[] owner=new BlockPos[MailSignal.REQUESTS];
         final int[] phases=new int[MailSignal.REQUESTS];
@@ -107,6 +109,7 @@ final class Mailbox extends Block implements EntityBlock {
             return false;
         }
         void edit(int slot,ItemStack sample){
+            if(slot==workerSlot){workerSlot=-1;alternatives=java.util.List.of();}
             tickets[slot]=null;owner[slot]=null;phases[slot]=0;
             requests.setItem(slot,sample);
         }
@@ -115,7 +118,7 @@ final class Mailbox extends Block implements EntityBlock {
             if(next==null||next.equals(workplace))return;
             if(workplace!=null){
                 // Accepted orders belong to the original workplace, not its replacement.
-                for(int i=0;i<tickets.length;i++)if(tickets[i]!=null)edit(i,ItemStack.EMPTY);
+                for(int i=0;i<tickets.length;i++)if(tickets[i]!=null||workerSlot==i)edit(i,ItemStack.EMPTY);
             }
             workplace=next;
             setChanged();
@@ -162,6 +165,12 @@ final class Mailbox extends Block implements EntityBlock {
                 tag.putLong("Warehouse"+i,owner[i].asLong());
                 tag.putInt("Phase"+i,phases[i]);
             }
+            if(workerSlot>=0){
+                tag.putInt("WorkerSlot",workerSlot);
+                var list=new net.minecraft.nbt.ListTag();
+                for(var choice:alternatives)list.add(choice.save(r));
+                tag.put("InputChoices",list);
+            }
             tag.put("Outgoing",ContainerHelper.saveAllItems(new CompoundTag(),out.getItems(),r));
             tag.put("Incoming",ContainerHelper.saveAllItems(new CompoundTag(),in.getItems(),r));
             tag.put("Requests",ContainerHelper.saveAllItems(new CompoundTag(),requests.getItems(),r));
@@ -174,6 +183,11 @@ final class Mailbox extends Block implements EntityBlock {
                 owner[i]=tickets[i]==null?null:BlockPos.of(tag.getLong("Warehouse"+i));
                 phases[i]=tickets[i]==null?0:Math.clamp(tag.getInt("Phase"+i),1,6);
             }
+            workerSlot=tag.contains("WorkerSlot")?tag.getInt("WorkerSlot"):-1;
+            var list=tag.getList("InputChoices",net.minecraft.nbt.Tag.TAG_COMPOUND);
+            var choices=new java.util.ArrayList<ItemStack>();
+            for(int i=0;i<list.size();i++)ItemStack.parse(r,list.getCompound(i)).ifPresent(choices::add);
+            alternatives=choices;
             read(tag,"Outgoing",out,r);read(tag,"Incoming",in,r);read(tag,"Requests",requests,r);
         }
         private static void read(CompoundTag tag,String key,SimpleContainer box,HolderLookup.Provider r){

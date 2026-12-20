@@ -29,6 +29,16 @@ final class MailDirectory extends SavedData {
         }
         return list;
     }
+    Mailbox.Post assigned(BlockPos worker){
+        long key=worker.asLong();
+        for(var entry:active.entrySet()){
+            var post=entry.getValue();
+            if(Objects.equals(claims.get(entry.getKey()),key)&&!post.isRemoved()
+                &&post.getLevel().hasChunkAt(post.getBlockPos())
+                &&post.getLevel().getBlockEntity(post.getBlockPos())==post)return post;
+        }
+        return null;
+    }
     private long next;
     private boolean warned;
     static MailDirectory get(ServerLevel level){

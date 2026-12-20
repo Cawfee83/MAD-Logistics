@@ -107,6 +107,14 @@ final class SupplyBook {
                 if(o.messenger>=0||o.runner>=0||now<o.retry||assigned(o.box))continue;
                 var p=post(level,o);
                 if(p==null||!sites.contains(p)||!level.isPositionEntityTicking(o.box))continue;
+                if(p.workerSlot==o.slot&&!p.alternatives.isEmpty()){
+                    // The paper carries alternatives. Only the warehouse consults its shelves.
+                    var choice=Cargo.choose(level,home.hall(),p.alternatives);
+                    if(choice.isEmpty()){waitFor(home,o,p,now,3);continue;}
+                    p.requests.setItem(o.slot,choice.copy());
+                    p.alternatives=List.of();
+                    p.setChanged();
+                }
                 var want=p.requests.getItem(o.slot);
                 if(room(p,want)==0){waitFor(home,o,p,now,4);continue;}
                 if(!Cargo.stocked(level,home.hall(),want)){waitFor(home,o,p,now,3);continue;}
