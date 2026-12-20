@@ -86,7 +86,8 @@ public final class Logistics {
             if(!l.isClientSide&&s.getValue(PACKED)){
                 var root=starterRoot(pos,s.getValue(FACE));
                 if(!l.hasChunkAt(root))return InteractionResult.FAIL;
-                if(l.getBlockEntity(root) instanceof Warehouse.Record data&&data.built
+                for(var controller:java.util.List.of(root.above(),root))
+                    if(l.getBlockEntity(controller) instanceof Warehouse.Record data&&data.built
                     &&data.hall().at(2,-3,5).equals(pos)){
                     p.displayClientMessage(Component.literal("The starter backpack stays with the hall"),true);
                     return InteractionResult.SUCCESS;

@@ -2,6 +2,10 @@
 
 ## Resume here
 
+0.1.5 raises the final warehouse controller one block into the front brick and leaves its previous location open for power. The plan origin stays at ground level. Pick access positions separately per prefab with the player. No universal hatch. Already built warehouses retain their old position and teardown rules. Remove redstone before dismantling if it occupies the original controller or foundation marker. Physical access only, RS network support is still pending.
+
+Next test a new warehouse in game, place and remove redstone in the opening from outside, reload and dismantle. Direct Java 21 compilation and HallCheck passed all four rotations including both older layout variants, current power gap and protection persistence. No full Gradle build or gameplay check here.
+
 Player liked the kit UI, requested a Close button, reported Survival harvesting and used /fill on the old hall. Exact teardown blocker unknown. Close now uses normal screen close, retaining deposits. Next test the new Close button and switch to Survival to try harvesting a wall, lantern, door and bed while verifying player chests remain removable. Use Creative for construction and sneak twice with an empty hand for teardown. Keep test builds out of Releases. Provide one concise complete PowerShell block with backup.
 
 0.1.4 indexes generated parts per dimension for Survival break, tool, piston and explosion checks. Both layouts register on controller load. Tracked replacements and player storage must be removed before teardown. Air gaps no longer block removal. New builds leave the power space below open. Starter pack locked for old halls too. Direct Java 21 compilation and HallCheck passed both layouts in four rotations, protection save/load and exclusions. Events, legacy saves and UI still need gameplay verification. No courier entity yet. Start resident work after protection feedback.
@@ -12,7 +16,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.4 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.5 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 

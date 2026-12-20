@@ -25,29 +25,38 @@ public class HallCheck {
         for(var r:Rotation.values()){
             var h=new Hall(BlockPos.ZERO,r);
             var m=h.plan();
-            for(boolean legacy:new boolean[]{false,true}){
+            var ground=new Hall(h.root(),r,false);
+            var prior=ground.plan();
+            assert prior.get(h.root()).is(CONTROL.get())&&prior.get(h.root().above()).is(Blocks.BRICKS);
+            assert m.get(h.root()).isAir()&&m.get(h.root().above()).is(CONTROL.get());
+            assert m.get(h.root().below()).is(Blocks.STONE_BRICKS);
+            assert prior.keySet().equals(m.keySet());
+            for(var pos:m.keySet())if(!pos.equals(h.root())&&!pos.equals(h.controller()))assert prior.get(pos)==m.get(pos);
+            for(int version=0;version<3;version++){
+                boolean legacy=version==0;
+                var model=version==2?h:ground;
                 var guard=new HallProtection();
-                var layout=legacy?h.legacyPlacement(h):h.plan();
-                guard.index(h,legacy);
+                var layout=legacy?model.legacyPlacement(h):model.plan();
+                guard.index(model,legacy);
                 for(var cell:layout.entrySet()){
                     var pos=cell.getKey();
                     var state=cell.getValue();
-                    assert guard.matches(pos,state)==(!state.isAir()&&!pos.equals(h.root().below()));
+                    assert guard.matches(pos,state)==(!state.isAir()&&!pos.equals(model.power()));
                     assert !guard.matches(pos,Blocks.CHEST.defaultBlockState());
                 }
                 var wall=h.at(0,0,0);
                 assert guard.matches(wall,layout.get(wall));
                 guard.recordReplacement(wall);
                 var restored=HallProtection.load(guard.save(new net.minecraft.nbt.CompoundTag(),null),null);
-                restored.index(h,legacy);
-                assert !restored.matches(wall,layout.get(wall))&&restored.replaced(h.root(),wall);
-                assert restored.matches(h.root(),layout.get(h.root()));
-                restored.remove(h.root());
-                assert !restored.matches(h.root(),layout.get(h.root()))&&!restored.replaced(h.root(),wall);
+                restored.index(model,legacy);
+                assert !restored.matches(wall,layout.get(wall))&&restored.replaced(model.controller(),wall);
+                assert restored.matches(model.controller(),layout.get(model.controller()));
+                restored.remove(model.controller());
+                assert !restored.matches(model.controller(),layout.get(model.controller()))&&!restored.replaced(model.controller(),wall);
             }
             var starter=h.at(2,-3,5);
             assert Hook.starterRoot(starter,m.get(starter).getValue(Panel.FACE)).equals(h.root());
-            assert m.get(h.root()).is(CONTROL.get());
+            assert m.get(h.controller()).is(CONTROL.get());
             assert m.values().stream().filter(s->s.is(RACK.get())).count()==64;
             assert m.values().stream().filter(s->s.is(STAND.get())).count()==4;
             assert m.values().stream().filter(s->s.is(STAND.get())&&s.getValue(Hook.PACKED)).count()==1;
@@ -58,7 +67,7 @@ public class HallCheck {
                 assert back.is(RACK.get());
                 assert back.getValue(Panel.FACE)==r.rotate(x==1?Direction.EAST:Direction.WEST);
             }
-            var old=h.legacyPlacement(h);
+            var old=ground.legacyPlacement(h);
             assert m.values().stream().noneMatch(s->s.is(Blocks.GLASS));
             assert old.values().stream().noneMatch(s->s.is(Blocks.GLASS_PANE));
             for(var e:m.entrySet()){
@@ -109,7 +118,7 @@ public class HallCheck {
                     var shifted=new Hall(delta,turn);
                     var layout=shifted.placement(h);
                     assert layout.keySet().containsAll(h.marks())&&layout.containsKey(h.root());
-                    assert layout.get(delta).is(CONTROL.get());
+                    assert layout.get(delta).isAir()&&layout.get(delta.above()).is(CONTROL.get());
                     assert layout.values().stream().filter(s->s.is(CONTROL.get())).count()==1;
                     assert layout.values().stream().filter(s->s.is(RACK.get())).count()==64;
                 }

@@ -72,12 +72,12 @@ final class Warehouse extends Block implements EntityBlock {
         Hall initial(){return new Hall(origin==null?worldPosition:origin,origin==null?hall().rotation():Rotation.values()[initialRotation]);}
         UUID owner;
         long until;
-        boolean built,raisedStairs;
+        boolean built,raisedStairs,raisedController;
         Record(BlockPos p,BlockState s){super(DATA.get(),p,s);}
-        Hall hall(){return new Hall(worldPosition,Rotation.values()[facing]);}
+        Hall hall(){return new Hall(raisedController?worldPosition.below():worldPosition,Rotation.values()[facing],raisedController);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
-            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);
+            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(planned!=null){
                 tag.putLong("HallSite",planned.root().asLong());
@@ -89,7 +89,7 @@ final class Warehouse extends Block implements EntityBlock {
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
-            facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");until=tag.getLong("Preview");
+            facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");raisedController=tag.getBoolean("RaisedController");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
             initialRotation=tag.getInt("InitialRotation")&3;
             planned=!built&&tag.contains("HallSite")?new Hall(BlockPos.of(tag.getLong("HallSite")),Rotation.values()[tag.getInt("HallTurn")&3]):null;
@@ -98,7 +98,7 @@ final class Warehouse extends Block implements EntityBlock {
             owner=tag.hasUUID("Builder")?tag.getUUID("Builder"):null;
         }
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
-            var tag=new CompoundTag();tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putLong("Preview",until);return tag;
+            var tag=new CompoundTag();tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putLong("Preview",until);return tag;
         }
         @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
         void sync(){setChanged();level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
@@ -140,7 +140,7 @@ final class Warehouse extends Block implements EntityBlock {
         boolean undo=data.built;
         var protection=undo?HallProtection.get(l):null;
         BlockPos source=data.getBlockPos();
-        BlockPos destination=undo?initial.root():h.root();
+        BlockPos destination=undo?initial.root():h.controller();
         if(!l.mayInteract(player,source))return "No access to controller";
         for(var e:plan.entrySet()){
             var p=e.getKey();
@@ -152,7 +152,9 @@ final class Warehouse extends Block implements EntityBlock {
                 before.put(p,current);
                 continue;
             }
-            if(p.equals(h.root().below())&&current.is(REDSTONE_BLOCK)){
+            if(p.equals(h.power())&&current.is(REDSTONE_BLOCK)){
+                if(undo&&(p.equals(destination)||marks.contains(p)))
+                    return "Remove the redstone block before restoring the foundations";
                 if(!undo&&!checkOnly){
                     var entry=NbtUtils.writeBlockState(current);
                     entry.putLong("At",p.asLong());saved.add(entry);
@@ -187,10 +189,10 @@ final class Warehouse extends Block implements EntityBlock {
             }
         }
         // Never restore a player power block that was removed after construction.
-        if(undo&&plan.get(h.root().below()).is(REDSTONE_BLOCK)&&!before.get(h.root().below()).is(REDSTONE_BLOCK))
-            plan.put(h.root().below(),AIR.defaultBlockState());
-        if(!undo)plan.put(h.root().below(),AIR.defaultBlockState());
-        if(before.get(h.root().below()).is(REDSTONE_BLOCK))plan.put(h.root().below(),before.get(h.root().below()));
+        if(undo&&plan.get(h.power()).is(REDSTONE_BLOCK)&&!before.get(h.power()).is(REDSTONE_BLOCK))
+            plan.put(h.power(),AIR.defaultBlockState());
+        if(!undo)plan.put(h.power(),AIR.defaultBlockState());
+        if(before.get(h.power()).is(REDSTONE_BLOCK))plan.put(h.power(),before.get(h.power()));
         // Create the replacement before touching the source so rollback preserves its journal.
         plan.put(destination,CONTROL.get().defaultBlockState());
         if(source.equals(destination))plan.put(source,before.get(source));
@@ -214,7 +216,7 @@ final class Warehouse extends Block implements EntityBlock {
             }
         }
         Record result=(Record)l.getBlockEntity(destination);
-        result.raisedStairs=!undo;result.original=saved;result.built=!undo;result.until=0;
+        result.raisedController=!undo&&h.raisedController();result.raisedStairs=!undo;result.original=saved;result.built=!undo;result.until=0;
         result.facing=h.rotation().ordinal();result.origin=undo?null:initial.root();
         result.initialRotation=initial.rotation().ordinal();
         result.kit=data.kit;

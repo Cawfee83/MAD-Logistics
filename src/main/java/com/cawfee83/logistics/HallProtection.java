@@ -31,7 +31,8 @@ final class HallProtection extends SavedData {
         for (int i=0; i<list.size(); i++) {
             var row = list.getCompound(i);
             var root = BlockPos.of(row.getLong("Root"));
-            data.index(new Hall(root,Rotation.values()[row.getInt("Turn")&3]),row.getBoolean("Legacy"));
+            boolean raised=row.getBoolean("RaisedController");
+            data.index(new Hall(raised?root.below():root,Rotation.values()[row.getInt("Turn")&3],raised),row.getBoolean("Legacy"));
             for (long pos : row.getLongArray("Replacements")) data.recordReplacement(BlockPos.of(pos));
         }
         return data;
@@ -40,10 +41,11 @@ final class HallProtection extends SavedData {
         var list = new ListTag();
         for (var layout : halls.values()) {
             var row = new CompoundTag();
-            row.putLong("Root",layout.hall.root().asLong());
+            row.putLong("Root",layout.hall.controller().asLong());
             row.putInt("Turn",layout.hall.rotation().ordinal());
             row.putBoolean("Legacy",layout.legacy);
-            var excluded = replacements.get(layout.hall.root());
+            row.putBoolean("RaisedController",layout.hall.raisedController());
+            var excluded = replacements.get(layout.hall.controller());
             if (excluded!=null) row.putLongArray("Replacements",excluded.stream().mapToLong(BlockPos::asLong).toArray());
             list.add(row);
         }
@@ -52,13 +54,13 @@ final class HallProtection extends SavedData {
     }
     void index(Hall hall, boolean legacy) {
         var layout = new Layout(hall,legacy);
-        if (layout.equals(halls.get(hall.root()))) return;
-        remove(hall.root());
-        halls.put(hall.root(),layout);
+        if (layout.equals(halls.get(hall.controller()))) return;
+        remove(hall.controller());
+        halls.put(hall.controller(),layout);
         var plan = legacy ? hall.legacyPlacement(hall) : hall.plan();
         plan.forEach((pos,state) -> {
-            if (!state.isAir() && !pos.equals(hall.root().below()))
-                parts.put(pos,new Part(hall.root(),state.getBlock()));
+            if (!state.isAir() && !pos.equals(hall.power()))
+                parts.put(pos,new Part(hall.controller(),state.getBlock()));
         });
         setDirty();
     }

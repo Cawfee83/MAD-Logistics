@@ -49,7 +49,7 @@ public final class Blueprint {
                 blocked.add(p);continue;
             }
             var state=level.getBlockState(p);
-            if(p.equals(hall.root().below())&&state.is(Blocks.REDSTONE_BLOCK))continue;
+            if(p.equals(hall.power())&&state.is(Blocks.REDSTONE_BLOCK))continue;
             if(!Warehouse.clear(state,p.getY()-hall.root().getY())||level.getBlockEntity(p)!=null)blocked.add(p);
         }
     }
@@ -134,7 +134,7 @@ public final class Blueprint {
         buffers.endBatch(type);
         var lines=buffers.getBuffer(RenderType.lines());
         for(var p:blocked)LevelRenderer.renderLineBox(pose,lines,new AABB(p).inflate(.015),1,.1f,.1f,1);
-        LevelRenderer.renderLineBox(pose,lines,new AABB(hall.root()).inflate(.02),.1f,.95f,1,1);
+        LevelRenderer.renderLineBox(pose,lines,new AABB(hall.controller()).inflate(.02),.1f,.95f,1,1);
         pose.popPose();buffers.endBatch(RenderType.lines());
     }
     private record Ghost(VertexConsumer out,int alpha) implements VertexConsumer {

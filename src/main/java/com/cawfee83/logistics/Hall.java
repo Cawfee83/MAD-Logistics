@@ -12,7 +12,11 @@ import static net.minecraft.core.Direction.*;
 import static net.minecraft.world.level.block.Blocks.*;
 import static com.cawfee83.logistics.Logistics.*;
 
-record Hall(BlockPos root,Rotation rotation) {
+record Hall(BlockPos root,Rotation rotation,boolean raisedController) {
+    // Keep the footprint, foundation markers and basement anchored at the original Y.
+    Hall(BlockPos root,Rotation rotation){this(root,rotation,true);}
+    BlockPos controller(){return raisedController?root.above():root;}
+    BlockPos power(){return controller().below();}
     BlockPos at(int x,int y,int z){return root.offset(new BlockPos(x-4,y,z).rotate(rotation));}
     List<BlockPos> marks(){return List.of(at(8,0,0),at(4,0,4),at(8,0,4));}
     static Hall find(Level l,BlockPos root){
@@ -102,6 +106,10 @@ record Hall(BlockPos root,Rotation rotation) {
         for(int x=4;x<=9;x++){
             out.put(at(x,3,-1),cell(x,3,-1).rotate(rotation));
             if(x==4||x==9)out.put(at(x,2,-1),lamp());
+        }
+        if(raisedController){
+            out.put(root,AIR.defaultBlockState());
+            out.put(controller(),CONTROL.get().defaultBlockState());
         }
         return out;
     }
