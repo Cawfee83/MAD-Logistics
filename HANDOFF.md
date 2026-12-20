@@ -14,6 +14,11 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 - During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a flag and returning with the pickup. Start with roughly 20 blocks for spotting flags.
 - Pilot one task per courier, no multi-stop detours. If a busy courier spots another raised flag, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required. Revisit batching later.
 
+## Warehouse shortages • design only
+
+- Agreed direction: a protected requisition board near the warehouse controller. Couriers post shortages, players can inspect and contribute, and incoming warehouse stock reduces shortages automatically. Track the original requester.
+- Proposal: for a worthwhile shortage, send the same order to one known producer by mailbox. Couriers know who can produce an item but cannot see remote inventory. Phil checks his own stock, protects his seed reserve, and holds the order until he can put a meaningful batch in outgoing mail for the chicken keeper. Avoid duplicate fulfillment if the warehouse gets stock meanwhile. Batch threshold, routing and cancellation are still open.
+
 ## Resume here
 
 **0.1.12 seating and rendering.** Player liked the 0.1.11 couriers, especially individual hat colors and the hand holding a strap. Preserve both. Screenshot showed them sitting by the pillow facing the pack, with cap and arm flicker. Now approach the short foot end and face into the room. Sleep and pickup locations unchanged. Offset the cap from the forehead and enlarge sleeves slightly to separate elbow faces. Partial Java compile with stubs and standalone shift tests passed. Full Gradle, new HallCheck assertions and visuals pending.
