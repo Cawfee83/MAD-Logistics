@@ -1,5 +1,13 @@
 # MAD Logistics live handoff
 
+## Courier roadmap
+
+The player approved the warehouse appearance in 0.1.5. Survival protection and decorative frames still need review. Work on milestone 1 first.
+
+1. Resident couriers. Recruit the first from the included pack and up to three more from equipped hooks. Bind each resident to a station and bed, wear the custom backpack on shift, return it after work, relax and sleep. Keep ownership stable through reloads and teardown.
+2. Delivery network. Link MAD sites, supply and collect in batches, combine return trips, respect stock goals and available storage, avoid duplicate Refined Storage transfers.
+3. Management. Show status and assignments, recall individual couriers, add speed upgrades and carrying capacity, refine warehouse inventory controls.
+
 ## Resume here
 
 0.1.5 raises the final warehouse controller one block into the front brick and leaves its previous location open for power. The plan origin stays at ground level. Pick access positions separately per prefab with the player. No universal hatch. Already built warehouses retain their old position and teardown rules. Remove redstone before dismantling if it occupies the original controller or foundation marker. Physical access only, RS network support is still pending.
@@ -8,9 +16,9 @@ Next test a new warehouse in game, place and remove redstone in the opening from
 
 Player liked the kit UI, requested a Close button, reported Survival harvesting and used /fill on the old hall. Exact teardown blocker unknown. Close now uses normal screen close, retaining deposits. Next test the new Close button and switch to Survival to try harvesting a wall, lantern, door and bed while verifying player chests remain removable. Use Creative for construction and sneak twice with an empty hand for teardown. Keep test builds out of Releases. Provide one concise complete PowerShell block with backup.
 
-0.1.4 indexes generated parts per dimension for Survival break, tool, piston and explosion checks. Both layouts register on controller load. Tracked replacements and player storage must be removed before teardown. Air gaps no longer block removal. New builds leave the power space below open. Starter pack locked for old halls too. Direct Java 21 compilation and HallCheck passed both layouts in four rotations, protection save/load and exclusions. Events, legacy saves and UI still need gameplay verification. No courier entity yet. Start resident work after protection feedback.
+0.1.4 indexes generated parts per dimension for Survival break, tool, piston and explosion checks. Both layouts register on controller load. Tracked replacements and player storage must be removed before teardown. Air gaps no longer block removal. New builds leave the power space below open. Starter pack locked for old halls too. Direct Java 21 compilation and HallCheck passed both layouts in four rotations, protection save/load and exclusions. Events, legacy saves and UI still need gameplay verification. 
 
-**Next action — test the Creative warehouse kit in game before courier AI.** Build [Core 0.1.8](https://github.com/Cawfee83/MAD-Core/blob/fix/corner-foundation-occlusion/HANDOFF.md) first. Logistics expects ../MAD-Core/build/libs/mad_core-0.1.8.jar or pass -PmadCoreJar=<absolute path>. Use Git and local PowerShell builds, no jar downloads.
+**Build order.** Build [Core 0.1.8](https://github.com/Cawfee83/MAD-Core/blob/fix/corner-foundation-occlusion/HANDOFF.md) first. Logistics expects ../MAD-Core/build/libs/mad_core-0.1.8.jar or pass -PmadCoreJar=<absolute path>. Use Git and local PowerShell builds, no jar downloads.
 
 Keep the 5×5 foundation setup. Enter saves the hall location and rotation and opens the kit. Right-click the original controller to resume. Test mixed wood and named stacks, reload, Reposition then Esc, confirm a move, obstruct and clear the site, cancel with a full inventory and collect later. Breaking a planned controller should drop the controller and contributions. Build explicitly and dismantle twice across two cycles. Collect the original stacks once per cycle at the original controller. Try two players, old halls, missing hooks, player chests and power access. Starter pack stays on its hook for paid halls. Costs are provisional per design, larger designs should cost more. Only one layout available.
 

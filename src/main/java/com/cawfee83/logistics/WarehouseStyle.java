@@ -30,4 +30,3 @@ final class WarehouseStyle {
         if(n>0)rounded(g,x,y,n,h,h/2,color);
     }
 }
-
