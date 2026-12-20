@@ -2,22 +2,22 @@
 
 ## Courier roadmap
 
-The player approved the warehouse appearance in 0.1.5. Survival protection and decorative frames still need review. Work on milestone 1 first.
+The player approved the warehouse appearance in 0.1.5. Survival protection and decorative frames still need review. The [approved village logistics plan and implementation checklist](https://github.com/Cawfee83/MAD-Logistics/issues/1) covers milestones 2 and 3. Read it before delivery work. The seed example, supplier orders, paper-reading animation and player contributions are all in scope. No delivery implementation in this documentation change.
 
 1. Resident couriers. Recruit the first from the included pack and up to three more from equipped hooks. Bind each resident to a station and bed, wear the custom backpack on shift, return it after work, relax and sleep. Keep ownership stable through reloads and teardown.
-2. Delivery network. Link MAD sites, supply and collect in batches, combine return trips, respect stock goals and available storage, avoid duplicate Refined Storage transfers.
+2. Delivery network. Discover sites through mailboxes, dispatch one active task per courier, respect stock goals and capacity, and prevent duplicate Refined Storage transfers.
 3. Management. Show status and assignments, recall individual couriers, add speed upgrades and carrying capacity, refine warehouse inventory controls.
 
 ## Mailbox design for milestone 2 • pending implementation
 
 - A cheap player-placed mailbox in a controller's Home or Work Zone supplies the link. Automatic discovery, no manual rod pairing. Workers leave requests and outgoing goods there. A raised flag advertises pickup, not contents. The visiting courier learns the details at the mailbox and brings goods and requests back to the warehouse.
 - During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a flag and returning with the pickup. Start with roughly 20 blocks for spotting flags.
-- Pilot one task per courier, no multi-stop detours. If a busy courier spots another raised flag, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required. Revisit batching later.
+- One task per courier, no multi-stop detours. If a busy courier spots another raised flag, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required.
 
-## Warehouse shortages • design only
+## Warehouse shortages • approved, pending implementation
 
 - Agreed direction: a protected requisition board near the warehouse controller. Couriers post shortages, players can inspect and contribute, and incoming warehouse stock reduces shortages automatically. Track the original requester.
-- Proposal: for a worthwhile shortage, send the same order to one known producer by mailbox. Couriers know who can produce an item but cannot see remote inventory. Phil checks his own stock, protects his seed reserve, and holds the order until he can put a meaningful batch in outgoing mail for the chicken keeper. Avoid duplicate fulfillment if the warehouse gets stock meanwhile. Batch threshold, routing and cancellation are still open.
+- For a worthwhile shortage, send the same order to one known producer by mailbox. Couriers know who can produce an item but cannot see remote inventory. Phil checks his own stock, protects his seed reserve, and holds the order until he can put a meaningful batch in outgoing mail for the chicken keeper. Avoid duplicate fulfillment if the warehouse gets stock meanwhile. Address producer shipments directly to the original requester. Keep one supplier per order, no recursive requests, and show workers reading letters. Exact thresholds and cancellation mechanics remain tunable.
 
 ## Resume here
 
@@ -76,7 +76,7 @@ No delivery jobs, courier power consumption, upgrades, RS integration, rolling l
 
 ## Later design notes
 
-Start with two carrying slots and one extra per speed upgrade. The tall and single-level layouts should have equivalent capacity. Plan rolling ladders for upper racks. Keep the pearl on the backpack only. No chest ornament. Prioritize needed deliveries, collect on return trips, coordinate reservations across couriers and respect Keep thresholds. Consider reserved, shared and deposit-only rack access via one warehouse interface. Confirm details before implementing.
+Start with two carrying slots and one extra per speed upgrade. The tall and single-level layouts should have equivalent capacity. Plan rolling ladders for upper racks. Keep the pearl on the backpack only. No chest ornament. Prioritize needed deliveries, mark sightings on return trips without detours, coordinate reservations across couriers and respect Keep thresholds. Consider reserved, shared and deposit-only rack access via one warehouse interface. Confirm details before implementing.
 
 ## How we work together
 
