@@ -121,11 +121,17 @@ public final class WorkerMail {
     /** Reduce only a resident farmer’s seed line. Keep delivered credit and
      * the ticket for partial revisions. SupplyBook rechecks wanted() at handoff. */
     public static void trimFarmerSeeds(BlockEntity worker,net.minecraft.world.item.Item seed,int deficit){
+        trimSeeds(worker,"farmer",seed,deficit);
+    }
+    public static void trimChickenSeeds(BlockEntity worker,int deficit){
+        trimSeeds(worker,"chicken_feed",net.minecraft.world.item.Items.WHEAT_SEEDS,deficit);
+    }
+    private static void trimSeeds(BlockEntity worker,String key,net.minecraft.world.item.Item seed,int deficit){
         var p=find(worker);
         if(p==null)return;
         for(int slot=0;slot<p.notes.length;slot++){
             var note=p.notes[slot];
-            if(note==null||!note.key.equals("farmer"))continue;
+            if(note==null||!note.key.equals(key))continue;
             for(var line:note.lines){
                 var sample=line.options.getFirst();
                 if(sample.getItem()==net.minecraft.world.item.Items.BONE_MEAL||line.remaining==0)continue;
@@ -137,7 +143,7 @@ public final class WorkerMail {
                     // Preserve an outstanding bone meal line, even if seed was the header.
                     OrderNote next=null;
                     for(var other:note.lines)if(other!=line&&other.remaining>0){
-                        var copy=new OrderNote(next==null?"farmer":"",other.total,other.options,other.value,other.keep);
+                        var copy=new OrderNote(next==null?key:"",other.total,other.options,other.value,other.keep);
                         copy.remaining=other.remaining;
                         if(next==null)next=copy;else next.lines.add(copy);
                     }
