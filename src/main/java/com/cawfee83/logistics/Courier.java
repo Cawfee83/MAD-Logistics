@@ -3,6 +3,10 @@ package com.cawfee83.logistics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import java.util.Optional;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
@@ -36,6 +40,44 @@ public final class Courier extends PathfinderMob {
         }
         setPersistenceRequired();
         setInvulnerable(true);
+    }
+    @Override protected PathNavigation createNavigation(Level world){
+        return new GroundPathNavigation(this,world){
+            @Override public void tick(){
+                super.tick();
+                if(world instanceof ServerLevel server)guideDoor(server,speedModifier);
+            }
+        };
+    }
+    private void guideDoor(ServerLevel level,double speed){
+        if(isSleeping()||!onGround())return;
+        var path=getNavigation().getPath();
+        if(path==null||path.isDone())return;
+        // Keep guiding after the navigation target advances past the door.
+        int next=path.getNextNodeIndex();
+        for(int i=Math.max(1,next-1);i<Math.min(path.getNodeCount()-1,next+2);i++){
+            var pos=path.getNodePos(i);
+            if(!level.hasChunkAt(pos)||distanceToSqr(Vec3.atBottomCenterOf(pos))>3)continue;
+            var state=level.getBlockState(pos);
+            if(!(state.getBlock() instanceof DoorBlock)||!state.getValue(DoorBlock.OPEN))continue;
+            if(state.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER)pos=pos.below();
+            if(Math.abs(getY()-pos.getY())>.6)continue;
+            var base=level.getBlockState(pos);
+            var upper=level.getBlockState(pos.above());
+            if(!base.is(state.getBlock())||!upper.is(state.getBlock())||!base.getValue(DoorBlock.OPEN)
+                ||base.getValue(DoorBlock.HALF)!=DoubleBlockHalf.LOWER||upper.getValue(DoorBlock.HALF)!=DoubleBlockHalf.UPPER)continue;
+            var shape=base.getCollisionShape(level,pos);
+            if(shape.isEmpty())continue;
+            var panel=shape.bounds();
+            boolean alongX=base.getValue(DoorBlock.FACING).getAxis()==Direction.Axis.X;
+            var before=path.getNodePos(i-1).subtract(pos);
+            var after=path.getNodePos(i+1).subtract(pos);
+            var aim=DoorLane.aim(alongX,alongX?before.getX():before.getZ(),alongX?after.getX():after.getZ(),
+                getX()-pos.getX(),getZ()-pos.getZ(),alongX?panel.minZ:panel.minX,alongX?panel.maxZ:panel.maxX);
+            if(aim==null)continue;
+            getMoveControl().setWantedPosition(pos.getX()+aim.x(),pos.getY(),pos.getZ()+aim.z(),Math.min(speed,.9));
+            return;
+        }
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);

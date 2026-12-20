@@ -20,6 +20,7 @@ public class HallCheck {
         MailClaimsCheck.main(args);
         SightingsCheck.main(args);
         StrollCheck.main(args);
+        DoorLaneCheck.main(args);
         CargoCheck.check();
         SupplyCheck.check();
         var blocks=BuiltInRegistries.BLOCK;
