@@ -20,6 +20,7 @@ public final class Courier extends PathfinderMob {
     private static final EntityDataAccessor<Optional<BlockPos>> SEAT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Direction> OUT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.DIRECTION);
     private static final EntityDataAccessor<Boolean> BREAD=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.BOOLEAN);
+    final Patrol patrol=new Patrol();
     private Warehouse.Record home;
     private int station;
     private BlockPos idleGoal,lookAtRack;
@@ -29,6 +30,10 @@ public final class Courier extends PathfinderMob {
 
     public Courier(EntityType<? extends Courier> type,Level world){
         super(type,world);
+        if(getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground){
+            ground.setCanOpenDoors(true);
+            goalSelector.addGoal(1,new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this,true));
+        }
         setPersistenceRequired();
         setInvulnerable(true);
     }

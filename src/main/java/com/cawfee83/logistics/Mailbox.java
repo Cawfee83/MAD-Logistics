@@ -95,6 +95,13 @@ final class Mailbox extends Block implements EntityBlock {
         // Request stacks describe item and quantity only. Never expose them to extraction or drops.
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
+        private boolean inspected;
+        boolean pending(){return !inspected&&(!out.isEmpty()||!requests.isEmpty());}
+        void inspected(){
+            inspected=true;
+            setChanged();
+            if(level instanceof ServerLevel server)MailDirectory.get(server).reports.clear(worldPosition.asLong());
+        }
         Post(BlockPos p,BlockState s){
             super(MAIL_DATA.get(),p,s);
             for(var box:new SimpleContainer[]{out,in,requests})box.addListener(c->{setChanged();refresh();});
@@ -112,6 +119,10 @@ final class Mailbox extends Block implements EntityBlock {
             if(!s.is(MAIL.get())||!top(s))return;
             var next=s.setValue(LIT,MailSignal.lit(!out.isEmpty(),!requests.isEmpty()))
                 .setValue(LETTER,MailSignal.letter(!in.isEmpty())).setValue(OPEN,readers>0);
+            if(!next.getValue(LIT)){
+                inspected=false;
+                MailDirectory.get(server).reports.clear(worldPosition.asLong());
+            }
             if(next==s)return;
             server.setBlock(p,next,UPDATE_ALL);
             if(s.getValue(LIT)&&!next.getValue(LIT)){
@@ -121,12 +132,14 @@ final class Mailbox extends Block implements EntityBlock {
         }
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
+            tag.putBoolean("PilotInspected",inspected);
             tag.put("Outgoing",ContainerHelper.saveAllItems(new CompoundTag(),out.getItems(),r));
             tag.put("Incoming",ContainerHelper.saveAllItems(new CompoundTag(),in.getItems(),r));
             tag.put("Requests",ContainerHelper.saveAllItems(new CompoundTag(),requests.getItems(),r));
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
+            inspected=tag.getBoolean("PilotInspected");
             read(tag,"Outgoing",out,r);read(tag,"Incoming",in,r);read(tag,"Requests",requests,r);
         }
         private static void read(CompoundTag tag,String key,SimpleContainer box,HolderLookup.Provider r){

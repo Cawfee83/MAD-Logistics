@@ -12,6 +12,17 @@ final class MailDirectory extends SavedData {
     private static final Factory<MailDirectory> FACTORY=new Factory<>(MailDirectory::new,MailDirectory::load);
     private Map<Long,Long> claims=new HashMap<>();
     private final Map<Long,Mailbox.Post> active=new LinkedHashMap<>();
+    final Sightings reports=new Sightings();
+    List<Mailbox.Post> workplaces(BlockPos home){
+        var list=new ArrayList<Mailbox.Post>();
+        for(var post:active.values()){
+            var pos=post.getBlockPos();
+            if(!post.isRemoved()&&claims.containsKey(pos.asLong())&&Sightings.inRange(home.distSqr(pos))
+                    &&post.getLevel().hasChunkAt(pos)&&post.getLevel().hasChunkAt(BlockPos.of(claims.get(pos.asLong()))))
+                list.add(post);
+        }
+        return list;
+    }
     private long next;
     private boolean warned;
     static MailDirectory get(ServerLevel level){
@@ -31,7 +42,7 @@ final class MailDirectory extends SavedData {
     }
     void join(Mailbox.Post post){active.put(post.getBlockPos().asLong(),post);next=0;}
     void release(BlockPos pos){
-        active.remove(pos.asLong());
+        active.remove(pos.asLong());reports.clear(pos.asLong());
         if(claims.remove(pos.asLong())!=null)setDirty();
         next=0;
     }

@@ -63,6 +63,9 @@ final class Crew {
     }
     void tick(Warehouse.Record home,ServerLevel level){
         var hall=home.hall();
+        var directory=MailDirectory.get(level);
+        var sites=directory.workplaces(home.getBlockPos());
+        int[] searches={2};
         boolean powered=level.getBlockState(home.getBlockPos().below()).is(Blocks.REDSTONE_BLOCK);
         for(int i=0;i<4;i++){
             var pos=hook(hall,i);
@@ -116,6 +119,7 @@ final class Crew {
                 continue;
             }
             status[i]=action;
+            if(action==4&&c.patrol.recall(c,hall,i,directory.reports,searches))continue;
             if(action==2||action==4){
                 if(!c.walk(feet,1.0))continue;
                 boolean puttingOn=action==2;
@@ -123,7 +127,7 @@ final class Crew {
                 carried=puttingOn?carried|Shift.bit(i):carried&~Shift.bit(i);
                 c.wear(puttingOn);
                 home.setChanged();
-            }else if(action==3)c.idle(hall);
+            }else if(action==3)status[i]=c.patrol.work(c,hall,i,sites,workers,directory.reports,searches);
             else if(action==9){
                 if(c.isSleeping()){status[i]=6;continue;}
                 if(!c.walk(feet,0.85))continue;
