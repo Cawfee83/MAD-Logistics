@@ -3,7 +3,9 @@ package com.cawfee83.logistics;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.VillagerModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -24,13 +26,56 @@ public final class CourierRenderer extends MobRenderer<Courier,VillagerModel<Cou
         event.registerEntityRenderer(Logistics.COURIER.get(),CourierRenderer::new);
     }
     CourierRenderer(EntityRendererProvider.Context context){
-        super(context,new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)),.45f);
+        super(context,new ResidentModel(),.45f);
         addLayer(new Gear(this));
     }
     @Override public ResourceLocation getTextureLocation(Courier c){return SKIN;}
     @Override protected void scale(Courier c,PoseStack pose,float partial){pose.scale(.89f,.89f,.89f);}
 
+    @Override public Vec3 getRenderOffset(Courier c,float partial){
+        var seat=c.seat();
+        if(seat==null||c.isSleeping())return super.getRenderOffset(c,partial);
+        var dir=c.outward();
+        // The villager hip is twelve model pixels above its feet at 0.89 scale.
+        return Vec3.atBottomCenterOf(seat).add(.32*dir.getStepX(),9.0/16-.75*.89,.32*dir.getStepZ())
+            .subtract(c.getPosition(partial));
+    }
+    private static final class ResidentModel extends VillagerModel<Courier>{
+        ResidentModel(){super(bake());}
+        private static net.minecraft.client.model.geom.ModelPart bake(){
+            var mesh=VillagerModel.createBodyModel();
+            for(String name:new String[]{"right_leg","left_leg"}){
+                boolean left=name.equals("left_leg");
+                var thigh=mesh.getRoot().getChild(name).addOrReplaceChild("thigh",
+                    CubeListBuilder.create().texOffs(0,22).mirror(left).addBox(-2,0,-2,4,6,4),PartPose.ZERO);
+                thigh.addOrReplaceChild("shin",CubeListBuilder.create().texOffs(0,28).mirror(left)
+                    .addBox(-2,0,-2,4,6,4),PartPose.offset(0,6,0));
+            }
+            return LayerDefinition.create(mesh,64,64).bakeRoot();
+        }
+        @Override public void setupAnim(Courier c,float limb,float amount,float age,float yaw,float pitch){
+            super.setupAnim(c,limb,amount,age,yaw,pitch);
+            boolean sitting=c.seat()!=null&&!c.isSleeping();
+            for(String name:new String[]{"right_leg","left_leg"}){
+                var leg=root().getChild(name);
+                leg.skipDraw=sitting;
+                var thigh=leg.getChild("thigh");
+                thigh.visible=sitting;
+                if(sitting){
+                    leg.xRot=-(float)Math.PI/2;
+                    thigh.getChild("shin").xRot=1.5f;
+                }
+            }
+            var arms=root().getChild("arms");
+            arms.resetPose();
+            if(sitting&&c.snacking()){
+                arms.xRot-=.28f+.12f*(float)Math.sin(age*.25f);
+                getHead().xRot=.14f+.06f*(float)Math.sin(age*.25f);
+            }
+        }
+    }
     private static final class Gear extends RenderLayer<Courier,VillagerModel<Courier>> {
+        private final ItemStack bread=new ItemStack(Items.BREAD);
         private final ItemStack pack=new ItemStack(Logistics.PACK.get());
         Gear(CourierRenderer renderer){super(renderer);}
         private void piece(Block block,float x,float y,float z,float w,float h,float d,PoseStack pose,MultiBufferSource out,int light){
@@ -44,6 +89,15 @@ public final class CourierRenderer extends MobRenderer<Courier,VillagerModel<Cou
                                       float partial,float age,float yaw,float pitch){
             if(c.isInvisible())return;
             renderColoredCutoutModel(getParentModel(),COAT,pose,out,light,c,0xffe0f9ff);
+            if(c.seat()!=null&&c.snacking()&&!c.isSleeping()){
+                pose.pushPose();
+                double bite=Math.sin(age*.25);
+                pose.translate(-.11,.095-.052*bite,-.48+.035*bite);
+                pose.scale(.34f,-.34f,-.34f);
+                Minecraft.getInstance().getItemRenderer().renderStatic(bread,ItemDisplayContext.NONE,light,
+                    OverlayTexture.NO_OVERLAY,pose,out,c.level(),c.getId());
+                pose.popPose();
+            }
             if(!c.wearing())return;
             for(float x:new float[]{-3.5f,2.25f}){
                 piece(Blocks.BROWN_TERRACOTTA,x,-.35f,-3.65f,1.25f,8,7.3f,pose,out,light);

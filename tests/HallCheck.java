@@ -36,14 +36,21 @@ public class HallCheck {
             }
             var ground=new Hall(h.root(),r,false);
             var prior=ground.plan();
+            var older=new Hall(h.root(),r,true);
+            var oldRaised=older.plan();
+            for(int x=6;x<=7;x++){
+                assert oldRaised.get(h.at(x,0,9)).isAir();
+                assert m.get(h.at(x,0,9)).is(Blocks.SPRUCE_FENCE);
+                assert m.get(h.at(x,0,5)).isAir();
+            }
             assert prior.get(h.root()).is(CONTROL.get())&&prior.get(h.root().above()).is(Blocks.BRICKS);
             assert m.get(h.root()).isAir()&&m.get(h.root().above()).is(CONTROL.get());
             assert m.get(h.root().below()).is(Blocks.STONE_BRICKS);
             assert prior.keySet().equals(m.keySet());
-            for(var pos:m.keySet())if(!pos.equals(h.root())&&!pos.equals(h.controller()))assert prior.get(pos)==m.get(pos);
-            for(int version=0;version<3;version++){
+            for(var pos:m.keySet())if(!pos.equals(h.root())&&!pos.equals(h.controller()))assert prior.get(pos)==oldRaised.get(pos);
+            for(int version=0;version<4;version++){
                 boolean legacy=version==0;
-                var model=version==2?h:ground;
+                var model=version==3?h:version==2?older:ground;
                 var guard=new HallProtection();
                 var layout=legacy?model.legacyPlacement(h):model.plan();
                 guard.index(model,legacy);

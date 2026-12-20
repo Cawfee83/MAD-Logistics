@@ -2,6 +2,14 @@ package com.cawfee83.logistics;
 
 public class ShiftCheck {
     public static void main(String[] args){
+        for(int id=1;id<=4;id++){
+            int snacks=0;
+            for(int tick=0;tick<360;tick++)if(Shift.snack(tick,id))snacks++;
+            assert snacks==80;
+        }
+        assert Shift.next(12200,true,false,false,true)==4;
+        assert Shift.next(12200,true,false,true,false)==5;
+        assert Shift.next(15000,true,false,true,false)==9;
         int[] lanes=new int[14];
         for(int i=0;i<Shift.SPOTS;i++)lanes[Shift.laneX(i)]++;
         for(int x=0;x<14;x++)assert lanes[x]==((x>=2&&x<=4||x>=9&&x<=11)?8:0);

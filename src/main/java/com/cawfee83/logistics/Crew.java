@@ -104,6 +104,7 @@ final class Crew {
                 workers[i]=c;
             }
             if(action!=3)c.endIdle();
+            if(action!=5)c.stand();
             if(c.isSleeping()&&action!=9)c.stopSleeping();
             // Vanilla may stand the courier on the mattress. Use the station's
             // adjacent floor as a stand-up spot before allowing pack pickup.
@@ -130,7 +131,7 @@ final class Crew {
                     home.setChanged();
                     status[i]=6;
                 }else status[i]=8;
-            }else if(action==5)c.walk(hall.at(i<2?5:8,-4,i%2==0?6:10),0.7);
+            }else if(action==5)c.relax(pillow,feet);
             else c.walk(feet,0.8);
         }
     }

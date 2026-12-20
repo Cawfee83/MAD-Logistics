@@ -16,6 +16,7 @@ final class Shift {
     static boolean finalStep(double dx,double dy,double dz){
         return Math.abs(dy)<0.5 && dx*dx+dz*dz<=1.6*1.6 && !arrived(dx,dy,dz);
     }
+    static boolean snack(int ticks,int id){return Math.floorMod(ticks+id*37,360)<80;}
     static int stage(long time){
         long t=Math.floorMod(time,24000L);
         return t<12200?0:t<15000?1:2;

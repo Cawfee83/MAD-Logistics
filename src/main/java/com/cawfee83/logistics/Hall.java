@@ -12,9 +12,10 @@ import static net.minecraft.core.Direction.*;
 import static net.minecraft.world.level.block.Blocks.*;
 import static com.cawfee83.logistics.Logistics.*;
 
-record Hall(BlockPos root,Rotation rotation,boolean raisedController) {
+record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rearRail) {
     // Keep the footprint, foundation markers and basement anchored at the original Y.
-    Hall(BlockPos root,Rotation rotation){this(root,rotation,true);}
+    Hall(BlockPos root,Rotation rotation){this(root,rotation,true,true);}
+    Hall(BlockPos root,Rotation rotation,boolean raised){this(root,rotation,raised,false);}
     BlockPos controller(){return raisedController?root.above():root;}
     BlockPos power(){return controller().below();}
     BlockPos at(int x,int y,int z){return root.offset(new BlockPos(x-4,y,z).rotate(rotation));}
@@ -106,6 +107,14 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController) {
         for(int x=4;x<=9;x++){
             out.put(at(x,3,-1),cell(x,3,-1).rotate(rotation));
             if(x==4||x==9)out.put(at(x,2,-1),lamp());
+        }
+        // Close only the far edge. Existing halls retain ownership of any player rails.
+        if(rearRail){
+            for(int x=5;x<=8;x++){
+                var rail=SPRUCE_FENCE.defaultBlockState().setValue(FenceBlock.NORTH,x==5||x==8)
+                    .setValue(FenceBlock.EAST,x<8).setValue(FenceBlock.WEST,x>5);
+                out.put(at(x,0,9),rail.rotate(rotation));
+            }
         }
         if(raisedController){
             out.put(root,AIR.defaultBlockState());

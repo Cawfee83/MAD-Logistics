@@ -1,6 +1,8 @@
 package com.cawfee83.logistics;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +13,9 @@ import net.minecraft.world.phys.Vec3;
 // The controller owns the persistent station and pack. The mobile body is transient.
 public final class Courier extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> PACK=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<BlockPos>> SEAT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Direction> OUT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.DIRECTION);
+    private static final EntityDataAccessor<Boolean> BREAD=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.BOOLEAN);
     private Warehouse.Record home;
     private int station;
     private BlockPos idleGoal,lookAtRack;
@@ -26,6 +31,9 @@ public final class Courier extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
         builder.define(PACK,false);
+        builder.define(SEAT,Optional.empty());
+        builder.define(OUT,Direction.NORTH);
+        builder.define(BREAD,false);
     }
     void assign(Warehouse.Record controller,int index){
         home=controller;
@@ -44,6 +52,37 @@ public final class Courier extends PathfinderMob {
             return;
         }
         super.tick();
+        if(seat()!=null&&!isSleeping()){
+            float facing=outward().toYRot();
+            setYRot(facing);
+            setYBodyRot(facing);
+            setYHeadRot(facing);
+            setXRot(0);
+            if(!level().isClientSide)entityData.set(BREAD,Shift.snack(tickCount,getId()));
+        }
+    }
+    BlockPos seat(){return entityData.get(SEAT).orElse(null);}
+    Direction outward(){return entityData.get(OUT);}
+    boolean snacking(){return entityData.get(BREAD);}
+    void stand(){
+        if(seat()==null)return;
+        entityData.set(SEAT,Optional.empty());
+        entityData.set(BREAD,false);
+    }
+    void relax(BlockPos pillow,BlockPos feet){
+        if(!walk(feet,.8)){stand();return;}
+        var state=level().getBlockState(pillow);
+        if(!state.is(net.minecraft.world.level.block.Blocks.CYAN_BED)
+            ||state.getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED)
+            ||!level().getBlockState(pillow.above()).isAir()){
+            stand();
+            return;
+        }
+        // Keep the navigation footprint beside the bed as in Farming's furniture rest.
+        var facing=Direction.fromDelta(feet.getX()-pillow.getX(),0,feet.getZ()-pillow.getZ());
+        if(facing==null){stand();return;}
+        entityData.set(OUT,facing);
+        entityData.set(SEAT,Optional.of(pillow));
     }
     void retire(){
         if(isSleeping())stopSleeping();

@@ -10,7 +10,11 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
-**0.1.9 idle behavior.** The player found the continuous patrol unnatural. Idle couriers independently choose reachable open destinations in the rack aisles, favor short walks, avoid other couriers and claimed spots, and pause for 6–20 seconds. No inventory handling or change to the evening return. Player likes the new idle behavior. Screenshot shows four couriers spread around the main floor with empty racks. Player added two fence blocks across the rear edge of the stair opening in-world. Next observe the 12200 return to see whether this prevents jumping. No prefab or AI change for this experiment. Standalone Java lane, timing and shift checks passed. Partial compilation used temporary dependency stubs. Full Gradle, HallCheck rotation assertions and gameplay pending.
+**0.1.10 evening rest.** At 12200 couriers return packs, sit facing out on their assigned beds, and occasionally lift cosmetic bread. Farming-style timing (80 of 360 ticks offset per entity). No inventory changes. Sleep at 15000. New builds include the two tested spruce fences at x6–7, z9. Older halls keep existing player rails and the earlier teardown rules.
+
+Next watch all four at 12200 for at least 20 seconds, then 15000. Check seat height, leg and bread alignment and sleep transition. Standalone Java scheduling and snack tests passed. Partial compile used temporary API stubs. Full Gradle, HallCheck rotation tests and gameplay pending.
+
+**0.1.9 idle behavior.** The player found the continuous patrol unnatural. Idle couriers independently choose reachable open destinations in the rack aisles, favor short walks, avoid other couriers and claimed spots, and pause for 6–20 seconds. No inventory handling or change to the evening return. Player likes the new idle behavior. Screenshot shows four couriers spread around the main floor with empty racks. Player added two fence blocks across the rear edge of the stair opening in-world. Player confirmed the two fences prevented the jam. Keep shift timing and stair AI unchanged. Standalone Java lane, timing and shift checks passed. Partial compilation used temporary dependency stubs. Full Gradle, HallCheck rotation assertions and gameplay pending.
 
 **0.1.8 wake-up fix.** The mattress is above the pickup height tolerance. Recover locally to the assigned approach tile if standing on the bed and the landing is safe. ShiftCheck height and scheduling assertions passed, partial Java compile with dependency stubs passed. Player reported the morning retest went well. At relaxation time the four couriers converge on the central stairs, some jump from the ledge onto lower steps and they briefly jam before clearing on their own. Player considers the brief rush a test artifact. Keep existing stair navigation and shift timing.
 
@@ -36,7 +40,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.9 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.10 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 
