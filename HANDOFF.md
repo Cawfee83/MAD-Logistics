@@ -10,6 +10,8 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Mailbox design for milestone 2 • pending implementation
 
+- Approved placement rule: use existing Show Zones to guide placement. One mailbox per controller. Among controllers whose Home or Work Zone contains the mailbox, exclude those with an assigned mailbox first, then choose the closest remaining controller. If multiple qualify, allow the player to switch to another eligible controller in the mailbox UI. Never displace an existing mailbox.
+
 - A cheap player-placed mailbox in a controller's Home or Work Zone supplies the link. Automatic discovery, no manual rod pairing. Workers leave requests and outgoing goods there. A raised flag advertises pickup, not contents. The visiting courier learns the details at the mailbox and brings goods and requests back to the warehouse.
 - During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a flag and returning with the pickup. Start with roughly 20 blocks for spotting flags.
 - One task per courier, no multi-stop detours. If a busy courier spots another raised flag, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required.
