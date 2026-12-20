@@ -66,7 +66,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
                 label(g,"Station "+(i+1),14,60+i*26,GOLD);
                 label(g,full?"Backpack equipped":"Empty hook",120,60+i*26,full?GREEN:MUTED);
             }
-            label(g,"Use an empty hand to retrieve a pack.",14,171,MUTED);
+            label(g,"The starter pack stays with the hall.",14,171,MUTED);
         }
         label(g,page==1?"Green = installed     Racks 1–4 on the left":"Warehouse setup • Delivery service pending",10,201,GOLD);
     }

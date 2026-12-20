@@ -1,0 +1,134 @@
+package com.cawfee83.logistics;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.nbt.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.PistonEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+// Persist layout identities per dimension so an adjacent chunk stays protected
+// even while the controller is unloaded. Never claim the whole bounding box.
+final class HallProtection extends SavedData {
+    private record Part(BlockPos root, Block block) {}
+    private record Layout(Hall hall, boolean legacy) {}
+    private final Map<BlockPos,Set<BlockPos>> replacements = new HashMap<>();
+    private final Map<BlockPos,Layout> halls = new HashMap<>();
+    private final Map<BlockPos,Part> parts = new HashMap<>();
+    private static final Factory<HallProtection> FACTORY = new Factory<>(HallProtection::new, HallProtection::load);
+
+    static HallProtection get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(FACTORY,"mad_logistics_halls");
+    }
+    static HallProtection load(CompoundTag tag, HolderLookup.Provider registries) {
+        var data = new HallProtection();
+        var list = tag.getList("Halls", Tag.TAG_COMPOUND);
+        for (int i=0; i<list.size(); i++) {
+            var row = list.getCompound(i);
+            var root = BlockPos.of(row.getLong("Root"));
+            data.index(new Hall(root,Rotation.values()[row.getInt("Turn")&3]),row.getBoolean("Legacy"));
+            for (long pos : row.getLongArray("Replacements")) data.recordReplacement(BlockPos.of(pos));
+        }
+        return data;
+    }
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        var list = new ListTag();
+        for (var layout : halls.values()) {
+            var row = new CompoundTag();
+            row.putLong("Root",layout.hall.root().asLong());
+            row.putInt("Turn",layout.hall.rotation().ordinal());
+            row.putBoolean("Legacy",layout.legacy);
+            var excluded = replacements.get(layout.hall.root());
+            if (excluded!=null) row.putLongArray("Replacements",excluded.stream().mapToLong(BlockPos::asLong).toArray());
+            list.add(row);
+        }
+        tag.put("Halls",list);
+        return tag;
+    }
+    void index(Hall hall, boolean legacy) {
+        var layout = new Layout(hall,legacy);
+        if (layout.equals(halls.get(hall.root()))) return;
+        remove(hall.root());
+        halls.put(hall.root(),layout);
+        var plan = legacy ? hall.legacyPlacement(hall) : hall.plan();
+        plan.forEach((pos,state) -> {
+            if (!state.isAir() && !pos.equals(hall.root().below()))
+                parts.put(pos,new Part(hall.root(),state.getBlock()));
+        });
+        setDirty();
+    }
+    void remove(BlockPos root) {
+        if (halls.remove(root)!=null) {
+            replacements.remove(root);
+            parts.values().removeIf(part -> part.root.equals(root));
+            setDirty();
+        }
+    }
+    void recordReplacement(BlockPos pos) {
+        var part = parts.get(pos);
+        if (part!=null && replacements.computeIfAbsent(part.root,k->new HashSet<>()).add(pos.immutable())) setDirty();
+    }
+    boolean replaced(BlockPos root, BlockPos pos) {
+        return replacements.getOrDefault(root,Set.of()).contains(pos);
+    }
+    boolean matches(BlockPos pos, BlockState state) {
+        var part = parts.get(pos);
+        return part!=null && state.is(part.block) && !replaced(part.root,pos);
+    }
+    private boolean protects(ServerLevel level, BlockPos pos) {
+        if (!matches(pos,level.getBlockState(pos))) return false;
+        var root = parts.get(pos).root;
+        if (level.hasChunkAt(root) && (!(level.getBlockEntity(root) instanceof Warehouse.Record data) || !data.built)) {
+            remove(root);
+            return false;
+        }
+        return true;
+    }
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(HallProtection::breakPart);
+        NeoForge.EVENT_BUS.addListener(HallProtection::placed);
+        NeoForge.EVENT_BUS.addListener(HallProtection::tool);
+        NeoForge.EVENT_BUS.addListener(HallProtection::explosion);
+        NeoForge.EVENT_BUS.addListener(HallProtection::piston);
+    }
+    private static void placed(BlockEvent.EntityPlaceEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        var data = get(level);
+        var changes = e instanceof BlockEvent.EntityMultiPlaceEvent multi ?
+            multi.getReplacedBlockSnapshots() : List.of(e.getBlockSnapshot());
+        // A slab merger or other in-place replacement must not convert a generated part to loot.
+        for (var snapshot : changes) {
+            if (data.matches(snapshot.getPos(),snapshot.getState())) {
+                e.setCanceled(true);
+                return;
+            }
+        }
+        for (var snapshot : changes) data.recordReplacement(snapshot.getPos());
+    }
+    private static void tool(BlockEvent.BlockToolModificationEvent e) {
+        if (e.getLevel() instanceof ServerLevel level && get(level).protects(level,e.getPos())) e.setCanceled(true);
+    }
+    private static void breakPart(BlockEvent.BreakEvent e) {
+        if (e.getLevel() instanceof ServerLevel level && !e.getPlayer().isCreative()
+            && get(level).protects(level,e.getPos())) e.setCanceled(true);
+    }
+    private static void explosion(ExplosionEvent.Detonate e) {
+        if (e.getLevel() instanceof ServerLevel level) {
+            var data = get(level);
+            e.getAffectedBlocks().removeIf(pos -> data.protects(level,pos));
+        }
+    }
+    private static void piston(PistonEvent.Pre e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        var data = get(level);
+        if (data.halls.isEmpty()) return;
+        var resolver = e.getStructureHelper();
+        if (resolver!=null && resolver.resolve() && (resolver.getToPush().stream().anyMatch(p -> data.protects(level,p))
+            || resolver.getToDestroy().stream().anyMatch(p -> data.protects(level,p)))) e.setCanceled(true);
+    }
+}

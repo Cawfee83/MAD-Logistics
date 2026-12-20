@@ -61,6 +61,10 @@ final class Warehouse extends Block implements EntityBlock {
         boolean refund;
         int revision;
         boolean allowed(Player p){return owner==null||owner.equals(p.getUUID())||p.hasPermissions(2);}
+        @Override public void onLoad(){
+            super.onLoad();
+            if(built&&level instanceof ServerLevel server)HallProtection.get(server).index(hall(),!raisedStairs);
+        }
         ListTag original=new ListTag();
         int facing;
         BlockPos origin;
@@ -107,7 +111,8 @@ final class Warehouse extends Block implements EntityBlock {
         return s.isAir()||s.is(SNOW)||s.is(SHORT_GRASS)||dy<0&&terrain(s);
     }
     static String dismantleIssue(BlockState current,BlockState expected){
-        if(expected.is(STAND.get())&&current.isAir())return null;
+        // Missing parts have nothing to harvest. Still reject replacements and player storage.
+        if(current.isAir())return null;
         if(current.is(CHEST))return "Remove your chests before dismantling";
         if(expected.is(STAND.get())&&current.is(STAND.get())&&current.getValue(Logistics.Hook.PACKED)&&!expected.getValue(Logistics.Hook.PACKED))
             return "Remove extra backpacks first";
@@ -133,6 +138,7 @@ final class Warehouse extends Block implements EntityBlock {
         var before=new LinkedHashMap<BlockPos,BlockState>();
         var saved=new ListTag();
         boolean undo=data.built;
+        var protection=undo?HallProtection.get(l):null;
         BlockPos source=data.getBlockPos();
         BlockPos destination=undo?initial.root():h.root();
         if(!l.mayInteract(player,source))return "No access to controller";
@@ -156,6 +162,7 @@ final class Warehouse extends Block implements EntityBlock {
                 continue;
             }
             if(undo){
+                if(!current.isAir()&&protection.replaced(source,p))return "Remove your replacement at "+p.toShortString();
                 String issue=dismantleIssue(current,expected);
                 if(issue!=null)return issue+" at "+p.toShortString();
                 if(l.getBlockEntity(p)!=null&&!current.is(CYAN_BED))return "Remove equipment at "+p.toShortString();
@@ -179,7 +186,10 @@ final class Warehouse extends Block implements EntityBlock {
                 plan.put(p,NbtUtils.readBlockState(l.registryAccess().lookupOrThrow(Registries.BLOCK),t));
             }
         }
-        if(undo&&plan.get(h.root().below()).is(REDSTONE_BLOCK)&&!before.get(h.root().below()).is(REDSTONE_BLOCK))return "Restore power block first";
+        // Never restore a player power block that was removed after construction.
+        if(undo&&plan.get(h.root().below()).is(REDSTONE_BLOCK)&&!before.get(h.root().below()).is(REDSTONE_BLOCK))
+            plan.put(h.root().below(),AIR.defaultBlockState());
+        if(!undo)plan.put(h.root().below(),AIR.defaultBlockState());
         if(before.get(h.root().below()).is(REDSTONE_BLOCK))plan.put(h.root().below(),before.get(h.root().below()));
         // Create the replacement before touching the source so rollback preserves its journal.
         plan.put(destination,CONTROL.get().defaultBlockState());
@@ -212,6 +222,8 @@ final class Warehouse extends Block implements EntityBlock {
         result.revision++;
         result.refund=undo&&!result.kit.empty();
         result.owner=undo?(result.refund?data.owner:null):player.getUUID();
+        if(undo)HallProtection.get(l).remove(source);
+        else HallProtection.get(l).index(h,false);
         result.sync();
         return undo?(result.refund?"Hall dismantled • Collect materials at original controller":"Hall dismantled"):"Distribution Hall • Place double chests facing the aisle";
     }

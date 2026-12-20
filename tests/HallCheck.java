@@ -25,6 +25,26 @@ public class HallCheck {
         for(var r:Rotation.values()){
             var h=new Hall(BlockPos.ZERO,r);
             var m=h.plan();
+            for(boolean legacy:new boolean[]{false,true}){
+                var guard=new HallProtection();
+                var layout=legacy?h.legacyPlacement(h):h.plan();
+                guard.index(h,legacy);
+                for(var cell:layout.entrySet()){
+                    var pos=cell.getKey();
+                    var state=cell.getValue();
+                    assert guard.matches(pos,state)==(!state.isAir()&&!pos.equals(h.root().below()));
+                    assert !guard.matches(pos,Blocks.CHEST.defaultBlockState());
+                }
+                var wall=h.at(0,0,0);
+                assert guard.matches(wall,layout.get(wall));
+                guard.recordReplacement(wall);
+                var restored=HallProtection.load(guard.save(new net.minecraft.nbt.CompoundTag(),null),null);
+                restored.index(h,legacy);
+                assert !restored.matches(wall,layout.get(wall))&&restored.replaced(h.root(),wall);
+                assert restored.matches(h.root(),layout.get(h.root()));
+                restored.remove(h.root());
+                assert !restored.matches(h.root(),layout.get(h.root()))&&!restored.replaced(h.root(),wall);
+            }
             var starter=h.at(2,-3,5);
             assert Hook.starterRoot(starter,m.get(starter).getValue(Panel.FACE)).equals(h.root());
             assert m.get(h.root()).is(CONTROL.get());
@@ -63,7 +83,7 @@ public class HallCheck {
                     assert Warehouse.dismantleIssue(state.cycle(Hook.PACKED),state)!=null;
                 }
             }
-            assert Warehouse.dismantleIssue(Blocks.AIR.defaultBlockState(),Blocks.STONE.defaultBlockState())!=null;
+            assert Warehouse.dismantleIssue(Blocks.AIR.defaultBlockState(),Blocks.STONE.defaultBlockState())==null;
             for(int x:new int[]{6,7})for(int z=5;z<=8;z++){
                 var stair=h.at(x,4-z,z);
                 assert old.get(stair.below()).is(Blocks.SPRUCE_STAIRS);

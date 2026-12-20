@@ -2,13 +2,17 @@
 
 ## Resume here
 
-**Next action — test the Creative warehouse kit in game before courier AI.** Build [Core 0.1.7](https://github.com/Cawfee83/MAD-Core/blob/fix/corner-foundation-occlusion/HANDOFF.md) first. Logistics expects ../MAD-Core/build/libs/mad_core-0.1.7.jar or pass -PmadCoreJar=<absolute path>. Use Git and local PowerShell builds, no jar downloads.
+Player liked the kit UI, requested a Close button, reported Survival harvesting and used /fill on the old hall. Exact teardown blocker unknown. Close now uses normal screen close, retaining deposits. Next test the new Close button and switch to Survival to try harvesting a wall, lantern, door and bed while verifying player chests remain removable. Use Creative for construction and sneak twice with an empty hand for teardown. Keep test builds out of Releases. Provide one concise complete PowerShell block with backup.
+
+0.1.4 indexes generated parts per dimension for Survival break, tool, piston and explosion checks. Both layouts register on controller load. Tracked replacements and player storage must be removed before teardown. Air gaps no longer block removal. New builds leave the power space below open. Starter pack locked for old halls too. Direct Java 21 compilation and HallCheck passed both layouts in four rotations, protection save/load and exclusions. Events, legacy saves and UI still need gameplay verification. No courier entity yet. Start resident work after protection feedback.
+
+**Next action — test the Creative warehouse kit in game before courier AI.** Build [Core 0.1.8](https://github.com/Cawfee83/MAD-Core/blob/fix/corner-foundation-occlusion/HANDOFF.md) first. Logistics expects ../MAD-Core/build/libs/mad_core-0.1.8.jar or pass -PmadCoreJar=<absolute path>. Use Git and local PowerShell builds, no jar downloads.
 
 Keep the 5×5 foundation setup. Enter saves the hall location and rotation and opens the kit. Right-click the original controller to resume. Test mixed wood and named stacks, reload, Reposition then Esc, confirm a move, obstruct and clear the site, cancel with a full inventory and collect later. Breaking a planned controller should drop the controller and contributions. Build explicitly and dismantle twice across two cycles. Collect the original stacks once per cycle at the original controller. Try two players, old halls, missing hooks, player chests and power access. Starter pack stays on its hook for paid halls. Costs are provisional per design, larger designs should cost more. Only one layout available.
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.3 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.4 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 
