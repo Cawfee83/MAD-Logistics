@@ -17,7 +17,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
     private final ItemStack paper=new ItemStack(Items.PAPER);
     @SubscribeEvent public static void register(RegisterMenuScreensEvent e){e.register(Logistics.MAIL_MENU.get(),MailScreen::new);}
     MailScreen(MailMenu m,Inventory inv,Component title){
-        super(m,inv,title);imageWidth=250;imageHeight=211;
+        super(m,inv,title);imageWidth=250;imageHeight=223;
     }
     @Override protected void init(){
         super.init();
@@ -41,12 +41,15 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         g.drawString(font,ready?"Pickup ready":"Torch out",95,8,ready?CYAN:MUTED,false);
         int d=menu.distance();
         g.drawString(font,d<0?"No warehouse in range":"Nearest warehouse • "+d+" blocks",10,20,MUTED,false);
-        g.drawString(font,"Outgoing",11,33,TEXT,false);
-        g.drawString(font,"Incoming",131,33,TEXT,false);
-        g.drawString(font,"Requests",11,72,GOLD,false);
-        g.drawString(font,"Click with a sample stack",96,83,TEXT,false);
-        g.drawString(font,"Right-click empty to clear",96,94,MUTED,false);
-        g.drawString(font,"Inventory",45,116,TEXT,false);
+        String label=menu.assignment();
+        if(font.width(label)>230)label=font.plainSubstrByWidth(label,220)+"…";
+        g.drawString(font,label,10,31,CYAN,false);
+        g.drawString(font,"Outgoing",11,45,TEXT,false);
+        g.drawString(font,"Incoming",131,45,TEXT,false);
+        g.drawString(font,"Requests",11,84,GOLD,false);
+        g.drawString(font,"Click with a sample stack",96,95,TEXT,false);
+        g.drawString(font,"Right-click empty to clear",96,106,MUTED,false);
+        g.drawString(font,"Inventory",45,128,TEXT,false);
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         super.render(g,x,y,partial);

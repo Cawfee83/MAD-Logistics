@@ -8,13 +8,13 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 2. Delivery network. Discover sites through mailboxes, dispatch one active task per courier, respect stock goals and capacity, and prevent duplicate Refined Storage transfers.
 3. Management. Show status and assignments, recall individual couriers, add speed upgrades and carrying capacity, refine warehouse inventory controls.
 
-## Mailbox design for milestone 2 • manual pilot available
+## Mailbox design for milestone 2 • automatic Farming association
 
 - Use a fixed 256-block warehouse service radius, separate from torch spotting (~20 blocks). Use registered mailbox positions for coverage, no full-area block scans. Service eligibility does not guarantee a currently loaded route.
 - Outdoor travel design: aim toward the destination, pathfind to safe intermediate points in loaded terrain and request the next leg while still moving. Start around 16–24 blocks per leg with 5–8 blocks of lookahead. Use remaining path length, not literal chunk crossings. Keep following the current path until a replacement is ready. Approach the actual interaction point directly once close.
 - Budget route searches across couriers. Remember failed legs, allow sideways or temporary backward detours and widen the search within limits if progress stalls. Do not force-load chunks. Defer unreachable tasks with backoff, preserve cargo and prevent duplicate claims. Test four simultaneous routes across chunk edges, a long fence with an offset gate, a river crossing and an unloaded destination. Distances are tuning suggestions. Existing indoor behavior stays separate.
 
-- Approved placement rule: use existing Show Zones to guide placement. One mailbox per controller. Among controllers whose Home or Work Zone contains the mailbox, exclude those with an assigned mailbox first, then choose the closest remaining controller. If multiple qualify, allow the player to switch to another eligible controller in the mailbox UI. Never displace an existing mailbox.
+- Approved placement rule: use existing Show Zones to guide placement. One mailbox per controller. Among controllers whose Home or Work Zone contains the mailbox, exclude those with an assigned mailbox first, then choose the closest remaining controller. Read-only assignment. No switching, dropdowns or manual pairing, including overlaps. Never displace an existing mailbox.
 
 - A cheap player-placed mailbox in a controller's Home or Work Zone supplies the link. Automatic discovery, no manual rod pairing. Workers leave requests and outgoing goods there. A lit blue torch advertises pickup, not contents. The visiting courier learns the details at the mailbox and brings goods and requests back to the warehouse.
 - During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a lit mailbox and returning with the pickup. Start with roughly 20 blocks for spotting blue flames.
@@ -27,11 +27,15 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
+**0.1.14 automatic Farming mailbox assignment.** Player confirmed the composter zone outlines in Farming 0.7.23. The mailbox uses its lower post position. Loaded Home and Work Zones qualify, including expanded homes, vats and detected pens. Pick the closest unclaimed controller by squared 3D distance. Save claims per dimension, reserve across unloads and release when broken. Read-only label includes a saved worker name when present. FarmSites uses public Farming methods dynamically. No Farming dependency for standalone warehouse use. MailDirectory checks loaded chunk block entity indexes within six chunks of active posts every 40 ticks and after placements/removals. Check performance with many posts. No Mining integration yet.
+
+Next test the existing outdoor mailbox at Gary's. Add a second, reload, break the first and verify reassignment. Move the edge in and out and try overlapping zones. Java ownership and signal checks passed. Partial Java compilation with cached classes and dependency stubs passed. Full build and live pairing still pending.
+
 **0.1.13 Village Mailbox pilot.** The blue soul torch supersedes the red flag in issue #1. Craft with five planks, one iron nugget and a stick. No fuel. Place on solid ground with two blocks clear. Six outgoing slots (shift-click destination) and four request samples call for pickup. Left-click a request slot with a stack to copy its type and count, right-click with empty cursor to clear. Six incoming slots show a letter independently. Warehouse distance is informational only.
 
 Test in Neo Testing. Check all directions, open and close, leave one item, remove the last pickup and watch for smoke, check incoming alone, save and reload, then break either half in survival. Expect real contents once and no sample drops. Include the previously deferred seated knee check.
 
-Next implement automatic Home/Work Zone assignment per rules above. No controller pairing, worker posting, spotting or transfers in this pilot. Then test the 20-block sighting and single claim before adding worker stock monitoring.
+After pairing is verified, test the 20-block sighting and single courier claim before adding worker stock monitoring. No worker posting, spotting or transfers yet.
 
 **0.1.12 seating and rendering.** Player liked the 0.1.11 couriers, especially individual hat colors and the hand holding a strap. Preserve both. Screenshot showed them sitting by the pillow facing the pack, with cap and arm flicker. Now approach the short foot end and face into the room. Sleep and pickup locations unchanged. Offset the cap from the forehead and enlarge sleeves slightly to separate elbow faces. Partial Java compile with stubs and standalone shift tests passed. Full Gradle, new HallCheck assertions and visuals pending.
 
@@ -71,7 +75,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.13 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.14 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 

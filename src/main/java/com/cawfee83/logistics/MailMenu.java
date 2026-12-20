@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class MailMenu extends AbstractContainerMenu {
     private final Mailbox.Post post;
-    private final SimpleContainerData data=new SimpleContainerData(1);
+    private final SimpleContainerData data=new SimpleContainerData(65);
     private long next;
     MailMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,inv,(Mailbox.Post)null);}
     MailMenu(int id,Inventory inv,Mailbox.Post post){
@@ -19,22 +19,29 @@ final class MailMenu extends AbstractContainerMenu {
         var out=post==null?new SimpleContainer(6):post.out;
         var in=post==null?new SimpleContainer(6):post.in;
         var orders=post==null?new SimpleContainer(4):post.requests;
-        for(int i=0;i<6;i++)addSlot(new Slot(out,i,12+i*18,44));
-        for(int i=0;i<6;i++)addSlot(new Slot(in,i,132+i*18,44));
-        for(int i=0;i<4;i++)addSlot(new Slot(orders,i,12+i*20,84){
+        for(int i=0;i<6;i++)addSlot(new Slot(out,i,12+i*18,56));
+        for(int i=0;i<6;i++)addSlot(new Slot(in,i,132+i*18,56));
+        for(int i=0;i<4;i++)addSlot(new Slot(orders,i,12+i*20,96){
             @Override public boolean mayPickup(Player p){return false;}
             @Override public boolean mayPlace(ItemStack s){return false;}
         });
         for(int row=0;row<4;row++)for(int x=0;x<9;x++)
-            addSlot(new Slot(inv,row==3?x:9+row*9+x,45+x*18,row==3?187:129+row*18));
+            addSlot(new Slot(inv,row==3?x:9+row*9+x,45+x*18,row==3?199:141+row*18));
         addDataSlots(data);
         if(post!=null){post.open(true);refresh();}
     }
     private void refresh(){
         if(post==null||!(post.getLevel() instanceof ServerLevel level)||level.getGameTime()<next)return;
-        next=level.getGameTime()+40;
+        next=level.getGameTime()+10;
+        String label=post.assignment;
+        for(int i=0;i<64;i++)data.set(i+1,i<label.length()?label.charAt(i):0);
         var root=HallProtection.get(level).nearestWarehouse(level,post.getBlockPos());
         data.set(0,root==null?0:1+(int)Math.ceil(Math.sqrt(root.distSqr(post.getBlockPos()))));
+    }
+    String assignment(){
+        var text=new StringBuilder();
+        for(int i=1;i<=64&&data.get(i)!=0;i++)text.append((char)data.get(i));
+        return text.toString();
     }
     int distance(){return data.get(0)-1;}
     boolean pickup(){

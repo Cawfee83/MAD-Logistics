@@ -67,6 +67,7 @@ final class Mailbox extends Block implements EntityBlock {
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState s){return top(s)?null:new Post(pos,s);}
     @Override protected void onRemove(BlockState s,Level l,BlockPos p,BlockState next,boolean moving){
         if(!next.is(this)&&!top(s)&&!l.isClientSide&&l.getBlockEntity(p) instanceof Post post){
+            if(l instanceof ServerLevel server)MailDirectory.get(server).release(p);
             Containers.dropContents(l,p,post.out);
             Containers.dropContents(l,p,post.in);
         }
@@ -98,7 +99,11 @@ final class Mailbox extends Block implements EntityBlock {
             super(MAIL_DATA.get(),p,s);
             for(var box:new SimpleContainer[]{out,in,requests})box.addListener(c->{setChanged();refresh();});
         }
-        @Override public void onLoad(){super.onLoad();refresh();}
+        String assignment="Checking nearby zones…";
+        @Override public void onLoad(){
+            super.onLoad();refresh();
+            if(level instanceof ServerLevel server)MailDirectory.get(server).join(this);
+        }
         void open(boolean opening){readers=Math.max(0,readers+(opening?1:-1));refresh();}
         void refresh(){
             if(!(level instanceof ServerLevel server)||isRemoved()||!server.getBlockState(worldPosition).is(MAIL.get()))return;

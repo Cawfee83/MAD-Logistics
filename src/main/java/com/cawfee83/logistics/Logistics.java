@@ -63,6 +63,7 @@ public final class Logistics {
             e.put(COURIER.get(),Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED,.27)
                 .add(Attributes.FOLLOW_RANGE,40).add(Attributes.MAX_HEALTH,20).build()));
         HallProtection.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(MailDirectory::tick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Logistics::protectController);
         BLOCKS.register(bus);ITEMS.register(bus);ENTITIES.register(bus);TABS.register(bus);MENUS.register(bus);
     }
