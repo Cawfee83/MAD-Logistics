@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 final class WarehouseMenu extends AbstractContainerMenu {
     private final Warehouse.Record controller;
     private final BlockPos pos;
-    private final ContainerData data=new SimpleContainerData(11);
+    private final ContainerData data=new SimpleContainerData(15);
     private long next;
     WarehouseMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,buf.readBlockPos(),null);}
     WarehouseMenu(int id,Inventory inv,Warehouse.Record be){this(id,be.getBlockPos(),be);}
@@ -29,10 +29,11 @@ final class WarehouseMenu extends AbstractContainerMenu {
         int count=h.scan(l,rows);
         int mask=0;
         for(int i=0;i<4;i++){
-            var hook=h.at(i<2?2:11,-3,i%2==0?5:10);
+            data.set(11+i,controller.crew.status[i]);
+            var hook=Crew.hook(h,i);
             if(!l.hasChunkAt(hook)){count=-1;continue;}
             var s=l.getBlockState(hook);
-            if(s.is(Logistics.STAND.get())&&s.getValue(Logistics.Hook.PACKED))mask|=1<<i;
+            if(controller.crew.away(i)||s.is(Logistics.STAND.get())&&s.getValue(Logistics.Hook.PACKED))mask|=1<<i;
         }
         for(int i=0;i<8;i++)data.set(i,rows[i]);
         data.set(8,count);data.set(9,mask);

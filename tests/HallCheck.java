@@ -15,6 +15,7 @@ public class HallCheck {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
         checkKit();
+        ShiftCheck.main(args);
         var blocks=BuiltInRegistries.BLOCK;
         ((MappedRegistry<Block>)blocks).unfreeze();
         Registry.register(blocks,CONTROL.getId(),new Warehouse());
@@ -55,7 +56,15 @@ public class HallCheck {
                 assert !restored.matches(model.controller(),layout.get(model.controller()))&&!restored.replaced(model.controller(),wall);
             }
             var starter=h.at(2,-3,5);
-            assert Hook.starterRoot(starter,m.get(starter).getValue(Panel.FACE)).equals(h.root());
+            assert Crew.hook(h,0).equals(starter);
+            for(int i=0;i<4;i++){
+                assert Crew.station(h,Crew.hook(h,i))==i;
+                assert m.get(Crew.hook(h,i)).is(STAND.get());
+                assert m.get(Crew.bed(h,i)).is(Blocks.CYAN_BED);
+                assert m.get(Crew.bed(h,i)).getValue(BedBlock.PART)==net.minecraft.world.level.block.state.properties.BedPart.HEAD;
+                var feet=Crew.approach(h,i);
+                assert m.get(feet).isAir()&&m.get(feet.above()).isAir()&&!m.get(feet.below()).isAir();
+            }
             assert m.get(h.controller()).is(CONTROL.get());
             assert m.values().stream().filter(s->s.is(RACK.get())).count()==64;
             assert m.values().stream().filter(s->s.is(STAND.get())).count()==4;

@@ -63,11 +63,11 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         }else{
             for(int i=0;i<4;i++){
                 boolean full=(mask&(1<<i))!=0;
-                label(g,"Station "+(i+1),14,60+i*26,GOLD);
-                label(g,full?"Backpack equipped":"Empty hook",120,60+i*26,full?GREEN:MUTED);
+                label(g,(i+1)+" • "+Shift.NAMES[i],14,60+i*26,GOLD);
+                label(g,Shift.STATUS[menu.value(11+i)],120,60+i*26,full?GREEN:MUTED);
             }
-            label(g,"The starter pack stays with the hall.",14,171,MUTED);
+            label(g,"Empty hand on hook to recall or remove pack.",14,171,MUTED);
         }
-        label(g,page==1?"Green = installed     Racks 1–4 on the left":"Warehouse setup • Delivery service pending",10,201,GOLD);
+        label(g,page==1?"Green = installed     Racks 1–4 on the left":"Resident couriers • Deliveries pending",10,201,GOLD);
     }
 }

@@ -82,6 +82,11 @@ final class HallProtection extends SavedData {
         var part = parts.get(pos);
         return part!=null && state.is(part.block) && !replaced(part.root,pos);
     }
+    Warehouse.Record owner(ServerLevel level, BlockPos pos) {
+        var part=parts.get(pos);
+        if(part==null||!level.hasChunkAt(part.root)||!matches(pos,level.getBlockState(pos)))return null;
+        return level.getBlockEntity(part.root) instanceof Warehouse.Record home&&home.built?home:null;
+    }
     private boolean protects(ServerLevel level, BlockPos pos) {
         if (!matches(pos,level.getBlockState(pos))) return false;
         var root = parts.get(pos).root;

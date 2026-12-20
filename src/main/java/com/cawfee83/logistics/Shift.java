@@ -1,0 +1,21 @@
+package com.cawfee83.logistics;
+
+/** Station state shared by recruitment, scheduling and the controller screen. */
+final class Shift {
+    static final String[] NAMES={"Pip","Hazel","Jasper","Clover"};
+    static final String[] STATUS={"Empty hook","Off duty","Collecting pack","On rounds","Returning pack","Relaxing","Sleeping","Recalled","Waiting for access","Heading to bed"};
+    static int stage(long time){
+        long t=Math.floorMod(time,24000L);
+        return t<12200?0:t<15000?1:2;
+    }
+    static int next(long time,boolean powered,boolean recalled,boolean hanging,boolean wearing){
+        if(!hanging&&!wearing)return 0;
+        int stage=stage(time);
+        if(stage==0&&powered&&!recalled)return wearing?3:2;
+        if(wearing)return 4;
+        if(stage==2)return 9;
+        if(recalled)return 7;
+        return stage==1?5:1;
+    }
+    static int bit(int i){return 1<<i;}
+}

@@ -1,0 +1,27 @@
+package com.cawfee83.logistics;
+
+public class ShiftCheck {
+    public static void main(String[] args){
+        for(long day:new long[]{0,24000,24000L*100000}){
+            for(boolean power:new boolean[]{false,true}){
+                for(boolean recall:new boolean[]{false,true}){
+                    for(int t:new int[]{0,12199,12200,14999,15000,23999}){
+                        long now=day+t;
+                        boolean work=t<12200&&power&&!recall;
+                        assert Shift.next(now,power,recall,false,false)==0;
+                        assert Shift.next(now,power,recall,false,true)==(work?3:4);
+                        int action=Shift.next(now,power,recall,true,false);
+                        assert action==(work?2:t>=15000?9:recall?7:t>=12200?5:1);
+                    }
+                }
+            }
+        }
+        for(int mask=0;mask<16;mask++)for(int i=0;i<4;i++){
+            int bit=Shift.bit(i);
+            assert Integer.bitCount(bit)==1;
+            assert ((mask|bit)&~bit)==(mask&~bit);
+            assert bit<=8;
+        }
+        System.out.println("Courier schedule, equipment, recall and station masks passed");
+    }
+}

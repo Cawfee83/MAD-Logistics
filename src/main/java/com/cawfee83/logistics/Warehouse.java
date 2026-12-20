@@ -42,6 +42,8 @@ final class Warehouse extends Block implements EntityBlock {
         if(l.isClientSide)return null;
         return (world,p,state,be)->{
             if(world.getGameTime()%5==0){
+                if(be instanceof Record home&&home.built&&world instanceof ServerLevel server&&world.getGameTime()%10==0)
+                    home.crew.tick(home,server);
                 var desired=powered(world,p);
                 if(desired!=state)world.setBlock(p,desired,Block.UPDATE_CLIENTS);
             }
@@ -56,6 +58,11 @@ final class Warehouse extends Block implements EntityBlock {
         text.add(Component.literal("Power with a redstone block directly underneath."));
     }
     static final class Record extends BlockEntity {
+        final Crew crew=new Crew();
+        @Override public void setRemoved(){
+            crew.clear();
+            super.setRemoved();
+        }
         ConstructionKit kit=new ConstructionKit(HallConstruction.HALL);
         Hall planned;
         boolean refund;
@@ -77,6 +84,7 @@ final class Warehouse extends Block implements EntityBlock {
         Hall hall(){return new Hall(raisedController?worldPosition.below():worldPosition,Rotation.values()[facing],raisedController);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
+            crew.save(tag);
             tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(planned!=null){
@@ -88,6 +96,7 @@ final class Warehouse extends Block implements EntityBlock {
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
+            crew.load(tag);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
             facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");raisedController=tag.getBoolean("RaisedController");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
@@ -138,6 +147,7 @@ final class Warehouse extends Block implements EntityBlock {
         var before=new LinkedHashMap<BlockPos,BlockState>();
         var saved=new ListTag();
         boolean undo=data.built;
+        if(undo&&!data.crew.prepareRemoval(data))return "Couriers recalled • wait for packs, remove extras and retry";
         var protection=undo?HallProtection.get(l):null;
         BlockPos source=data.getBlockPos();
         BlockPos destination=undo?initial.root():h.controller();
@@ -199,10 +209,11 @@ final class Warehouse extends Block implements EntityBlock {
         else {var tail=plan.remove(source);plan.put(source,tail);}
         for(var e:plan.entrySet()){
             if(!e.getValue().isAir()&&!before.get(e.getKey()).equals(e.getValue())
-                &&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(e.getKey())).isEmpty())
+                &&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(e.getKey()),entity->!undo||!Arrays.asList(data.crew.workers).contains(entity)).isEmpty())
                 return "Move clear of "+e.getKey().toShortString();
         }
         if(checkOnly)return null;
+        if(undo)data.crew.clear();
         // Suppress shape updates until both halves of each bed and door exist.
         int flags=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS;
         var touched=new ArrayList<BlockPos>();

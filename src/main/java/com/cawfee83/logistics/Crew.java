@@ -1,0 +1,130 @@
+package com.cawfee83.logistics;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.Vec3;
+import static com.cawfee83.logistics.Logistics.*;
+
+final class Crew {
+    final Courier[] workers=new Courier[4];
+    final int[] status=new int[4];
+    private int carried,recalled,sleepers;
+    static BlockPos hook(Hall h,int i){return h.at(i<2?2:11,-3,i%2==0?5:10);}
+    static BlockPos approach(Hall h,int i){return h.at(i<2?3:10,-4,i%2==0?5:10);}
+    static BlockPos bed(Hall h,int i){return h.at(i<2?3:10,-4,i%2==0?4:11);}
+    static int station(Hall h,BlockPos pos){
+        for(int i=0;i<4;i++)if(hook(h,i).equals(pos))return i;
+        return -1;
+    }
+    boolean away(int i){return (carried&Shift.bit(i))!=0;}
+    void save(CompoundTag tag){
+        tag.putInt("SleepingCrew",sleepers);
+        tag.putInt("WornPacks",carried);
+        tag.putInt("Recalled",recalled);
+    }
+    void load(CompoundTag tag){
+        sleepers=tag.getInt("SleepingCrew")&15;
+        carried=tag.getInt("WornPacks")&15;
+        recalled=tag.getInt("Recalled")&15;
+    }
+    void recall(Warehouse.Record home,int i){
+        recalled|=Shift.bit(i);
+        home.setChanged();
+    }
+    void resume(Warehouse.Record home,int i){
+        recalled&=~Shift.bit(i);
+        home.setChanged();
+    }
+    void reset(Warehouse.Record home,int i){
+        recalled&=~Shift.bit(i);
+        retire(i);
+        home.setChanged();
+    }
+    private void retire(int i){
+        if(workers[i]!=null&&!workers[i].isRemoved())workers[i].retire();
+        workers[i]=null;
+        status[i]=0;
+    }
+    void clear(){for(int i=0;i<4;i++)retire(i);}
+    boolean prepareRemoval(Warehouse.Record home){
+        if(carried!=0){
+            recalled|=carried;
+            home.setChanged();
+            return false;
+        }
+        for(var c:workers)if(c!=null&&c.isSleeping())c.stopSleeping();
+        return true;
+    }
+    void tick(Warehouse.Record home,ServerLevel level){
+        var hall=home.hall();
+        boolean powered=level.getBlockState(home.getBlockPos().below()).is(Blocks.REDSTONE_BLOCK);
+        for(int i=0;i<4;i++){
+            var pos=hook(hall,i);
+            var feet=approach(hall,i);
+            var pillow=bed(hall,i);
+            if(!level.hasChunkAt(pos)||!level.hasChunkAt(feet)||!level.hasChunkAt(pillow)){
+                status[i]=8;
+                continue;
+            }
+            // Bodies are recreated after loading. Only clear a bed claimed by this
+            // station, and never wake a player or another resident using it.
+            if((sleepers&Shift.bit(i))!=0&&(workers[i]==null||!workers[i].isAlive()||!workers[i].isSleeping())){
+                var state=level.getBlockState(pillow);
+                if(state.is(Blocks.CYAN_BED)&&state.getValue(BedBlock.OCCUPIED)
+                    &&level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                        new net.minecraft.world.phys.AABB(pillow).inflate(2),
+                        entity->entity.isSleeping()&&entity.getSleepingPos().filter(pillow::equals).isPresent()).isEmpty())
+                    level.setBlockAndUpdate(pillow,state.setValue(BedBlock.OCCUPIED,false));
+                sleepers&=~Shift.bit(i);
+                home.setChanged();
+            }
+            var hookState=level.getBlockState(pos);
+            // Missing hooks must not permanently strand a checked-out backpack.
+            if(hookState.isAir()&&away(i)){
+                if(i!=0)Block.popResource(level,pos,new net.minecraft.world.item.ItemStack(PACK.get()));
+                carried&=~Shift.bit(i);
+                reset(home,i);
+                continue;
+            }
+            if(!hookState.is(STAND.get())){status[i]=8;continue;}
+            boolean hanging=hookState.getValue(Hook.PACKED);
+            int action=Shift.next(level.getDayTime(),powered,(recalled&Shift.bit(i))!=0,hanging,away(i));
+            if(action==0){retire(i);continue;}
+            if(hanging&&away(i)){status[i]=8;continue;}
+            Courier c=workers[i];
+            if(c==null||!c.isAlive()){
+                c=COURIER.get().create(level);
+                if(c==null){status[i]=8;continue;}
+                c.assign(home,i);
+                c.setPos(Vec3.atBottomCenterOf(feet));
+                if(!level.noCollision(c)||!level.addFreshEntity(c)){status[i]=8;continue;}
+                workers[i]=c;
+            }
+            if(c.isSleeping()&&action!=9)c.stopSleeping();
+            status[i]=action;
+            if(action==2||action==4){
+                if(!c.walk(feet,1.0))continue;
+                boolean puttingOn=action==2;
+                if(!level.setBlockAndUpdate(pos,hookState.setValue(Hook.PACKED,!puttingOn)))continue;
+                carried=puttingOn?carried|Shift.bit(i):carried&~Shift.bit(i);
+                c.wear(puttingOn);
+                home.setChanged();
+            }else if(action==3)c.rounds(hall);
+            else if(action==9){
+                if(c.isSleeping()){status[i]=6;continue;}
+                if(!c.walk(feet,0.85))continue;
+                var state=level.getBlockState(pillow);
+                if(state.is(Blocks.CYAN_BED)&&state.getValue(BedBlock.PART)==BedPart.HEAD&&!state.getValue(BedBlock.OCCUPIED)){
+                    c.startSleeping(pillow);
+                    sleepers|=Shift.bit(i);
+                    home.setChanged();
+                    status[i]=6;
+                }else status[i]=8;
+            }else if(action==5)c.walk(hall.at(i<2?5:8,-4,i%2==0?6:10),0.7);
+            else c.walk(feet,0.8);
+        }
+    }
+}

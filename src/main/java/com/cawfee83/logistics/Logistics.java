@@ -7,6 +7,8 @@ import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
@@ -22,6 +24,10 @@ import net.neoforged.neoforge.registries.*;
 @Mod(Logistics.ID)
 public final class Logistics {
     public static final String ID="mad_logistics";
+    static final DeferredRegister<EntityType<?>> MOBS=DeferredRegister.create(Registries.ENTITY_TYPE,ID);
+    static final DeferredHolder<EntityType<?>,EntityType<Courier>> COURIER=MOBS.register("courier",
+        ()->EntityType.Builder.<Courier>of(Courier::new,MobCategory.CREATURE).sized(.6f,1.85f)
+            .clientTrackingRange(8).noSave().noSummon().build(ID+":courier"));
     static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(Registries.BLOCK,ID);
     static final DeferredRegister<Item> ITEMS=DeferredRegister.create(Registries.ITEM,ID);
     static final DeferredRegister<BlockEntityType<?>> ENTITIES=DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,ID);
@@ -46,6 +52,10 @@ public final class Logistics {
     }
     public Logistics(IEventBus bus){
         bus.addListener(Placement::register);
+        MOBS.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e)->
+            e.put(COURIER.get(),Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED,.27)
+                .add(Attributes.FOLLOW_RANGE,40).add(Attributes.MAX_HEALTH,20).build()));
         HallProtection.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Logistics::protectController);
         BLOCKS.register(bus);ITEMS.register(bus);ENTITIES.register(bus);TABS.register(bus);MENUS.register(bus);
@@ -74,29 +84,38 @@ public final class Logistics {
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACE,PACKED);}
         @Override protected ItemInteractionResult useItemOn(ItemStack stack,BlockState s,Level l,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
             if(!stack.is(PACK.get()))return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            if(!l.isClientSide&&p.mayBuild()&&l.mayInteract(p,pos)&&!s.getValue(PACKED)
-                &&l.setBlockAndUpdate(pos,s.setValue(PACKED,true)))stack.consume(1,p);
-            return ItemInteractionResult.SUCCESS;
-        }
-        static BlockPos starterRoot(BlockPos pos,Direction face){
-            // Hall.at(2,-3,5) faces local east. Reverse that offset in the hook's orientation.
-            return pos.relative(face,2).relative(face.getCounterClockWise(),5).above(3);
-        }
-        @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
-            if(!l.isClientSide&&s.getValue(PACKED)){
-                var root=starterRoot(pos,s.getValue(FACE));
-                if(!l.hasChunkAt(root))return InteractionResult.FAIL;
-                for(var controller:java.util.List.of(root.above(),root))
-                    if(l.getBlockEntity(controller) instanceof Warehouse.Record data&&data.built
-                    &&data.hall().at(2,-3,5).equals(pos)){
-                    p.displayClientMessage(Component.literal("The starter backpack stays with the hall"),true);
-                    return InteractionResult.SUCCESS;
+            if(l instanceof net.minecraft.server.level.ServerLevel level&&p.mayBuild()&&l.mayInteract(p,pos)&&!s.getValue(PACKED)){
+                var home=HallProtection.get(level).owner(level,pos);
+                if(home==null)return ItemInteractionResult.FAIL;
+                int i=Crew.station(home.hall(),pos);
+                if(i<0||home.crew.away(i)){
+                    p.displayClientMessage(Component.literal("This station already has a backpack"),true);
+                }else if(l.setBlockAndUpdate(pos,s.setValue(PACKED,true))){
+                    home.crew.reset(home,i);
+                    stack.consume(1,p);
                 }
             }
-            if(!l.isClientSide&&p.mayBuild()&&l.mayInteract(p,pos)&&p.getMainHandItem().isEmpty()&&s.getValue(PACKED)
-                &&l.setBlockAndUpdate(pos,s.setValue(PACKED,false))){
-                var pack=new ItemStack(PACK.get());
-                if(!p.addItem(pack))p.drop(pack,false);
+            return ItemInteractionResult.SUCCESS;
+        }
+        @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
+            if(l instanceof net.minecraft.server.level.ServerLevel level&&p.mayBuild()&&l.mayInteract(p,pos)&&p.getMainHandItem().isEmpty()){
+                var home=HallProtection.get(level).owner(level,pos);
+                if(home==null)return InteractionResult.FAIL;
+                int i=Crew.station(home.hall(),pos);
+                if(i<0)return InteractionResult.FAIL;
+                String message=null;
+                if(home.crew.away(i)){
+                    home.crew.recall(home,i);
+                    message=Shift.NAMES[i]+" recalled • wait for the backpack";
+                }else if(i==0){
+                    home.crew.resume(home,i);
+                    message="Starter station active • backpack stays with the hall";
+                }else if(s.getValue(PACKED)&&l.setBlockAndUpdate(pos,s.setValue(PACKED,false))){
+                    home.crew.reset(home,i);
+                    var pack=new ItemStack(PACK.get());
+                    if(!p.addItem(pack))p.drop(pack,false);
+                }else message="Equip a Courier’s Backpack to recruit "+Shift.NAMES[i];
+                if(message!=null)p.displayClientMessage(Component.literal(message),true);
             }
             return InteractionResult.SUCCESS;
         }
