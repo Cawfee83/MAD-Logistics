@@ -104,6 +104,12 @@ final class Crew {
                 workers[i]=c;
             }
             if(c.isSleeping()&&action!=9)c.stopSleeping();
+            // Vanilla may stand the courier on the mattress. Use the station's
+            // adjacent floor as a stand-up spot before allowing pack pickup.
+            if(!c.isSleeping()&&!c.leaveBed(pillow,feet)){
+                status[i]=8;
+                continue;
+            }
             status[i]=action;
             if(action==2||action==4){
                 if(!c.walk(feet,1.0))continue;

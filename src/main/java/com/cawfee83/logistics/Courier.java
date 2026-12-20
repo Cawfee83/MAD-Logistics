@@ -47,6 +47,26 @@ public final class Courier extends PathfinderMob {
         if(isSleeping())stopSleeping();
         discard();
     }
+    boolean leaveBed(BlockPos pillow,BlockPos feet){
+        var floor=Vec3.atBottomCenterOf(feet);
+        if(!Shift.onMattress(getX()-floor.x,getY()-floor.y,getZ()-floor.z))return true;
+        var bed=level().getBlockState(pillow);
+        if(!bed.is(net.minecraft.world.level.block.Blocks.CYAN_BED))return true;
+        var foot=pillow.relative(bed.getValue(net.minecraft.world.level.block.BedBlock.FACING).getOpposite());
+        // Test the footprint too, since the center can already be over the edge.
+        var box=getBoundingBox();
+        if(!box.intersects(new net.minecraft.world.phys.AABB(pillow))&&
+           !box.intersects(new net.minecraft.world.phys.AABB(foot)))return true;
+        var landing=box.move(floor.x-getX(),floor.y-getY(),floor.z-getZ());
+        if(!level().getBlockState(feet.below()).isFaceSturdy(level(),feet.below(),net.minecraft.core.Direction.UP)
+            ||!level().getFluidState(feet).isEmpty()||!level().noCollision(this,landing)
+            ||!level().getEntities(this,landing,e->e instanceof LivingEntity&&!e.isSpectator()).isEmpty())return false;
+        getNavigation().stop();
+        target=null;
+        setPos(floor);
+        setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
     boolean walk(BlockPos pos,double speed){
         var center=Vec3.atBottomCenterOf(pos);
         double dx=center.x-getX(),dy=center.y-getY(),dz=center.z-getZ();

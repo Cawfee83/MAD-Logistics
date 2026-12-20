@@ -4,6 +4,9 @@ package com.cawfee83.logistics;
 final class Shift {
     static final String[] NAMES={"Pip","Hazel","Jasper","Clover"};
     static final String[] STATUS={"Empty hook","Off duty","Collecting pack","On rounds","Returning pack","Relaxing","Sleeping","Recalled","Waiting for access","Heading to bed"};
+    static boolean onMattress(double dx,double height,double dz){
+        return height>=0.5&&height<=0.625&&dx*dx+dz*dz<=2.25*2.25;
+    }
     static boolean arrived(double dx,double dy,double dz){
         return Math.abs(dy)<0.5 && dx*dx+dz*dz<=0.8*0.8;
     }

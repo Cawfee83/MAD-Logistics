@@ -3,6 +3,15 @@ package com.cawfee83.logistics;
 public class ShiftCheck {
     public static void main(String[] args){
         for(int sign:new int[]{-1,1}){
+            double mattress=9.0/16;
+            assert !Shift.arrived(0,-mattress,0);
+            assert Shift.onMattress(sign,mattress,0);
+            assert Shift.onMattress(0,mattress,sign);
+            assert Shift.onMattress(sign,mattress,sign);
+            assert !Shift.onMattress(0,1,0);
+            assert !Shift.onMattress(3,mattress,0);
+            assert !Shift.onMattress(0,0,0);
+            assert Shift.arrived(0,0,0);
             assert !Shift.arrived(1.25*sign,0,0);
             assert Shift.finalStep(1.25*sign,0,0);
             assert Shift.finalStep(0,0,1.25*sign);
