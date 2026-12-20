@@ -10,6 +10,10 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
+**0.1.11 courier appearance.** User wants relaxed, homey workers with Farming-style faces and a slight forward lean under load. Replaced the villager model, crossed arms, robe, nose and chest jewel with a custom articulated model. Each station syncs its own look. Caps, scarves, worn work shirts, boots, one arm bracing the load, separate tired, relaxed and sleeping faces. Pack model and recipe unchanged. No AI or hall changes.
+
+Next inspect all four during work, seated snacking and sleep. Check strap, backpack and bread alignment, hat and shoulder clearance, and face expressions. All 13 UV regions checked for all four skins. ShiftCheck passed. Partial Java compilation used dependency stubs. Full Gradle and gameplay pending.
+
 **0.1.10 evening rest.** At 12200 couriers return packs, sit facing out on their assigned beds, and occasionally lift cosmetic bread. Farming-style timing (80 of 360 ticks offset per entity). No inventory changes. Sleep at 15000. New builds include the two tested spruce fences at x6–7, z9. Older halls keep existing player rails and the earlier teardown rules.
 
 Next watch all four at 12200 for at least 20 seconds, then 15000. Check seat height, leg and bread alignment and sleep transition. Standalone Java scheduling and snack tests passed. Partial compile used temporary API stubs. Full Gradle, HallCheck rotation tests and gameplay pending.
@@ -40,7 +44,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.10 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.11 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 
@@ -57,7 +61,7 @@ No delivery jobs, courier power consumption, upgrades, RS integration, rolling l
 
 ## Later design notes
 
-Start with two carrying slots and one extra per speed upgrade. The tall and single-level layouts should have equivalent capacity. Plan rolling ladders for upper racks. Keep a brass-framed pearl clasp on the chest straps. Prioritize needed deliveries, collect on return trips, coordinate reservations across couriers and respect Keep thresholds. Consider reserved, shared and deposit-only rack access via one warehouse interface. Confirm details before implementing.
+Start with two carrying slots and one extra per speed upgrade. The tall and single-level layouts should have equivalent capacity. Plan rolling ladders for upper racks. Keep the pearl on the backpack only. No chest ornament. Prioritize needed deliveries, collect on return trips, coordinate reservations across couriers and respect Keep thresholds. Consider reserved, shared and deposit-only rack access via one warehouse interface. Confirm details before implementing.
 
 ## How we work together
 

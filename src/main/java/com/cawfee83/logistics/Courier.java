@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 // The controller owns the persistent station and pack. The mobile body is transient.
 public final class Courier extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> LOOK=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> PACK=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<BlockPos>> SEAT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Direction> OUT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.DIRECTION);
@@ -31,6 +32,7 @@ public final class Courier extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
         builder.define(PACK,false);
+        builder.define(LOOK,0);
         builder.define(SEAT,Optional.empty());
         builder.define(OUT,Direction.NORTH);
         builder.define(BREAD,false);
@@ -38,10 +40,12 @@ public final class Courier extends PathfinderMob {
     void assign(Warehouse.Record controller,int index){
         home=controller;
         station=index;
+        entityData.set(LOOK,index);
         setCustomName(Component.literal(Shift.NAMES[index]+" • Courier"));
         setCustomNameVisible(false);
         wear(home.crew.away(index));
     }
+    int lookIndex(){return entityData.get(LOOK)&3;}
     void wear(boolean value){entityData.set(PACK,value);}
     boolean wearing(){return entityData.get(PACK);}
     @Override public boolean isPushable(){return false;}

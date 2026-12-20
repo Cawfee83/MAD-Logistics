@@ -2,7 +2,8 @@ package com.cawfee83.logistics;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.VillagerModel;
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.world.phys.Vec3;
@@ -12,16 +13,17 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;
-import net.minecraft.world.level.block.*;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 @EventBusSubscriber(modid=Logistics.ID,value=Dist.CLIENT)
-public final class CourierRenderer extends MobRenderer<Courier,VillagerModel<Courier>> {
-    private static final ResourceLocation SKIN=ResourceLocation.withDefaultNamespace("textures/entity/villager/villager.png");
-    private static final ResourceLocation COAT=ResourceLocation.withDefaultNamespace("textures/entity/villager/type/taiga.png");
+public final class CourierRenderer extends MobRenderer<Courier,CourierRenderer.ResidentModel> {
+    private static ResourceLocation skin(String name){
+        return ResourceLocation.fromNamespaceAndPath(Logistics.ID,"textures/entity/"+name+".png");
+    }
+    private static final ResourceLocation[] SKINS={skin("pip"),skin("hazel"),skin("jasper"),skin("clover")};
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event){
         event.registerEntityRenderer(Logistics.COURIER.get(),CourierRenderer::new);
     }
@@ -29,86 +31,114 @@ public final class CourierRenderer extends MobRenderer<Courier,VillagerModel<Cou
         super(context,new ResidentModel(),.45f);
         addLayer(new Gear(this));
     }
-    @Override public ResourceLocation getTextureLocation(Courier c){return SKIN;}
+    @Override public ResourceLocation getTextureLocation(Courier c){return SKINS[c.lookIndex()];}
     @Override protected void scale(Courier c,PoseStack pose,float partial){pose.scale(.89f,.89f,.89f);}
-
     @Override public Vec3 getRenderOffset(Courier c,float partial){
         var seat=c.seat();
         if(seat==null||c.isSleeping())return super.getRenderOffset(c,partial);
         var dir=c.outward();
-        // The villager hip is twelve model pixels above its feet at 0.89 scale.
         return Vec3.atBottomCenterOf(seat).add(.32*dir.getStepX(),9.0/16-.75*.89,.32*dir.getStepZ())
             .subtract(c.getPosition(partial));
     }
-    private static final class ResidentModel extends VillagerModel<Courier>{
-        ResidentModel(){super(bake());}
-        private static net.minecraft.client.model.geom.ModelPart bake(){
-            var mesh=VillagerModel.createBodyModel();
-            for(String name:new String[]{"right_leg","left_leg"}){
-                boolean left=name.equals("left_leg");
-                var thigh=mesh.getRoot().getChild(name).addOrReplaceChild("thigh",
-                    CubeListBuilder.create().texOffs(0,22).mirror(left).addBox(-2,0,-2,4,6,4),PartPose.ZERO);
-                thigh.addOrReplaceChild("shin",CubeListBuilder.create().texOffs(0,28).mirror(left)
-                    .addBox(-2,0,-2,4,6,4),PartPose.offset(0,6,0));
-            }
-            return LayerDefinition.create(mesh,64,64).bakeRoot();
+
+    static final class ResidentModel extends HierarchicalModel<Courier>{
+        private final ModelPart root,torso,head,cap,harness,right,left,near,far;
+        private final ModelPart[] faces=new ModelPart[3];
+        private static CubeListBuilder box(int u,int v,float x,float y,float z,int w,int h,int d){
+            return CubeListBuilder.create().texOffs(u,v).addBox(x,y,z,w,h,d);
         }
-        @Override public void setupAnim(Courier c,float limb,float amount,float age,float yaw,float pitch){
-            super.setupAnim(c,limb,amount,age,yaw,pitch);
-            boolean sitting=c.seat()!=null&&!c.isSleeping();
-            for(String name:new String[]{"right_leg","left_leg"}){
-                var leg=root().getChild(name);
-                leg.skipDraw=sitting;
-                var thigh=leg.getChild("thigh");
-                thigh.visible=sitting;
-                if(sitting){
-                    leg.xRot=-(float)Math.PI/2;
-                    thigh.getChild("shin").xRot=1.5f;
-                }
+        ResidentModel(){
+            var mesh=new MeshDefinition();
+            var base=mesh.getRoot();
+            // Rotate about the belt. The pack and straps ride on the shoulders while feet stay planted.
+            var body=base.addOrReplaceChild("body",box(0,32,-4,-12,-3,8,12,6),PartPose.offset(0,12,0));
+            var neck=body.addOrReplaceChild("head",CubeListBuilder.create(),PartPose.offset(0,-12.3f,-.4f));
+            for(int i=0;i<3;i++)
+                neck.addOrReplaceChild("face"+i,box(i*32,0,-4,-9,-4,8,9,8),PartPose.ZERO);
+            neck.addOrReplaceChild("cap",box(0,18,-4.5f,-10,-4,9,3,9)
+                .texOffs(38,18).addBox(-4.5f,-8,-4.5f,9,2,9,new CubeDeformation(.16f)),PartPose.ZERO);
+            body.addOrReplaceChild("scarf",box(0,52,-4.5f,-12.4f,-3.5f,9,2,7)
+                .texOffs(40,52).addBox(-1.4f,-11,-3.9f,3,4,1),PartPose.ZERO);
+            var straps=body.addOrReplaceChild("straps",CubeListBuilder.create(),PartPose.ZERO);
+            for(int side:new int[]{-1,1}){
+                String name=side<0?"right":"left";
+                straps.addOrReplaceChild(name,box(30,32,-1,-12.6f,-3.6f,2,9,7),PartPose.offset(side*2.85f,0,0));
+                var arm=body.addOrReplaceChild(name,box(50,32,-2,-1,-2,4,6,4),PartPose.offset(side*6,-10,0));
+                arm.addOrReplaceChild("forearm",box(68,32,-2,0,-2,4,5,4),PartPose.offset(0,5,0));
+                var leg=base.addOrReplaceChild(name,box(86,32,-2,0,-2,4,6,4),PartPose.offset(side*2,12,0));
+                leg.addOrReplaceChild("boot",box(104,32,-2,0,-2,4,6,4),PartPose.offset(0,6,0));
             }
-            var arms=root().getChild("arms");
-            arms.resetPose();
-            if(sitting&&c.snacking()){
-                arms.xRot-=.28f+.12f*(float)Math.sin(age*.25f);
-                getHead().xRot=.14f+.06f*(float)Math.sin(age*.25f);
+            root=LayerDefinition.create(mesh,128,64).bakeRoot();
+            torso=root.getChild("body");
+            head=torso.getChild("head");
+            cap=head.getChild("cap");
+            harness=torso.getChild("straps");
+            right=torso.getChild("right");left=torso.getChild("left");
+            near=root.getChild("right");far=root.getChild("left");
+            for(int i=0;i<3;i++)faces[i]=head.getChild("face"+i);
+        }
+        @Override public ModelPart root(){return root;}
+        @Override public void setupAnim(Courier c,float limb,float amount,float age,float yaw,float pitch){
+            root.getAllParts().forEach(ModelPart::resetPose);
+            boolean asleep=c.isSleeping(),sit=!asleep&&c.seat()!=null;
+            boolean loaded=c.wearing()&&!sit&&!asleep;
+            int face=asleep?2:loaded?0:1;
+            for(int i=0;i<3;i++)faces[i].visible=i==face;
+            harness.visible=loaded;
+            cap.visible=!asleep;
+            cap.zRot=(c.lookIndex()%2==0?1:-1)*.065f;
+            if(asleep)return;
+            float phase=age*.115f+c.lookIndex()*1.7f;
+            float breath=(float)Math.sin(phase);
+            float stride=sit?0:(float)Math.cos(limb*.6662f)*Math.min(1,amount);
+            torso.xRot=(loaded?.255f:sit?.09f:.035f)+breath*.018f;
+            torso.zRot=stride*.04f+(loaded?.025f:0);
+            head.xRot=pitch*.0174533f-torso.xRot*.76f+.025f*breath;
+            head.yRot=yaw*.0174533f;
+            near.xRot=sit?-1.57f:stride*1.2f;
+            far.xRot=sit?-1.57f:-stride*1.2f;
+            near.getChild("boot").xRot=sit?1.52f:Math.max(0,-stride)*.30f;
+            far.getChild("boot").xRot=sit?1.52f:Math.max(0,stride)*.30f;
+            right.xRot=sit?-.48f:-.08f-stride*.67f;
+            left.xRot=sit?-.48f:-.08f+stride*.67f;
+            right.zRot=.065f;left.zRot=-.065f;
+            var hand=right.getChild("forearm");
+            hand.xRot=left.getChild("forearm").xRot=sit?-.83f:loaded?-.52f:-.24f;
+            if(loaded){
+                // One gloved hand braces the strap. The free arm swings.
+                right.xRot=-.66f+breath*.04f;
+                right.yRot=-.40f;
+                hand.xRot=-1.93f;
+            }else if(sit&&c.snacking()){
+                right.xRot=-1.16f+.11f*(float)Math.sin(age*.25f);
+                right.yRot=-.64f;
+                hand.xRot=-1.12f;
+                head.xRot=.13f+.06f*(float)Math.sin(age*.25f);
             }
         }
     }
-    private static final class Gear extends RenderLayer<Courier,VillagerModel<Courier>> {
+    private static final class Gear extends RenderLayer<Courier,ResidentModel>{
         private final ItemStack bread=new ItemStack(Items.BREAD);
         private final ItemStack pack=new ItemStack(Logistics.PACK.get());
         Gear(CourierRenderer renderer){super(renderer);}
-        private void piece(Block block,float x,float y,float z,float w,float h,float d,PoseStack pose,MultiBufferSource out,int light){
-            pose.pushPose();
-            pose.translate(x/16,y/16,z/16);
-            pose.scale(w/16,h/16,d/16);
-            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(block.defaultBlockState(),pose,out,light,OverlayTexture.NO_OVERLAY);
-            pose.popPose();
-        }
         @Override public void render(PoseStack pose,MultiBufferSource out,int light,Courier c,float limb,float amount,
                                       float partial,float age,float yaw,float pitch){
-            if(c.isInvisible())return;
-            renderColoredCutoutModel(getParentModel(),COAT,pose,out,light,c,0xffe0f9ff);
-            if(c.seat()!=null&&c.snacking()&&!c.isSleeping()){
-                pose.pushPose();
-                double bite=Math.sin(age*.25);
-                pose.translate(-.11,.095-.052*bite,-.48+.035*bite);
-                pose.scale(.34f,-.34f,-.34f);
-                Minecraft.getInstance().getItemRenderer().renderStatic(bread,ItemDisplayContext.NONE,light,
-                    OverlayTexture.NO_OVERLAY,pose,out,c.level(),c.getId());
-                pose.popPose();
-            }
-            if(!c.wearing())return;
-            for(float x:new float[]{-3.5f,2.25f}){
-                piece(Blocks.BROWN_TERRACOTTA,x,-.35f,-3.65f,1.25f,8,7.3f,pose,out,light);
-            }
-            piece(Blocks.BROWN_TERRACOTTA,-3,2,-3.9f,6,1.2f,.5f,pose,out,light);
-            piece(Blocks.GOLD_BLOCK,-1.15f,1.45f,-4.15f,2.3f,2.3f,.6f,pose,out,light);
-            piece(Blocks.WARPED_WART_BLOCK,-.75f,1.85f,-4.35f,1.5f,1.5f,.4f,pose,out,light);
+            if(c.isInvisible()||c.isSleeping())return;
+            var model=getParentModel();
+            boolean eating=c.seat()!=null&&c.snacking();
+            if(!eating&&!model.harness.visible)return;
             pose.pushPose();
-            pose.translate(0,.38,.43);
-            pose.scale(.88f,-.88f,-.88f);
-            Minecraft.getInstance().getItemRenderer().renderStatic(pack,ItemDisplayContext.NONE,light,
+            model.torso.translateAndRotate(pose);
+            if(eating){
+                model.right.translateAndRotate(pose);
+                model.right.getChild("forearm").translateAndRotate(pose);
+                pose.translate(0,.37,-.04);
+                pose.scale(.34f,-.34f,-.34f);
+            }else{
+                pose.translate(0,-.37,.425);
+                pose.scale(.88f,-.88f,-.88f);
+            }
+            Minecraft.getInstance().getItemRenderer().renderStatic(eating?bread:pack,ItemDisplayContext.NONE,light,
                 OverlayTexture.NO_OVERLAY,pose,out,c.level(),c.getId());
             pose.popPose();
         }
