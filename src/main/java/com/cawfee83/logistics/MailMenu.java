@@ -6,6 +6,9 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.phys.Vec3;
 
 final class MailMenu extends AbstractContainerMenu {
@@ -13,6 +16,9 @@ final class MailMenu extends AbstractContainerMenu {
     private final SimpleContainerData data=new SimpleContainerData(70);
     // Display-only samples. Never rotate the actual paper or its ticket.
     private final SimpleContainer orders=new SimpleContainer(4);
+    private final OrderNote[] lastNote=new OrderNote[4];
+    private final int[] lastRevision=new int[4];
+    private final int[][] lastTransit=new int[4][];
     private long next;
     MailMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,inv,(Mailbox.Post)null);}
     MailMenu(int id,Inventory inv,Mailbox.Post post){
@@ -32,15 +38,26 @@ final class MailMenu extends AbstractContainerMenu {
         if(post!=null){post.open(true);refresh();}
     }
     private void refresh(){
-        if(post!=null)data.set(69,post.alternatives.isEmpty()?0:post.workerSlot+1);
+        if(post!=null)data.set(69,post.pending()?1:0);
         if(post!=null)for(int i=0;i<4;i++){
             data.set(65+i,post.phases[i]);
-            var sample=post.requests.getItem(i);
-            if(flexible(i)&&!sample.isEmpty()){
-                int index=Math.floorMod(post.getLevel().getGameTime()/20,post.alternatives.size());
-                sample=post.alternatives.get(index);
+            var note=post.notes[i];
+            if(note==null){
+                if(!orders.getItem(i).isEmpty())orders.setItem(i,ItemStack.EMPTY);
+                continue;
             }
-            if(!ItemStack.matches(orders.getItem(i),sample))orders.setItem(i,sample.copy());
+            if(!(post.getLevel() instanceof ServerLevel server))continue;
+            var transit=new int[note.lines.size()];
+            var owner=post.owner[i];
+            if(owner!=null&&server.hasChunkAt(owner)&&server.getBlockEntity(owner) instanceof Warehouse.Record home)
+                home.crew.orders.transit(home,post,i,transit);
+            if(lastNote[i]==note&&lastRevision[i]==note.revision&&java.util.Arrays.equals(lastTransit[i],transit))continue;
+            lastNote[i]=note;lastRevision[i]=note.revision;lastTransit[i]=transit;
+            var paper=new ItemStack(Items.PAPER);
+            var tag=note.save(server.registryAccess());
+            tag.putIntArray("Transit",transit);
+            paper.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));
+            orders.setItem(i,paper);
         }
         if(post==null||!(post.getLevel() instanceof ServerLevel level)||level.getGameTime()<next)return;
         next=level.getGameTime()+10;
@@ -55,12 +72,8 @@ final class MailMenu extends AbstractContainerMenu {
         return text.toString();
     }
     int distance(){return data.get(0)-1;}
-    boolean flexible(int i){return data.get(69)==i+1;}
     int phase(int i){return data.get(65+i);}
-    boolean pickup(){
-        for(int i=0;i<16;i++)if((i<6||i>=12&&phase(i-12)==0)&&getSlot(i).hasItem())return true;
-        return false;
-    }
+    boolean pickup(){return data.get(69)!=0;}
     @Override public void broadcastChanges(){refresh();super.broadcastChanges();}
     @Override public boolean stillValid(Player p){
         return post==null||!post.isRemoved()&&p.level()==post.getLevel()&&!p.isSpectator()
@@ -75,7 +88,14 @@ final class MailMenu extends AbstractContainerMenu {
             if(post!=null&&stillValid(p)&&type==ClickType.PICKUP){
                 var sample=getCarried();
                 if(button==1&&sample.isEmpty())post.edit(index-12,ItemStack.EMPTY);
-                else if(button==0&&!sample.isEmpty())post.edit(index-12,sample.copy());
+                else if(button==0&&!sample.isEmpty()){
+                    int i=index-12;
+                    var note=post.notes[i];
+                    if(note==null){post.edit(i,sample.copy());post.drafting[i]=true;post.refresh();}
+                    else if(note.key.isEmpty()&&post.tickets[i]==null&&note.add(sample,sample.getCount())){
+                        note.revision++;post.drafting[i]=true;post.setChanged();post.refresh();
+                    }
+                }
                 broadcastChanges();
             }
             return;

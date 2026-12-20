@@ -92,11 +92,12 @@ final class Mailbox extends Block implements EntityBlock {
     }
     static final class Post extends BlockEntity {
         final SimpleContainer out=new SimpleContainer(MailSignal.SLOTS),in=new SimpleContainer(MailSignal.SLOTS);
-        // Request stacks describe item and quantity only. Never expose them to extraction or drops.
+        // Single-item markers keep the legacy signal and save layout. Never expose them to extraction or drops.
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
-        int workerSlot=-1;
-        java.util.List<ItemStack> alternatives=java.util.List.of();
+        final boolean[] drafting=new boolean[MailSignal.REQUESTS];
+        boolean ready(int i){return !drafting[i]&&tickets[i]==null&&notes[i]!=null;}
+        final OrderNote[] notes=new OrderNote[MailSignal.REQUESTS];
         final java.util.UUID[] tickets=new java.util.UUID[MailSignal.REQUESTS];
         final BlockPos[] owner=new BlockPos[MailSignal.REQUESTS];
         final int[] phases=new int[MailSignal.REQUESTS];
@@ -105,20 +106,24 @@ final class Mailbox extends Block implements EntityBlock {
         }
         boolean pending(){
             if(!out.isEmpty())return true;
-            for(int i=0;i<tickets.length;i++)if(tickets[i]==null&&!requests.getItem(i).isEmpty())return true;
+            for(int i=0;i<tickets.length;i++)if(ready(i))return true;
             return false;
         }
         void edit(int slot,ItemStack sample){
-            if(slot==workerSlot){workerSlot=-1;alternatives=java.util.List.of();}
+            write(slot,sample.isEmpty()?null:OrderNote.plain(sample));
+        }
+        void write(int slot,OrderNote note){
+            drafting[slot]=false;notes[slot]=note;
             tickets[slot]=null;owner[slot]=null;phases[slot]=0;
-            requests.setItem(slot,sample);
+            requests.setItem(slot,note==null?ItemStack.EMPTY:note.options.getFirst().copy());
+            setChanged();
         }
         private Long workplace;
         void bindOrders(Long next){
             if(next==null||next.equals(workplace))return;
             if(workplace!=null){
                 // Accepted orders belong to the original workplace, not its replacement.
-                for(int i=0;i<tickets.length;i++)if(tickets[i]!=null||workerSlot==i)edit(i,ItemStack.EMPTY);
+                for(int i=0;i<tickets.length;i++)if(tickets[i]!=null||notes[i]!=null&&!notes[i].key.isEmpty())edit(i,ItemStack.EMPTY);
             }
             workplace=next;
             setChanged();
@@ -127,7 +132,7 @@ final class Mailbox extends Block implements EntityBlock {
             for(int i=0;i<tickets.length;i++){
                 if(tickets[i]==null||!server.hasChunkAt(owner[i]))continue;
                 if(!(server.getBlockEntity(owner[i]) instanceof Warehouse.Record hall)
-                    ||!hall.built||!hall.crew.orders.contains(tickets[i]))edit(i,requests.getItem(i).copy());
+                    ||!hall.built||!hall.crew.orders.contains(tickets[i]))write(i,notes[i]);
             }
         }
         Post(BlockPos p,BlockState s){
@@ -139,7 +144,7 @@ final class Mailbox extends Block implements EntityBlock {
             super.onLoad();refresh();
             if(level instanceof ServerLevel server)MailDirectory.get(server).join(this);
         }
-        void open(boolean opening){readers=Math.max(0,readers+(opening?1:-1));refresh();}
+        void open(boolean opening){readers=Math.max(0,readers+(opening?1:-1));if(readers==0)java.util.Arrays.fill(drafting,false);refresh();}
         void refresh(){
             if(!(level instanceof ServerLevel server)||isRemoved()||!server.getBlockState(worldPosition).is(MAIL.get()))return;
             var p=worldPosition.above();
@@ -165,12 +170,7 @@ final class Mailbox extends Block implements EntityBlock {
                 tag.putLong("Warehouse"+i,owner[i].asLong());
                 tag.putInt("Phase"+i,phases[i]);
             }
-            if(workerSlot>=0){
-                tag.putInt("WorkerSlot",workerSlot);
-                var list=new net.minecraft.nbt.ListTag();
-                for(var choice:alternatives)list.add(choice.save(r));
-                tag.put("InputChoices",list);
-            }
+            for(int i=0;i<notes.length;i++)if(notes[i]!=null)tag.put("Note"+i,notes[i].save(r));
             tag.put("Outgoing",ContainerHelper.saveAllItems(new CompoundTag(),out.getItems(),r));
             tag.put("Incoming",ContainerHelper.saveAllItems(new CompoundTag(),in.getItems(),r));
             tag.put("Requests",ContainerHelper.saveAllItems(new CompoundTag(),requests.getItems(),r));
@@ -183,12 +183,19 @@ final class Mailbox extends Block implements EntityBlock {
                 owner[i]=tickets[i]==null?null:BlockPos.of(tag.getLong("Warehouse"+i));
                 phases[i]=tickets[i]==null?0:Math.clamp(tag.getInt("Phase"+i),1,6);
             }
-            workerSlot=tag.contains("WorkerSlot")?tag.getInt("WorkerSlot"):-1;
-            var list=tag.getList("InputChoices",net.minecraft.nbt.Tag.TAG_COMPOUND);
-            var choices=new java.util.ArrayList<ItemStack>();
-            for(int i=0;i<list.size();i++)ItemStack.parse(r,list.getCompound(i)).ifPresent(choices::add);
-            alternatives=choices;
             read(tag,"Outgoing",out,r);read(tag,"Incoming",in,r);read(tag,"Requests",requests,r);
+            for(int i=0;i<notes.length;i++){
+                var sample=requests.getItem(i);
+                notes[i]=OrderNote.load(tag.getCompound("Note"+i),r);
+                if(notes[i]==null&&!sample.isEmpty()){
+                    // Old papers stored only the still-owed stack, without conversion rates.
+                    notes[i]=OrderNote.plain(sample);
+                    if(tag.contains("WorkerSlot")&&tag.getInt("WorkerSlot")==i)
+                        notes[i]=new OrderNote("legacy",sample.getCount(),java.util.List.of(sample),new int[]{1},new int[]{0});
+                }
+                if(notes[i]==null){tickets[i]=null;owner[i]=null;phases[i]=0;}
+                else requests.getItems().set(i,notes[i].options.getFirst().copy());
+            }
         }
         private static void read(CompoundTag tag,String key,SimpleContainer box,HolderLookup.Provider r){
             box.getItems().clear();

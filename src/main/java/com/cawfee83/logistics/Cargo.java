@@ -120,6 +120,9 @@ final class Cargo {
         var rack=source(level,home.hall(),want);
         if(rack==null){aisle=null;opening=null;return -1;}
         if(!ready(home,level,c,rack,now))return 0;
+        int slot=pack.getItem(0).isEmpty()?0:1;
+        if(!pack.getItem(slot).isEmpty())return -1;
+        limit=Math.min(limit,want.getMaxStackSize());
         int count=0;
         for(var half:racks(level,home.hall())){
             if(!half.pair.equals(rack.pair))continue;
@@ -128,8 +131,8 @@ final class Cargo {
                 if(stack.isEmpty()||!ItemStack.isSameItemSameComponents(stack,want))continue;
                 var removed=half.chest.removeItem(i,limit-count);
                 if(removed.isEmpty())continue;
-                if(count==0)pack.setItem(0,removed);
-                else pack.getItem(0).grow(removed.getCount());
+                if(count==0)pack.setItem(slot,removed);
+                else pack.getItem(slot).grow(removed.getCount());
                 count+=removed.getCount();
                 half.chest.setChanged();
                 home.setChanged();

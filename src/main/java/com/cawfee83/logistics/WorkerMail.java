@@ -30,39 +30,54 @@ public final class WorkerMail {
         return ItemStack.EMPTY;
     }
     public static boolean request(BlockEntity worker,BlockPos address,List<ItemStack> choices,boolean post){
+        if(choices.isEmpty())return false;
+        int[] values=new int[choices.size()];
+        Arrays.fill(values,1);
+        return requestOrder(worker,address,"legacy",choices.getFirst().getCount(),choices,values,new int[values.length],post);
+    }
+    /** Exact shopping list: all lines required, quantities independent of stack sizes. */
+    public static boolean requestList(BlockEntity worker,BlockPos address,String key,
+            List<ItemStack> items,int[] quantities,boolean post){
         var p=find(worker);
-        if(p==null||!p.getBlockPos().equals(address)||choices.isEmpty())return false;
-        int free=p.workerSlot;
-        if(free>=0){
-            var previous=p.requests.getItem(free);
-            int desired=0;
-            for(var option:choices)if(ItemStack.isSameItemSameComponents(option,previous)){
-                desired=option.getCount();
-                break;
+        if(p==null||!p.getBlockPos().equals(address)||key.isBlank()||items.isEmpty()
+            ||items.size()!=quantities.length||items.getFirst().isEmpty()||quantities[0]<=0)return false;
+        int slot=-1;
+        for(int i=0;i<p.notes.length;i++){
+            if(p.notes[i]==null){if(slot<0)slot=i;}
+            else if(p.notes[i].key.equals(key))return false;
+        }
+        if(slot<0)return false;
+        var note=new OrderNote(key,quantities[0],List.of(items.getFirst()),new int[]{1},new int[]{0});
+        for(int j=1;j<items.size();j++)if(!note.add(items.get(j),quantities[j]))return false;
+        if(post)p.write(slot,note);
+        return true;
+    }
+    /** A stable need key identifies one of four independent notes, not an item variant. */
+    public static boolean requestOrder(BlockEntity worker,BlockPos address,String key,int total,
+            List<ItemStack> choices,int[] values,int[] keep,boolean post){
+        var p=find(worker);
+        if(p==null||!p.getBlockPos().equals(address)||key.isBlank()||total<=0||choices.isEmpty()
+            ||choices.size()!=values.length||values.length!=keep.length)return false;
+        for(int i=0;i<values.length;i++)if(values[i]<=0||keep[i]<0||choices.get(i).isEmpty())return false;
+        int slot=-1;
+        for(int i=0;i<p.notes.length;i++){
+            var old=p.notes[i];
+            if(old==null){if(slot<0)slot=i;continue;}
+            if(old.key.equals(key)||old.key.equals("legacy")&&key.equals("compost")){
+                boolean changed=!key.equals(old.key)||old.options.size()!=choices.size();
+                for(var x:choices)if(old.index(x)<0)changed=true;
+                if(!MailSignal.revise(p.phases[i],old.remaining,changed?0:total,false,false))return false;
+                slot=i;break;
             }
-            if(!MailSignal.revise(p.phases[free],previous.getCount(),desired,
-                    p.alternatives.isEmpty(),choices.size()>1))return false;
         }
-        for(int i=0;i<p.requests.getContainerSize();i++){
-            if(i==p.workerSlot)continue;
-            var request=p.requests.getItem(i);
-            if(request.isEmpty()){if(free<0)free=i;continue;}
-            for(var item:choices)if(ItemStack.isSameItemSameComponents(request,item))return false;
-        }
-        if(free<0)return false;
-        if(post){
-            // edit invalidates the old ticket and relights the torch. The new
-            // quantities already include the shortfall, so never add the balance.
-            p.edit(free,choices.getFirst().copy());
-            p.workerSlot=free;
-            p.alternatives=choices.stream().map(ItemStack::copy).toList();
-            p.setChanged();
-        }
+        if(slot<0)return false;
+        if(post)p.write(slot,new OrderNote(key,total,choices,values,keep));
         return true;
     }
     public static boolean waiting(BlockEntity worker){
         var p=find(worker);
-        return p!=null&&p.workerSlot>=0;
+        if(p!=null)for(var n:p.notes)if(n!=null&&!n.key.isEmpty())return true;
+        return false;
     }
     public static int send(BlockEntity worker,BlockPos address,ItemStack offer,boolean put){
         var p=find(worker);
