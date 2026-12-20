@@ -89,6 +89,22 @@ final class SupplyBook {
         }
         return left;
     }
+    boolean recorded(){return orders.stream().anyMatch(o->o.messenger<0);}
+    void describe(RequestList list,Warehouse.Record home,ServerLevel level){
+        for(var o:orders){
+            if(!level.hasChunkAt(o.box)){list.unavailable(o.box,o.slot);continue;}
+            var p=post(level,o);
+            if(p==null||p.notes[o.slot]==null)continue;
+            var people=new StringJoiner(", ");
+            for(int i=0;i<Shift.NAMES.length;i++)if(o.messenger==i||o.has(i))people.add(Shift.NAMES[i]);
+            var left=p.notes[o.slot].snapshot();
+            for(int i=0;i<home.crew.cargo.length;i++)if(o.has(i)){
+                for(var stack:home.crew.cargo[i].pack.getItems())
+                    if(!stack.isEmpty())left.apply(stack,stack.getCount());
+            }
+            list.add(p,o.slot,left,people.toString());
+        }
+    }
     void transit(Warehouse.Record home,Mailbox.Post p,int slot,int[] result){
         for(var o:orders)if(o.id.equals(p.tickets[slot])){
             var left=balance(home,p,o,null);
@@ -139,7 +155,7 @@ final class SupplyBook {
     }
     // Zero lets the normal crew routine run, including returning any cancelled cargo.
     int tick(Warehouse.Record home,ServerLevel level,int i,Courier c,int action,List<Mailbox.Post> sites,Sightings board,int[] budget){
-        if(orders.isEmpty())return 0;
+        if(orders.isEmpty()){c.patrol.stopWriting(c,home.hall(),i,level.getGameTime());return 0;}
         var bag=home.crew.cargo[i];
         long now=level.getGameTime();
         Order job=null;
@@ -149,14 +165,18 @@ final class SupplyBook {
             if(o.has(i))job=o;
         }
         if(letters){
-            if(c.patrol.recall(c,home.hall(),i,board,budget))return 19;
+            boolean occupied=false;
+            for(var other:home.crew.workers)if(other!=null&&other!=c&&other.isAlive()&&other.writing())occupied=true;
+            int visit=c.patrol.record(c,home.hall(),i,board,budget,occupied);
+            if(visit!=0)return visit;
             for(var o:orders)if(o.messenger==i){
                 o.messenger=-1;
                 var box=post(level,o);
                 if(box!=null)box.phase(o.slot,2);
             }
             home.setChanged();
-        }
+            RequestBoard.refresh(level,home);
+        }else c.patrol.stopWriting(c,home.hall(),i,now);
         Plan plan=null;
         if(job==null){
             if(action!=3||!bag.pack.isEmpty())return 0;

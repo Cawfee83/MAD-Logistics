@@ -93,7 +93,8 @@ final class HallProtection extends SavedData {
     }
     boolean matches(BlockPos pos, BlockState state) {
         var part = parts.get(pos);
-        return part!=null && state.is(part.block) && !replaced(part.root,pos);
+        return part!=null && (state.is(part.block) || part.block instanceof RequestBoard && RequestBoard.oldPost(state))
+            && !replaced(part.root,pos);
     }
     Warehouse.Record owner(ServerLevel level, BlockPos pos) {
         var part=parts.get(pos);

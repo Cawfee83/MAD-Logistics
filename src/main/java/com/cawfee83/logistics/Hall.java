@@ -17,6 +17,7 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
     Hall(BlockPos root,Rotation rotation){this(root,rotation,true,true);}
     Hall(BlockPos root,Rotation rotation,boolean raised){this(root,rotation,raised,false);}
     BlockPos controller(){return raisedController?root.above():root;}
+    BlockPos board(){return at(5,1,0);}
     BlockPos power(){return controller().below();}
     BlockPos at(int x,int y,int z){return root.offset(new BlockPos(x-4,y,z).rotate(rotation));}
     List<BlockPos> marks(){return List.of(at(8,0,0),at(4,0,4),at(8,0,4));}
@@ -81,6 +82,7 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
             return y==4?pane(true):(y==0?STONE_BRICKS:BRICKS).defaultBlockState();
         }
         if(z==0||z==15){
+            if(z==0&&x==5&&y==1)return BOARD.get().defaultBlockState().setValue(Panel.FACE,NORTH);
             if(z==0&&x==4&&y==0)return CONTROL.get().defaultBlockState();
             if(z==0&&center&&y<2)return SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING,NORTH)
                 .setValue(DoorBlock.HINGE,x==6?DoorHingeSide.LEFT:DoorHingeSide.RIGHT)

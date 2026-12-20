@@ -2,15 +2,19 @@
 
 ## Resume here
 
-**Logistics 0.1.28** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
+**Logistics 0.1.29** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
 
-**In progress — warehouse Requests tab.** Add a live read-only list for testing shared demand before further worker expansion. Show pending pickups, collected orders, destinations, quantities, status and assigned couriers. Keep dispatch unchanged.
+**Next in Neo Testing — Logistics 0.1.29 with Farming 0.7.32.** At an existing warehouse inspect the post between the controller and double doors. Right-click the exterior board, compare Phil and Gary’s requests and watch the courier stop, write and clear the last order. Verify a crowded or blocked porch, a reload, and dismantling. No release requested.
+
+**Active requests.** The player chose the front spruce post at Hall.at(5,1,0). Only the original protected upright post is upgraded. Board opens Requests directly. Controller also offers the tab. Pending pickup previews are for player testing only. Dispatch still requires physical pickup. Collected papers show couriers, delivered and packed counts, remaining demand, and approved compost alternatives in points. Loaded assigned sites in range supply previews. Unloaded ticket destinations show coordinates. Board marking follows recorded orders. A timed fallback allows indoor registration if the front is blocked. No contributions, priority editing or supplier letters yet.
+
+Java 21 parsed 14 changed Java files. A temporary stub simulation passed for two sites, multiline orders, packed stock, unloaded destinations, pagination and completion. Checked board JSON layers in all four rotations. Added HallCheck assertions. Full NeoForge build, HallCheck and in-game behavior not verified here.
 
 **Confirmed in game.** Gary empties the whole mailbox in one visit. Two couriers worked together on a delivery.
 
 **Shared seed demand.** Phil’s first 128-seed paper appeared fulfilled and he requested 32 more. Gary received seeds after the player unchecked them and restocked the warehouse. The previous input save did not invalidate an existing ticket.
 
-**Next in Neo Testing — Farming 0.7.32 and Logistics 0.1.28.** Leave wheat seeds unchecked at the composter, inspect its existing paper and restock seeds. Verify no new seeds arrive there. Check packed cargo returns and approved alternatives remain. Farming filters saved papers on input save and every second while loaded. Logistics replaces affected tickets, preserving remaining points and Keep credit, or clears empty papers. Player papers and delivered inventory stay untouched. Phil now orders the uncovered planting demand independently of carry capacity. Java 21 stub checks passed for seven ticket phases and the 160-plot case. Full build and in-game checks pending.
+**Also verify the prior seed fix.** Leave wheat seeds unchecked at the composter, inspect its existing paper and restock seeds. Verify no new seeds arrive there. Check packed cargo returns and approved alternatives remain. Farming filters saved papers on input save and every second while loaded. Logistics replaces affected tickets, preserving remaining points and Keep credit, or clears empty papers. Player papers and delivered inventory stay untouched. Phil now orders the uncovered planting demand independently of carry capacity. Java 21 stub checks passed for seven ticket phases and the 160-plot case. Full build and in-game checks pending.
 
 **Later check.** Watch a third visitor approach a busy mailbox. Verify the workers take turns at the envelope and resume their routes without getting stuck.
 
@@ -48,9 +52,9 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 - During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a lit mailbox and returning with the pickup. Start with roughly 20 blocks for spotting blue flames.
 - One task per courier, no multi-stop detours. If a busy courier spots another lit mailbox, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required.
 
-## Warehouse shortages • approved, pending implementation
+## Warehouse shortages • contributions and shortages pending
 
-- Agreed direction: a protected requisition board near the warehouse controller. Couriers post shortages, players can inspect and contribute, and incoming warehouse stock reduces shortages automatically. Track the original requester.
+- Extend the existing request board. Couriers post shortages, players can inspect and contribute, and incoming warehouse stock reduces shortages automatically. Track the original requester.
 
 ## Preserve the working warehouse
 

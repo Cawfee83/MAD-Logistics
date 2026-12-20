@@ -1,0 +1,71 @@
+package com.cawfee83.logistics;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+
+/** Observer only. Previewing an uncollected paper never registers a sighting or a job. */
+final class RequestList {
+    static final int SIZE=3;
+    private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people){}
+    private final List<Row> rows=new ArrayList<>();
+    private int papers;
+
+    void read(Warehouse.Record home,ServerLevel level){
+        rows.clear();
+        papers=0;
+        home.crew.orders.describe(this,home,level);
+        for(var p:MailDirectory.get(level).workplaces(home.getBlockPos())){
+            for(int i=0;i<p.notes.length;i++)if(p.ready(i))add(p,i,null,"");
+        }
+        rows.sort(Comparator.comparing(Row::box).thenComparingInt(Row::slot));
+    }
+    void unavailable(BlockPos pos,int slot){
+        papers++;
+        rows.add(new Row(pos,slot,"Mailbox",null,-1,0,""));
+    }
+    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people){
+        var note=p.notes[slot];
+        if(note==null||note.done())return;
+        papers++;
+        String name=p.assignment;
+        String prefix="Assigned to • ";
+        if(name.startsWith(prefix))name=name.substring(prefix.length());
+        else name="Mailbox";
+        for(int i=0;i<note.lines.size();i++){
+            var line=note.lines.get(i);
+            if(line.remaining==0)continue;
+            int packed=unpacked==null?0:line.remaining-unpacked.lines.get(i).remaining;
+            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people));
+        }
+    }
+    int pages(){return Math.max(1,(rows.size()+SIZE-1)/SIZE);}
+    int papers(){return papers;}
+    ItemStack display(ServerLevel level,int index){
+        if(index<0||index>=rows.size())return ItemStack.EMPTY;
+        var row=rows.get(index);
+        var line=row.line();
+        CompoundTag t;
+        if(line==null)t=new CompoundTag();
+        else{
+            // Serialize just this line. The first line of a shopping list owns its siblings.
+            var single=new OrderNote(line.key,line.total,line.options,line.value,line.keep);
+            single.remaining=line.remaining;
+            t=single.save(level.registryAccess());
+        }
+        t.putLong("Box",row.box().asLong());
+        t.putInt("Paper",row.slot()+1);
+        t.putString("Site",row.site());
+        t.putString("Crew",row.people());
+        t.putInt("Phase",row.phase());
+        t.putInt("Packed",row.packed());
+        var stack=new ItemStack(Items.PAPER);
+        stack.set(DataComponents.CUSTOM_DATA,CustomData.of(t));
+        return stack;
+    }
+}

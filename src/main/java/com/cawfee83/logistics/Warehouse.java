@@ -45,6 +45,7 @@ final class Warehouse extends Block implements EntityBlock {
                 if(be instanceof Record home&&home.built&&world instanceof ServerLevel server){
                     if(world.getGameTime()%10==0)home.crew.tick(home,server);
                     home.crew.visits.tick(server,false);
+                    if(world.getGameTime()%20==0)RequestBoard.refresh(server,home);
                 }
                 var desired=powered(world,p);
                 if(desired!=state)world.setBlock(p,desired,Block.UPDATE_CLIENTS);
@@ -130,6 +131,7 @@ final class Warehouse extends Block implements EntityBlock {
     static String dismantleIssue(BlockState current,BlockState expected){
         // Missing parts have nothing to harvest. Still reject replacements and player storage.
         if(current.isAir())return null;
+        if(expected.getBlock() instanceof RequestBoard&&RequestBoard.oldPost(current))return null;
         if(current.is(CHEST))return "Remove your chests before dismantling";
         if(expected.is(STAND.get())&&current.is(STAND.get())&&current.getValue(Logistics.Hook.PACKED)&&!expected.getValue(Logistics.Hook.PACKED))
             return "Remove extra backpacks first";
@@ -262,7 +264,7 @@ final class Warehouse extends Block implements EntityBlock {
                 if(!data.built)msg="Creative • Place three Corner Foundations in a 5×5 square and sneak + right-click";
                 else{
                     sp.openMenu(new SimpleMenuProvider((id,inv,user)->new WarehouseMenu(id,inv,data),
-                        Component.literal("Warehouse Controller")),buf->buf.writeBlockPos(pos));
+                        Component.literal("Warehouse Controller")),buf->{buf.writeBlockPos(pos);buf.writeBoolean(false);});
                     return InteractionResult.SUCCESS;
                 }
             }else if(data.built&&data.owner!=null&&!data.owner.equals(p.getUUID())&&!p.hasPermissions(2))msg="Only the builder can dismantle";

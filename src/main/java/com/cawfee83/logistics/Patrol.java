@@ -47,6 +47,52 @@ final class Patrol {
         until=0;
         return travel(c,now,budget)?0:-1;
     }
+    private static final int BOARD=23;
+    private long writingUntil,approachUntil;
+    void stopWriting(Courier c,Hall hall,int index,long now){
+        if(state!=BOARD&&approachUntil==0&&!c.writing())return;
+        if(state==BOARD)returnHome(c,hall,index,now);
+        c.writing(false);writingUntil=approachUntil=0;
+    }
+    // A courier with several papers signs once. Never hold a delivery hostage
+    // to a missing fixture or an obstructed porch.
+    int record(Courier c,Hall hall,int index,Sightings reports,int[] budget,boolean occupied){
+        long now=c.level().getGameTime();
+        var pos=hall.board();
+        var feet=hall.at(5,0,-1);
+        if(approachUntil==0){
+            start(c,BOARD,feet,now);
+            approachUntil=now+600;
+        }
+        if(approachUntil<0||now>=approachUntil||now-progressAt>180
+            ||(c.level().hasChunkAt(pos)&&!c.level().getBlockState(pos).is(Logistics.BOARD.get()))){
+            if(approachUntil>0){stopWriting(c,hall,index,now);approachUntil=-1;}
+            if(recall(c,hall,index,reports,budget))return 19;
+            approachUntil=0;return 0;
+        }
+        if(writingUntil!=0&&!near(c,feet,.32)){c.writing(false);writingUntil=0;}
+        if(!near(c,feet,2.2)){travel(c,now,budget);return 19;}
+        progressAt=now;
+        if(occupied&&!c.writing()){c.getNavigation().stop();return 19;}
+        if(!c.level().hasChunkAt(feet)||!c.level().getBlockState(feet).getCollisionShape(c.level(),feet).isEmpty()
+            ||!c.level().getBlockState(feet.above()).getCollisionShape(c.level(),feet.above()).isEmpty()){
+            approachUntil=now;return 19;
+        }
+        if(!near(c,feet,.32)){
+            if(!c.walk(feet,1.1))return 19;
+            var center=Vec3.atBottomCenterOf(feet);
+            c.getMoveControl().setWantedPosition(center.x,center.y,center.z,.65);
+            return 19;
+        }
+        c.getNavigation().stop();
+        if(writingUntil==0)writingUntil=now+30;
+        c.writing(true);
+        if(now<writingUntil)return BOARD;
+        c.writing(false);
+        writingUntil=approachUntil=0;
+        start(c,IDLE,null,now);
+        return 0;
+    }
     private boolean busy(){return state==RUN||state==INSPECT;}
     boolean recall(Courier c,Hall hall,int index,Sightings board,int[] budget){
         if(state==IDLE){until=0;return false;}
@@ -298,7 +344,7 @@ final class Patrol {
                 return headingHome();
             }
         }
-        nav.moveTo(leg,Stroll.speed(state==RUN||state==HOME||state==SUPPLY));
+        nav.moveTo(leg,Stroll.speed(state==RUN||state==HOME||state==SUPPLY||state==BOARD));
         return true;
     }
 }

@@ -37,6 +37,7 @@ public final class Logistics {
     static final DeferredHolder<BlockEntityType<?>,BlockEntityType<Mailbox.Post>> MAIL_DATA=ENTITIES.register("mailbox",
         ()->BlockEntityType.Builder.of(Mailbox.Post::new,MAIL.get()).build(null));
     static final DeferredHolder<Block,Warehouse> CONTROL=BLOCKS.register("warehouse_controller",Warehouse::new);
+    static final DeferredHolder<Block,RequestBoard> BOARD=BLOCKS.register("request_board",RequestBoard::new);
     static final DeferredHolder<Block,Panel> RACK=BLOCKS.register("rack",Panel::new);
     static final DeferredHolder<Block,Hook> STAND=BLOCKS.register("station",Hook::new);
     static final DeferredHolder<Item,Item> PACK=ITEMS.register("courier_backpack",()->new Item(new Item.Properties().stacksTo(1)));

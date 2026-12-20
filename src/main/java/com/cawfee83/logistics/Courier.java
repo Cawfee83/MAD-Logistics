@@ -24,6 +24,9 @@ public final class Courier extends PathfinderMob {
     private static final EntityDataAccessor<Optional<BlockPos>> SEAT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Direction> OUT=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.DIRECTION);
     private static final EntityDataAccessor<Boolean> BREAD=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> WRITING=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.BOOLEAN);
+    boolean writing(){return entityData.get(WRITING);}
+    void writing(boolean value){entityData.set(WRITING,value);}
     final Patrol patrol=new Patrol();
     private Warehouse.Record home;
     private int station;
@@ -86,6 +89,7 @@ public final class Courier extends PathfinderMob {
         builder.define(SEAT,Optional.empty());
         builder.define(OUT,Direction.NORTH);
         builder.define(BREAD,false);
+        builder.define(WRITING,false);
     }
     void assign(Warehouse.Record controller,int index){
         home=controller;
@@ -115,6 +119,10 @@ public final class Courier extends PathfinderMob {
             return;
         }
         super.tick();
+        if(writing()&&home!=null){
+            float facing=home.hall().rotation().rotate(Direction.SOUTH).toYRot();
+            setYRot(facing);setYBodyRot(facing);setYHeadRot(facing);setXRot(-8);
+        }
         if(seat()!=null&&!isSleeping()){
             float facing=outward().toYRot();
             setYRot(facing);

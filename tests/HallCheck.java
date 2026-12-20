@@ -26,6 +26,7 @@ public class HallCheck {
         var blocks=BuiltInRegistries.BLOCK;
         ((MappedRegistry<Block>)blocks).unfreeze();
         Registry.register(blocks,CONTROL.getId(),new Warehouse());
+        Registry.register(blocks,BOARD.getId(),new RequestBoard());
         Registry.register(blocks,RACK.getId(),new Panel());
         Registry.register(blocks,STAND.getId(),new Hook());
         assert Warehouse.powerState(Blocks.REDSTONE_BLOCK.defaultBlockState()).getLightEmission()==7;
@@ -33,6 +34,12 @@ public class HallCheck {
         for(var r:Rotation.values()){
             var h=new Hall(BlockPos.ZERO,r);
             var m=h.plan();
+            assert h.board().equals(h.controller().relative(r.rotate(Direction.EAST)));
+            assert m.get(h.board()).is(BOARD.get());
+            assert m.get(h.board()).getValue(Panel.FACE)==r.rotate(Direction.NORTH);
+            assert m.get(h.at(6,1,0)).is(Blocks.SPRUCE_DOOR);
+            assert Warehouse.dismantleIssue(Blocks.SPRUCE_LOG.defaultBlockState(),m.get(h.board()))==null;
+            assert Warehouse.dismantleIssue(Blocks.CHEST.defaultBlockState(),m.get(h.board()))!=null;
             var destinations=new java.util.HashSet<BlockPos>();
             for(int spot=0;spot<Shift.SPOTS;spot++){
                 var aisle=h.aisle(spot);
@@ -67,6 +74,8 @@ public class HallCheck {
                     assert guard.matches(pos,state)==(!state.isAir()&&!pos.equals(model.power()));
                     assert !guard.matches(pos,Blocks.CHEST.defaultBlockState());
                 }
+                assert guard.matches(model.board(),Blocks.SPRUCE_LOG.defaultBlockState());
+                assert guard.matches(model.board(),layout.get(model.board()).cycle(RequestBoard.ACTIVE));
                 var wall=h.at(0,0,0);
                 assert guard.matches(wall,layout.get(wall));
                 guard.recordReplacement(wall);

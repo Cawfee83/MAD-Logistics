@@ -109,6 +109,13 @@ public final class CourierRenderer extends MobRenderer<Courier,CourierRenderer.R
                 right.xRot=-.66f+breath*.04f;
                 right.yRot=-.40f;
                 hand.xRot=-1.93f;
+                if(c.writing()){
+                    float stroke=(float)Math.sin(age*1.3f);
+                    left.xRot=-1.92f+.06f*stroke;
+                    left.yRot=.40f+.16f*(float)Math.sin(age*.63f);
+                    left.getChild("forearm").xRot=-.56f+.13f*stroke;
+                    head.xRot=-.29f+.05f*(float)Math.cos(age*.42f);
+                }
             }else if(sit&&c.snacking()){
                 right.xRot=-1.16f+.11f*(float)Math.sin(age*.25f);
                 right.yRot=-.64f;
