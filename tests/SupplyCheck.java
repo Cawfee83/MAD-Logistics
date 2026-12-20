@@ -46,6 +46,10 @@ final class SupplyCheck {
         var saved=new CompoundTag();
         book.save(saved);
         assert saved.equals(data);
+        // Older saves with a four-person team must keep at most two.
+        row.putInt("Runners",15);row.putInt("Away",10);
+        book.load(data);book.save(saved);
+        assert saved.getList("SupplyOrders",Tag.TAG_COMPOUND).getCompound(0).getInt("Runners")==10;
         row.putInt("Runners",6);row.putInt("Away",2);
         book.load(data);book.retire(1);
         book.save(saved);

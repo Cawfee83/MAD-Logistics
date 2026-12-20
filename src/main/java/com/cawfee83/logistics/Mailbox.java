@@ -95,6 +95,7 @@ final class Mailbox extends Block implements EntityBlock {
         // Single-item markers keep the legacy signal and save layout. Never expose them to extraction or drops.
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
+        final MailboxLine line=new MailboxLine();
         final boolean[] drafting=new boolean[MailSignal.REQUESTS];
         boolean ready(int i){return !drafting[i]&&tickets[i]==null&&notes[i]!=null;}
         final OrderNote[] notes=new OrderNote[MailSignal.REQUESTS];

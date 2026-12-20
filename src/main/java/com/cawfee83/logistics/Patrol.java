@@ -22,7 +22,7 @@ final class Patrol {
         c.endIdle();
         c.getNavigation().stop();
         state=phase;
-        goal=destination;
+        goal=destination;waitingFor=null;
         searchAt=now;
         progressAt=now;
         best=Double.MAX_VALUE;
@@ -34,10 +34,12 @@ final class Patrol {
         start(c,STROLL_HOME,hall.at(6+index%2,0,2),now);
     }
     private boolean headingHome(){return state==HOME||state==STROLL_HOME;}
+    boolean canAssist(){return state==WALK||state==VISIT||state==STROLL_HOME;}
     boolean availableForOrder(){return state==IDLE;}
     void abortSupply(Courier c,Hall hall,int index,long now){returnHome(c,hall,index,now);}
     int supply(Courier c,BlockPos box,long now,int[] budget){
         if(state!=SUPPLY||!box.equals(goal)){start(c,SUPPLY,box,now);until=0;}
+        if(waitTurn(c,now,budget)){until=0;return now-waitingSince>140?-1:0;}
         if(atMailbox(c)){
             if(until==0)until=now+20;
             return now>=until?1:0;
@@ -132,6 +134,16 @@ final class Patrol {
             if(stopsLeft<=0||!wander(c,hall,sites,centers,crew,now))walkHome(c,hall,index,now);
         }
         if(busy()){
+            if(waitTurn(c,now,budget)){
+                if(now-waitingSince>140){
+                    board.defer(goal.asLong(),c.getId(),now+200);
+                    retry.put(goal,now+200);
+                    walkHome(c,hall,index,now);
+                    return state;
+                }
+                if(state==INSPECT){state=RUN;until=0;}
+                return RUN;
+            }
             if(!atMailbox(c)){
                 if(state==INSPECT)start(c,RUN,goal,now);
             }else if(state==RUN){
@@ -207,6 +219,50 @@ final class Patrol {
     private static double horizontal(BlockPos a,BlockPos b){
         double dx=a.getX()-b.getX(),dz=a.getZ()-b.getZ();
         return dx*dx+dz*dz;
+    }
+    private long waitingSince=-1,stepAt;
+    private BlockPos waitingFor;
+    private boolean waitTurn(Courier c,long now,int[] budget){
+        var level=c.level();
+        if(!near(c,goal,4)||!level.hasChunkAt(goal)
+            ||!(level.getBlockEntity(goal) instanceof Mailbox.Post post))return resume(c,now);
+        var tile=MailboxAccess.front(level,goal);
+        if(tile==null)return resume(c,now);
+        int rank=post.line.join(c.getId(),now);
+        // Give a resident already using the front room to finish. Couriers
+        // arriving behind the first wait outside its interaction tile.
+        boolean occupied=!level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+            new AABB(tile).inflate(-.12,0,-.12),m->m!=c&&m.isAlive()&&!(m instanceof Courier)).isEmpty();
+        if(rank==0&&!occupied)return resume(c,now);
+        if(!goal.equals(waitingFor)){
+            waitingFor=goal;waitingSince=now;stepAt=now;
+            c.getNavigation().stop();
+        }
+        look(c,goal);
+        if(now>=stepAt&&budget[0]>0&&near(c,tile,1.3)){
+            var nav=c.getNavigation();
+            int dx=tile.getX()-goal.getX(),dz=tile.getZ()-goal.getZ();
+            int side=(rank%2==0?1:-1);
+            int attempt=(int)((now-waitingSince)/20)%3;
+            int lateral=attempt==2?0:side*(attempt==0?1:-1);
+            int depth=attempt==2?2:1;
+            var spot=tile.offset(dx*depth-dz*lateral,0,dz*depth+dx*lateral);
+            stepAt=now+20;
+            if(level.hasChunkAt(spot)&&nav.isStableDestination(spot)
+                &&level.getFluidState(spot).isEmpty()&&level.getBlockState(spot).isAir()
+                &&level.getBlockState(spot.above()).isAir()&&level.noCollision(c,new AABB(spot).expandTowards(0,1,0))){
+                budget[0]--;
+                var path=nav.createPath(spot,0,6);
+                if(path!=null&&path.canReach()&&path.getNodeCount()<=5)nav.moveTo(path,Stroll.speed(false));
+            }
+        }
+        return true;
+    }
+    private boolean resume(Courier c,long now){
+        if(waitingFor!=null){
+            waitingFor=null;c.getNavigation().stop();searchAt=progressAt=now;best=Double.MAX_VALUE;
+        }
+        return false;
     }
     // Keep the post as the claim address. Only navigation targets the envelope side.
     private BlockPos front;

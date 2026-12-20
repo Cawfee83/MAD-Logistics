@@ -17,7 +17,12 @@ final class SupplyBook {
         boolean departed(int i){return (away&(1<<i))!=0;}
         boolean has(int i){return (runners&(1<<i))!=0;}
         void release(int i){runners&=~(1<<i);away&=~(1<<i);}
-        long retry;
+        long retry,checkHelp;
+        boolean roomForRunner(){
+            // Do not split a single load. A second runner can join once the first
+            // has finished packing and there is still deliverable work.
+            return runners==0||Integer.bitCount(runners)==1&&away==runners;
+        }
         Order(UUID id,BlockPos box,int slot,int messenger){
             this.id=id;this.box=box;this.slot=slot;this.messenger=messenger;
         }
@@ -48,6 +53,12 @@ final class SupplyBook {
             int old=row.getInt("Runner");
             o.runners=row.contains("Runners")?row.getInt("Runners")&15:old>=0&&old<4?1<<old:0;
             o.away=row.getInt("Away")&o.runners;
+            // Older saves allowed all four. Keep loaded departures first.
+            // Released stations retain their physical cargo for normal storage.
+            while(Integer.bitCount(o.runners)>2){
+                int spare=o.runners&~o.away;
+                o.release(Integer.numberOfTrailingZeros(spare==0?o.runners:spare));
+            }
             orders.add(o);
         }
     }
@@ -148,15 +159,17 @@ final class SupplyBook {
         }
         Plan plan=null;
         if(job==null){
-            if(action!=3||!bag.pack.isEmpty()||!c.patrol.availableForOrder())return 0;
+            if(action!=3||!bag.pack.isEmpty())return 0;
+            boolean away=!c.patrol.availableForOrder();
+            if(away&&!c.patrol.canAssist())return 0;
             for(var o:orders){
-                if(o.messenger>=0||now<o.retry)continue;
+                if(o.messenger>=0||now<o.retry||!o.roomForRunner())continue;
+                if(away&&(o.runners==0||now<o.checkHelp))continue;
                 var p=post(level,o);
                 if(p==null||!sites.contains(p)||!level.isPositionEntityTicking(o.box))continue;
-                // At most one courier gathers at a time until the first stack is reserved.
-                boolean gathering=false;
-                for(int j=0;j<home.crew.cargo.length;j++)if(o.has(j)&&home.crew.cargo[j].pack.isEmpty())gathering=true;
-                if(gathering)continue;
+                // A patroller only hears a call for an active order. Check actual
+                // rack stock and unreserved inbox room before interrupting patrol.
+                if(away)o.checkHelp=now+40;
                 plan=plan(home,level,p,o,null);
                 if(plan.sample.isEmpty()){status(home,o,p,plan.failure);o.retry=now+80;continue;}
                 gatheringItem[i]=null;c.endIdle();o.runners|=1<<i;job=o;status(home,o,p,5);home.setChanged();break;
@@ -168,6 +181,10 @@ final class SupplyBook {
             job.release(i);status(home,job,p,2);home.setChanged();
             c.patrol.abortSupply(c,home.hall(),i,now);
             return 0;
+        }
+        if(bag.pack.isEmpty()&&!c.patrol.availableForOrder()){
+            if(c.patrol.recall(c,home.hall(),i,board,budget))return 22;
+            plan=null; // stock, reservations and room can change on the run home
         }
         if(!job.departed(i)&&bag.pack.getItem(1).isEmpty()){
             if(plan==null)plan=plan(home,level,p,job,gatheringItem[i]);

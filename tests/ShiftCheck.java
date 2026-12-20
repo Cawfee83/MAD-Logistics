@@ -2,6 +2,15 @@ package com.cawfee83.logistics;
 
 public class ShiftCheck {
     public static void main(String[] args){
+        var queue=new MailboxLine();
+        assert queue.join(11,0)==0;
+        assert queue.join(22,0)==1;
+        assert queue.join(33,0)==2;
+        assert queue.join(33,6)==2;
+        assert queue.join(22,6)==1;
+        assert queue.join(22,11)==0;
+        assert queue.join(33,11)==1;
+        assert queue.join(33,22)==0;
         for(int id=1;id<=4;id++){
             int snacks=0;
             for(int tick=0;tick<360;tick++)if(Shift.snack(tick,id))snacks++;
