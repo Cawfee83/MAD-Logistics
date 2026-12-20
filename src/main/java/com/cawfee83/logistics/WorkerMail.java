@@ -18,6 +18,21 @@ public final class WorkerMail {
         var post=find(worker);
         return post==null?null:post.getBlockPos();
     }
+    /** Visit the assigned inbox only. Preview and commit run on the server thread. */
+    public static List<ItemStack> incoming(BlockEntity worker,BlockPos address,boolean take){
+        var p=find(worker);
+        if(p==null||!p.getBlockPos().equals(address))return List.of();
+        return contents(p.in,take);
+    }
+    static List<ItemStack> contents(net.minecraft.world.SimpleContainer box,boolean take){
+        if(box.isEmpty())return List.of();
+        var goods=new ArrayList<ItemStack>();
+        for(int i=0;i<box.getContainerSize();i++){
+            var stack=box.getItem(i);
+            if(!stack.isEmpty())goods.add(take?box.removeItem(i,stack.getCount()):stack.copy());
+        }
+        return goods;
+    }
     public static ItemStack receive(BlockEntity worker,BlockPos address,List<ItemStack> accepted,boolean take){
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address))return ItemStack.EMPTY;

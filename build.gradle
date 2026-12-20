@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.107'
 }
-version = '0.1.25'
+version = '0.1.26'
 group = 'com.cawfee83.logistics'
 base { archivesName = 'mad_logistics' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)

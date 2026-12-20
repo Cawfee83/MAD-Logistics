@@ -8,6 +8,17 @@ import java.util.*;
 
 final class CargoCheck {
     static void check(){
+        var inbox=new net.minecraft.world.SimpleContainer(6);
+        for(int i=0;i<5;i++)inbox.setItem(i,new ItemStack(Items.CARROT,64-i));
+        inbox.setItem(5,new ItemStack(Items.IRON_AXE));
+        var preview=WorkerMail.contents(inbox,false);
+        assert preview.size()==6;
+        preview.getFirst().shrink(1);
+        assert inbox.getItem(0).getCount()==64;
+        var collected=WorkerMail.contents(inbox,true);
+        assert inbox.isEmpty()&&collected.size()==6&&collected.getLast().is(Items.IRON_AXE);
+        assert collected.stream().mapToInt(ItemStack::getCount).sum()==311;
+        assert WorkerMail.contents(inbox,true).isEmpty();
         var existing=new ItemStack(Items.STONE,60);
         var slots=new ArrayList<>(List.of(existing,ItemStack.EMPTY));
         var stone=new ItemStack(Items.STONE,64);
