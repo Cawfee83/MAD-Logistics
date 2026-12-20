@@ -1,5 +1,7 @@
 package com.cawfee83.logistics;
 
+import com.cawfee83.mad_core.navigation.MailboxAccess;
+
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -36,8 +38,7 @@ final class Patrol {
     void abortSupply(Courier c,Hall hall,int index,long now){returnHome(c,hall,index,now);}
     int supply(Courier c,BlockPos box,long now,int[] budget){
         if(state!=SUPPLY||!box.equals(goal)){start(c,SUPPLY,box,now);until=0;}
-        if(near(c,box,2.2)&&sees(c,box)){
-            c.getNavigation().stop();look(c,box);
+        if(atMailbox(c)){
             if(until==0)until=now+20;
             return now>=until?1:0;
         }
@@ -130,14 +131,14 @@ final class Patrol {
             }
             if(stopsLeft<=0||!wander(c,hall,sites,centers,crew,now))walkHome(c,hall,index,now);
         }
-        if(state==RUN&&near(c,goal,2.2)&&sees(c,goal)){
-            start(c,INSPECT,goal,now);
-            until=now+40;
-        }
-        if(state==INSPECT){
-            look(c,goal);
-            if(!near(c,goal,2.2)||!sees(c,goal))start(c,RUN,goal,now);
-            else if(now<until)return INSPECT;
+        if(busy()){
+            if(!atMailbox(c)){
+                if(state==INSPECT)start(c,RUN,goal,now);
+            }else if(state==RUN){
+                start(c,INSPECT,goal,now);
+                until=now+40;
+                return INSPECT;
+            }else if(now<until)return INSPECT;
             else{
                 boolean letters=home.crew.orders.collect(home,current,index);
                 if(current.out.isEmpty()){
@@ -207,12 +208,24 @@ final class Patrol {
         double dx=a.getX()-b.getX(),dz=a.getZ()-b.getZ();
         return dx*dx+dz*dz;
     }
+    // Keep the post as the claim address. Only navigation targets the envelope side.
+    private BlockPos front;
+    private boolean aligning;
+    private boolean atMailbox(Courier c){
+        front=MailboxAccess.front(c.level(),goal);
+        var step=front==null?MailboxAccess.Step.ROUTE:MailboxAccess.align(c,goal,front,Stroll.speed(true));
+        aligning=step==MailboxAccess.Step.ALIGNING;
+        return step==MailboxAccess.Step.READY;
+    }
     private boolean travel(Courier c,long now,int[] budget){
         var nav=c.getNavigation();
-        double distance=c.distanceToSqr(Vec3.atBottomCenterOf(goal));
+        boolean mail=state==RUN||state==SUPPLY;
+        var destination=mail?front:goal;
+        if(destination==null)return false;
+        double distance=c.distanceToSqr(Vec3.atBottomCenterOf(destination));
         if(distance+1<best){best=distance;progressAt=now;}
         if(now-progressAt>160&&!headingHome())return false;
-        if(now<searchAt||budget[0]<=0)return true;
+        if((mail&&aligning)||now<searchAt||budget[0]<=0)return true;
         var path=nav.getPath();
         if(!nav.isDone()&&path!=null&&(path.canReach()||path.getNodeCount()-path.getNextNodeIndex()>6))return true;
         budget[0]--;
@@ -220,7 +233,7 @@ final class Patrol {
         // the last nodes, widening for detours if progress has stalled.
         nav.stop();
         int range=now-progressAt>80?40:24;
-        var leg=nav.createPath(goal,1,range);
+        var leg=nav.createPath(destination,mail?0:1,range);
         searchAt=now+20;
         if(leg==null||leg.getNodeCount()<2){searchAt=now+50;return true;}
         for(int i=0;i<leg.getNodeCount();i++){
