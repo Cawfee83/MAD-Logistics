@@ -11,6 +11,7 @@ import static com.cawfee83.logistics.Logistics.*;
 final class Crew {
     final Courier[] workers=new Courier[4];
     final int[] status=new int[4];
+    final ChestVisits visits=new ChestVisits();
     final Cargo[] cargo={new Cargo(),new Cargo(),new Cargo(),new Cargo()};
     final long[] noSpace=new long[4];
     boolean loaded(){for(var bag:cargo)if(!bag.pack.isEmpty())return true;return false;}

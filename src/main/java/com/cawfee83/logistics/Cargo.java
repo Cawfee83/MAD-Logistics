@@ -13,7 +13,9 @@ final class Cargo {
     final SimpleContainer pack=new SimpleContainer(2);
     private BlockPos aisle;
     private long retry,recheck;
-    private record Rack(BlockPos aisle,Container chest){}
+    private ChestVisits.Pair opening;
+    private long depositAt;
+    private record Rack(BlockPos aisle,Container chest,ChestVisits.Pair pair){}
     private static List<Rack> racks(ServerLevel level,Hall hall){
         var all=new ArrayList<Rack>();
         for(int x:new int[]{1,12})for(int bay=0;bay<4;bay++)for(int y=0;y<4;y++){
@@ -28,8 +30,9 @@ final class Cargo {
             if(level.getBlockEntity(a) instanceof ChestBlockEntity left
                 &&level.getBlockEntity(b) instanceof ChestBlockEntity right
                 &&left.getLootTable()==null&&right.getLootTable()==null){
-                all.add(new Rack(stance,left));
-                all.add(new Rack(stance,right));
+                var pair=new ChestVisits.Pair(a,b);
+                all.add(new Rack(stance,left,pair));
+                all.add(new Rack(stance,right,pair));
             }
         }
         return all;
@@ -62,7 +65,7 @@ final class Cargo {
             if(count>0)pack.setItem(next++,post.out.removeItem(i,count));
         }
         if(pack.isEmpty())return false;
-        aisle=null;retry=0;
+        aisle=null;opening=null;retry=0;
         home.setChanged();
         return true;
     }
@@ -91,16 +94,26 @@ final class Cargo {
         if(now<retry)return 17;
         // Resolve the actual chest again on arrival. A player may have filled or removed it.
         var move=find(level,home.hall());
-        if(move==null){aisle=null;retry=now+60;return 17;}
+        if(move==null){aisle=null;opening=null;retry=now+60;return 17;}
         aisle=move.rack.aisle;
         recheck=now+60;
-        if(!c.walk(aisle,1.2))return 16;
+        if(!c.walk(aisle,1.2)){opening=null;return 16;}
+        var pair=move.rack.pair;
+        var a=pair.a();var b=pair.b();
+        c.getLookControl().setLookAt((a.getX()+b.getX()+1)*.5,a.getY()+.6,(a.getZ()+b.getZ()+1)*.5,60,40);
+        home.crew.visits.touch(level,pair);
+        if(!pair.equals(opening)){
+            opening=pair;
+            depositAt=now+20;
+        }
+        if(now<depositAt)return 16;
         var box=move.rack.chest;
         var stack=pack.getItem(move.packSlot);
         box.setItem(move.slot,stack.copyWithCount(box.getItem(move.slot).getCount()+move.count));
         stack.shrink(move.count);
         box.setChanged();
         home.setChanged();
+        if(pack.isEmpty())opening=null;
         aisle=null;
         return 16;
     }
@@ -110,6 +123,6 @@ final class Cargo {
     void load(CompoundTag tag,int i,HolderLookup.Provider provider){
         pack.getItems().clear();
         ContainerHelper.loadAllItems(tag.getCompound("CourierCargo"+i),pack.getItems(),provider);
-        aisle=null;retry=0;
+        aisle=null;opening=null;retry=0;
     }
 }

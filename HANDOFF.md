@@ -27,9 +27,12 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Resume here
 
+**0.1.18 chest visits and live cargo view.** Player confirmed physical pickups working in 0.1.17. Right-click a resident to view copies of the two station stacks and current activity while following within 16 blocks. No transfers, route pause or editing. On arrival face the rack, animate both chest halves with vanilla block events and sound, wait 20 ticks, recheck capacity and deposit. Shared visits extend the same lid animation for 15 ticks after last use. Respect vanilla player viewers without simulating player inventory access.
+
+Next test live quantities while following a courier, attempt shift-click and observe lid, sound and final counts. Also hold the same chest open through unloading. Simulated chest events and capacity changes passed, as did five isolated suites and partial compilation with cached classes and dependency stubs. Full build and game visuals pending.
+
 **0.1.17 physical outgoing pickups.** Player liked 0.1.16 movement. Each station now persists two cargo slots in the warehouse controller. Before pickup simulate room in loaded, correctly paired aisle-facing rack chests, subtracting other in-flight cargo. Only remove fitting outgoing amounts. Walk the courier to the rack after returning and recheck space. Hold cargo and retry when space disappears. Recall and dusk wait for deposit. Teardown checks cargo. Request icons stay in the mailbox and request-only visits remain inspections. No incoming deliveries, worker posting or RS transfers yet.
 
-Next use Gary’s mailbox with one registered empty double chest, then test three different outgoing stacks, a partial fit, another courier, recall and a reload while carrying. Observe the crew page for Carrying goods, Storing goods or Need rack space. Simulated pickup and five standalone suites passed and partial Java compilation passed with cached classes and stubs. Full Gradle, added Minecraft CargoCheck persistence assertions and gameplay still pending.
 
 **0.1.16 outdoor idle correction.** In 0.1.15 couriers approached even dark boxes and ran straight back. Casual travel now targets sampled surface stops around Farming controllers known to the loaded mailbox directory. It favors paths and spreads out crew destinations. Aim for 3–6 stops including a pause at each, then walk home. Failed routes and scarce terrain can shorten a stroll. Only claimed mail, its inspection return, or a recall/shift return use running speed. Unlit boxes are never social targets. No inventory transfers.
 
@@ -84,7 +87,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.17 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.18 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 

@@ -53,6 +53,15 @@ public final class Courier extends PathfinderMob {
         setCustomNameVisible(false);
         wear(home.crew.away(index));
     }
+    boolean onRoster(){return isAlive()&&home!=null&&!home.isRemoved()&&home.crew.workers[station]==this;}
+    Cargo cargo(){return home.crew.cargo[station];}
+    int activity(){return home.crew.status[station];}
+    @Override protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){
+        if(player instanceof net.minecraft.server.level.ServerPlayer server&&onRoster())
+            server.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new PackMenu(id,this),
+                Component.literal(Shift.NAMES[station]+" • Backpack")));
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+    }
     int lookIndex(){return entityData.get(LOOK)&3;}
     void wear(boolean value){entityData.set(PACK,value);}
     boolean wearing(){return entityData.get(PACK);}

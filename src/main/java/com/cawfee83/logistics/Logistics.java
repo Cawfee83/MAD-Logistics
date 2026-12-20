@@ -44,6 +44,8 @@ public final class Logistics {
     static final DeferredHolder<BlockEntityType<?>,BlockEntityType<Warehouse.Record>> DATA=ENTITIES.register("warehouse_controller",
         ()->BlockEntityType.Builder.of(Warehouse.Record::new,CONTROL.get()).build(null));
     static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(Registries.MENU,ID);
+    static final DeferredHolder<MenuType<?>,MenuType<PackMenu>> PACK_MENU=MENUS.register("courier_pack",
+        ()->IMenuTypeExtension.create(PackMenu::new));
     static final DeferredHolder<MenuType<?>,MenuType<MailMenu>> MAIL_MENU=MENUS.register("mailbox",
         ()->IMenuTypeExtension.create(MailMenu::new));
     static final DeferredHolder<MenuType<?>,MenuType<HallConstruction>> CONSTRUCTION=MENUS.register("hall_construction",

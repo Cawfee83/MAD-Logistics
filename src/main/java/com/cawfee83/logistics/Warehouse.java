@@ -42,8 +42,10 @@ final class Warehouse extends Block implements EntityBlock {
         if(l.isClientSide)return null;
         return (world,p,state,be)->{
             if(world.getGameTime()%5==0){
-                if(be instanceof Record home&&home.built&&world instanceof ServerLevel server&&world.getGameTime()%10==0)
-                    home.crew.tick(home,server);
+                if(be instanceof Record home&&home.built&&world instanceof ServerLevel server){
+                    if(world.getGameTime()%10==0)home.crew.tick(home,server);
+                    home.crew.visits.tick(server,false);
+                }
                 var desired=powered(world,p);
                 if(desired!=state)world.setBlock(p,desired,Block.UPDATE_CLIENTS);
             }
@@ -65,6 +67,7 @@ final class Warehouse extends Block implements EntityBlock {
     static final class Record extends BlockEntity {
         final Crew crew=new Crew();
         @Override public void setRemoved(){
+            if(level instanceof ServerLevel server)crew.visits.tick(server,true);
             crew.clear();
             super.setRemoved();
         }
