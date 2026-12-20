@@ -25,6 +25,18 @@ final class HallProtection extends SavedData {
     static HallProtection get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY,"mad_logistics_halls");
     }
+    BlockPos nearestWarehouse(ServerLevel level,BlockPos pos){
+        BlockPos best=null;
+        double limit=256.0*256;
+        for(var root:halls.keySet()){
+            double distance=root.distSqr(pos);
+            if(distance>limit||distance==limit&&best!=null&&root.compareTo(best)>=0)continue;
+            if(level.hasChunkAt(root)&&(!(level.getBlockEntity(root) instanceof Warehouse.Record hall)||!hall.built))continue;
+            best=root;
+            limit=distance;
+        }
+        return best;
+    }
     static HallProtection load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new HallProtection();
         var list = tag.getList("Halls", Tag.TAG_COMPOUND);

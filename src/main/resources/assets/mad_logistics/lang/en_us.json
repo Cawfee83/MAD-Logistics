@@ -3,5 +3,6 @@
   "block.mad_logistics.rack": "Warehouse Rack",
   "block.mad_logistics.station": "Courier Station",
   "item.mad_logistics.courier_backpack": "Courier's Backpack",
-  "entity.mad_logistics.courier": "Courier"
+  "entity.mad_logistics.courier": "Courier",
+  "block.mad_logistics.mailbox": "Village Mailbox"
 }

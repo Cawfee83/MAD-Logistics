@@ -16,6 +16,7 @@ public class HallCheck {
         net.minecraft.server.Bootstrap.bootStrap();
         checkKit();
         ShiftCheck.main(args);
+        MailSignalCheck.main(args);
         var blocks=BuiltInRegistries.BLOCK;
         ((MappedRegistry<Block>)blocks).unfreeze();
         Registry.register(blocks,CONTROL.getId(),new Warehouse());

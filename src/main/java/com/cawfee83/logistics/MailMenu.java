@@ -1,0 +1,75 @@
+package com.cawfee83.logistics;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+final class MailMenu extends AbstractContainerMenu {
+    private final Mailbox.Post post;
+    private final SimpleContainerData data=new SimpleContainerData(1);
+    private long next;
+    MailMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,inv,(Mailbox.Post)null);}
+    MailMenu(int id,Inventory inv,Mailbox.Post post){
+        super(Logistics.MAIL_MENU.get(),id);
+        this.post=post;
+        var out=post==null?new SimpleContainer(6):post.out;
+        var in=post==null?new SimpleContainer(6):post.in;
+        var orders=post==null?new SimpleContainer(4):post.requests;
+        for(int i=0;i<6;i++)addSlot(new Slot(out,i,12+i*18,44));
+        for(int i=0;i<6;i++)addSlot(new Slot(in,i,132+i*18,44));
+        for(int i=0;i<4;i++)addSlot(new Slot(orders,i,12+i*20,84){
+            @Override public boolean mayPickup(Player p){return false;}
+            @Override public boolean mayPlace(ItemStack s){return false;}
+        });
+        for(int row=0;row<4;row++)for(int x=0;x<9;x++)
+            addSlot(new Slot(inv,row==3?x:9+row*9+x,45+x*18,row==3?187:129+row*18));
+        addDataSlots(data);
+        if(post!=null){post.open(true);refresh();}
+    }
+    private void refresh(){
+        if(post==null||!(post.getLevel() instanceof ServerLevel level)||level.getGameTime()<next)return;
+        next=level.getGameTime()+40;
+        var root=HallProtection.get(level).nearestWarehouse(level,post.getBlockPos());
+        data.set(0,root==null?0:1+(int)Math.ceil(Math.sqrt(root.distSqr(post.getBlockPos()))));
+    }
+    int distance(){return data.get(0)-1;}
+    boolean pickup(){
+        for(int i=0;i<16;i++)if((i<6||i>=12)&&getSlot(i).hasItem())return true;
+        return false;
+    }
+    @Override public void broadcastChanges(){refresh();super.broadcastChanges();}
+    @Override public boolean stillValid(Player p){
+        return post==null||!post.isRemoved()&&p.level()==post.getLevel()&&!p.isSpectator()
+            &&p.distanceToSqr(Vec3.atCenterOf(post.getBlockPos()))<=64&&p.level().mayInteract(p,post.getBlockPos());
+    }
+    @Override public void removed(Player p){
+        super.removed(p);
+        if(post!=null)post.open(false);
+    }
+    @Override public void clicked(int index,int button,ClickType type,Player p){
+        if(index>=12&&index<16){
+            if(post!=null&&stillValid(p)&&type==ClickType.PICKUP){
+                var sample=getCarried();
+                if(button==1&&sample.isEmpty())post.requests.setItem(index-12,ItemStack.EMPTY);
+                else if(button==0&&!sample.isEmpty())post.requests.setItem(index-12,sample.copy());
+                broadcastChanges();
+            }
+            return;
+        }
+        super.clicked(index,button,type,p);
+    }
+    @Override public ItemStack quickMoveStack(Player p,int i){
+        if(i<0||i>=slots.size()||i>=12&&i<16||!stillValid(p))return ItemStack.EMPTY;
+        var slot=getSlot(i);
+        var stack=slot.getItem();
+        if(stack.isEmpty())return ItemStack.EMPTY;
+        var before=stack.copy();
+        if(!(i<12?moveItemStackTo(stack,16,52,true):moveItemStackTo(stack,0,6,false)))return ItemStack.EMPTY;
+        if(stack.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();
+        return before;
+    }
+}

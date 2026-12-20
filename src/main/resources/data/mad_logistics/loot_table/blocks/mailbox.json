@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"mad_logistics:mailbox"}],"conditions":[{"condition":"minecraft:block_state_property","block":"mad_logistics:mailbox","properties":{"half":"lower"}},{"condition":"minecraft:survives_explosion"}]}]}

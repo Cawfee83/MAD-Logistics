@@ -32,6 +32,10 @@ public final class Logistics {
     static final DeferredRegister<Item> ITEMS=DeferredRegister.create(Registries.ITEM,ID);
     static final DeferredRegister<BlockEntityType<?>> ENTITIES=DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,ID);
     static final DeferredRegister<CreativeModeTab> TABS=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,ID);
+    static final DeferredHolder<Block,Mailbox> MAIL=BLOCKS.register("mailbox",Mailbox::new);
+    static final DeferredHolder<Item,BlockItem> MAIL_ITEM=ITEMS.register("mailbox",()->new BlockItem(MAIL.get(),new Item.Properties()));
+    static final DeferredHolder<BlockEntityType<?>,BlockEntityType<Mailbox.Post>> MAIL_DATA=ENTITIES.register("mailbox",
+        ()->BlockEntityType.Builder.of(Mailbox.Post::new,MAIL.get()).build(null));
     static final DeferredHolder<Block,Warehouse> CONTROL=BLOCKS.register("warehouse_controller",Warehouse::new);
     static final DeferredHolder<Block,Panel> RACK=BLOCKS.register("rack",Panel::new);
     static final DeferredHolder<Block,Hook> STAND=BLOCKS.register("station",Hook::new);
@@ -40,6 +44,8 @@ public final class Logistics {
     static final DeferredHolder<BlockEntityType<?>,BlockEntityType<Warehouse.Record>> DATA=ENTITIES.register("warehouse_controller",
         ()->BlockEntityType.Builder.of(Warehouse.Record::new,CONTROL.get()).build(null));
     static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(Registries.MENU,ID);
+    static final DeferredHolder<MenuType<?>,MenuType<MailMenu>> MAIL_MENU=MENUS.register("mailbox",
+        ()->IMenuTypeExtension.create(MailMenu::new));
     static final DeferredHolder<MenuType<?>,MenuType<HallConstruction>> CONSTRUCTION=MENUS.register("hall_construction",
         ()->IMenuTypeExtension.create(HallConstruction::new));
     static final DeferredHolder<MenuType<?>,MenuType<WarehouseMenu>> MENU=MENUS.register("warehouse_controller",
@@ -48,7 +54,7 @@ public final class Logistics {
         TABS.register(ID,()->CreativeModeTab.builder().title(Component.literal("MAD: Logistics"))
             .icon(()->new ItemStack(KIT.get())).displayItems((p,o)->{o.accept(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mad_core","corner_foundation")));
-                o.accept(KIT.get());o.accept(PACK.get());}).build());
+                o.accept(KIT.get());o.accept(PACK.get());o.accept(MAIL_ITEM.get());}).build());
     }
     public Logistics(IEventBus bus){
         bus.addListener(Placement::register);

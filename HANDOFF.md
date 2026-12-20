@@ -8,17 +8,17 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 2. Delivery network. Discover sites through mailboxes, dispatch one active task per courier, respect stock goals and capacity, and prevent duplicate Refined Storage transfers.
 3. Management. Show status and assignments, recall individual couriers, add speed upgrades and carrying capacity, refine warehouse inventory controls.
 
-## Mailbox design for milestone 2 • pending implementation
+## Mailbox design for milestone 2 • manual pilot available
 
-- Use a fixed 256-block warehouse service radius, separate from flag spotting (~20 blocks). Use registered mailbox positions for coverage, no full-area block scans. Service eligibility does not guarantee a currently loaded route.
+- Use a fixed 256-block warehouse service radius, separate from torch spotting (~20 blocks). Use registered mailbox positions for coverage, no full-area block scans. Service eligibility does not guarantee a currently loaded route.
 - Outdoor travel design: aim toward the destination, pathfind to safe intermediate points in loaded terrain and request the next leg while still moving. Start around 16–24 blocks per leg with 5–8 blocks of lookahead. Use remaining path length, not literal chunk crossings. Keep following the current path until a replacement is ready. Approach the actual interaction point directly once close.
 - Budget route searches across couriers. Remember failed legs, allow sideways or temporary backward detours and widen the search within limits if progress stalls. Do not force-load chunks. Defer unreachable tasks with backoff, preserve cargo and prevent duplicate claims. Test four simultaneous routes across chunk edges, a long fence with an offset gate, a river crossing and an unloaded destination. Distances are tuning suggestions. Existing indoor behavior stays separate.
 
 - Approved placement rule: use existing Show Zones to guide placement. One mailbox per controller. Among controllers whose Home or Work Zone contains the mailbox, exclude those with an assigned mailbox first, then choose the closest remaining controller. If multiple qualify, allow the player to switch to another eligible controller in the mailbox UI. Never displace an existing mailbox.
 
-- A cheap player-placed mailbox in a controller's Home or Work Zone supplies the link. Automatic discovery, no manual rod pairing. Workers leave requests and outgoing goods there. A raised flag advertises pickup, not contents. The visiting courier learns the details at the mailbox and brings goods and requests back to the warehouse.
-- During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a flag and returning with the pickup. Start with roughly 20 blocks for spotting flags.
-- One task per courier, no multi-stop detours. If a busy courier spots another raised flag, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required.
+- A cheap player-placed mailbox in a controller's Home or Work Zone supplies the link. Automatic discovery, no manual rod pairing. Workers leave requests and outgoing goods there. A lit blue torch advertises pickup, not contents. The visiting courier learns the details at the mailbox and brings goods and requests back to the warehouse.
+- During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a lit mailbox and returning with the pickup. Start with roughly 20 blocks for spotting blue flames.
+- One task per courier, no multi-stop detours. If a busy courier spots another lit mailbox, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required.
 
 ## Warehouse shortages • approved, pending implementation
 
@@ -26,6 +26,12 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 - For a worthwhile shortage, send the same order to one known producer by mailbox. Couriers know who can produce an item but cannot see remote inventory. Phil checks his own stock, protects his seed reserve, and holds the order until he can put a meaningful batch in outgoing mail for the chicken keeper. Avoid duplicate fulfillment if the warehouse gets stock meanwhile. Address producer shipments directly to the original requester. Keep one supplier per order, no recursive requests, and show workers reading letters. Exact thresholds and cancellation mechanics remain tunable.
 
 ## Resume here
+
+**0.1.13 Village Mailbox pilot.** The blue soul torch supersedes the red flag in issue #1. Craft with five planks, one iron nugget and a stick. No fuel. Place on solid ground with two blocks clear. Six outgoing slots (shift-click destination) and four request samples call for pickup. Left-click a request slot with a stack to copy its type and count, right-click with empty cursor to clear. Six incoming slots show a letter independently. Warehouse distance is informational only.
+
+Test in Neo Testing. Check all directions, open and close, leave one item, remove the last pickup and watch for smoke, check incoming alone, save and reload, then break either half in survival. Expect real contents once and no sample drops. Include the previously deferred seated knee check.
+
+Next implement automatic Home/Work Zone assignment per rules above. No controller pairing, worker posting, spotting or transfers in this pilot. Then test the 20-block sighting and single claim before adding worker stock monitoring.
 
 **0.1.12 seating and rendering.** Player liked the 0.1.11 couriers, especially individual hat colors and the hand holding a strap. Preserve both. Screenshot showed them sitting by the pillow facing the pack, with cap and arm flicker. Now approach the short foot end and face into the room. Sleep and pickup locations unchanged. Offset the cap from the forehead and enlarge sleeves slightly to separate elbow faces. Partial Java compile with stubs and standalone shift tests passed. Full Gradle, new HallCheck assertions and visuals pending.
 
@@ -65,7 +71,7 @@ Keep the 5×5 foundation setup. Enter saves the hall location and rotation and o
 
 Java 21 direct compilation of new Core classes and Logistics against NeoForge 21.1.268 passed. Isolated HallCheck passed deposit limits, NBT with components, refund overflow, repeated collection, drops and four rotations. Gradle blocked here by uncached NeoForm runtime, no in-game confirmation. Keep Survival gated pending protection of generated parts and decorations, power access review and planned item frames. Check backpack Z-fighting and outstanding 0.1.2 fixes.
 
-Cawfee83/MAD-Logistics on main. Standalone version 0.1.12 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
+Cawfee83/MAD-Logistics on main. Standalone version 0.1.13 for NeoForge 21.1.268, Minecraft 1.21.1 and MAD Core. Build here with Java 21 and `.\gradlew.bat clean build`. Original source checkpoint is Cawfee83/MAD-Farming at 3af681c in logistics/. All future Logistics work belongs here.
 
 Build note — checkHall must use the Java 21 project toolchain even when Gradle starts on Java 17. Both launcher configurations passed clean builds here. Distinguish GitHub repositories from confirmed local checkouts when giving Windows instructions.
 
