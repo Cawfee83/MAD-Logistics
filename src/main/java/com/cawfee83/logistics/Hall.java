@@ -130,6 +130,11 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController) {
         }
         return out;
     }
+    record Aisle(BlockPos feet,BlockPos rack){}
+    Aisle aisle(int spot){
+        int z=bay(spot/6%4)+spot/3%2;
+        return new Aisle(at(Shift.laneX(spot),0,z),at(spot<Shift.SPOTS/2?0:13,1,z));
+    }
     int scan(Level level,int[] rows){
         int n=0;
         for(int x:new int[]{1,12})for(int i=0;i<4;i++)for(int y=0;y<4;y++){

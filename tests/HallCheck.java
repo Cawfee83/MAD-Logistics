@@ -26,6 +26,14 @@ public class HallCheck {
         for(var r:Rotation.values()){
             var h=new Hall(BlockPos.ZERO,r);
             var m=h.plan();
+            var destinations=new java.util.HashSet<BlockPos>();
+            for(int spot=0;spot<Shift.SPOTS;spot++){
+                var aisle=h.aisle(spot);
+                assert destinations.add(aisle.feet());
+                assert m.get(aisle.rack()).is(RACK.get());
+                assert m.get(aisle.feet()).isAir()&&m.get(aisle.feet().above()).isAir();
+                assert !m.get(aisle.feet().below()).isAir();
+            }
             var ground=new Hall(h.root(),r,false);
             var prior=ground.plan();
             assert prior.get(h.root()).is(CONTROL.get())&&prior.get(h.root().above()).is(Blocks.BRICKS);

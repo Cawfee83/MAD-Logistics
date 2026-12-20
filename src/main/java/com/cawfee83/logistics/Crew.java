@@ -103,6 +103,7 @@ final class Crew {
                 if(!level.noCollision(c)||!level.addFreshEntity(c)){status[i]=8;continue;}
                 workers[i]=c;
             }
+            if(action!=3)c.endIdle();
             if(c.isSleeping()&&action!=9)c.stopSleeping();
             // Vanilla may stand the courier on the mattress. Use the station's
             // adjacent floor as a stand-up spot before allowing pack pickup.
@@ -118,7 +119,7 @@ final class Crew {
                 carried=puttingOn?carried|Shift.bit(i):carried&~Shift.bit(i);
                 c.wear(puttingOn);
                 home.setChanged();
-            }else if(action==3)c.rounds(hall);
+            }else if(action==3)c.idle(hall);
             else if(action==9){
                 if(c.isSleeping()){status[i]=6;continue;}
                 if(!c.walk(feet,0.85))continue;

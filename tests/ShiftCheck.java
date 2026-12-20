@@ -2,6 +2,10 @@ package com.cawfee83.logistics;
 
 public class ShiftCheck {
     public static void main(String[] args){
+        int[] lanes=new int[14];
+        for(int i=0;i<Shift.SPOTS;i++)lanes[Shift.laneX(i)]++;
+        for(int x=0;x<14;x++)assert lanes[x]==((x>=2&&x<=4||x>=9&&x<=11)?8:0);
+        assert Shift.pauseTicks(0)==120&&Shift.pauseTicks(14)==400;
         for(int sign:new int[]{-1,1}){
             double mattress=9.0/16;
             assert !Shift.arrived(0,-mattress,0);

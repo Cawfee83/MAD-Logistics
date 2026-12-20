@@ -12,7 +12,9 @@ import net.minecraft.world.phys.Vec3;
 public final class Courier extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> PACK=SynchedEntityData.defineId(Courier.class,EntityDataSerializers.BOOLEAN);
     private Warehouse.Record home;
-    private int station,waypoint;
+    private int station;
+    private BlockPos idleGoal,lookAtRack;
+    private long idleUntil,walkDeadline;
     private long nextWalk;
     private BlockPos target;
 
@@ -88,14 +90,55 @@ public final class Courier extends PathfinderMob {
         }
         return false;
     }
-    void rounds(Hall hall){
-        // Visit the aisles without touching inventories before delivery jobs exist.
-        int row=(waypoint+station)%4;
-        int x=row<2?3:10;
-        int z=row==0||row==3?4:12;
-        if(walk(hall.at(x,0,z),1.0)){
-            waypoint++;
-            nextWalk=0;
+    void endIdle(){
+        if(idleGoal!=null)getNavigation().stop();
+        idleGoal=lookAtRack=null;
+        idleUntil=0;
+    }
+    private boolean freeAisle(BlockPos pos){
+        if(!level().hasChunkAt(pos)||!level().getBlockState(pos.below()).isFaceSturdy(level(),pos.below(),net.minecraft.core.Direction.UP)
+            ||!level().getFluidState(pos).isEmpty())return false;
+        var box=getBoundingBox().move(pos.getX()+.5-getX(),pos.getY()-getY(),pos.getZ()+.5-getZ());
+        if(!level().noCollision(this,box))return false;
+        for(var other:home.crew.workers){
+            if(other==null||other==this||!other.isAlive())continue;
+            if(other.idleGoal!=null&&other.idleGoal.distSqr(pos)<4)return false;
+            if(other.distanceToSqr(Vec3.atBottomCenterOf(pos))<4)return false;
         }
+        return true;
+    }
+    void idle(Hall hall){
+        long now=level().getGameTime();
+        if(now<idleUntil){
+            if(lookAtRack!=null)getLookControl().setLookAt(lookAtRack.getX()+.5,lookAtRack.getY()+.5,lookAtRack.getZ()+.5);
+            return;
+        }
+        if(idleGoal!=null){
+            if(distanceToSqr(Vec3.atBottomCenterOf(idleGoal))<.81){
+                getNavigation().stop();
+                idleGoal=null;
+                idleUntil=now+Shift.pauseTicks(random.nextInt(15));
+                return;
+            }
+            if(!getNavigation().isDone()&&now<walkDeadline)return;
+            endIdle();
+        }
+        lookAtRack=null;
+        // Sample independent destinations. Favor short walks without fixing a route.
+        var nav=getNavigation();
+        for(int attempt=0;attempt<6;attempt++){
+            var spot=hall.aisle(random.nextInt(Shift.SPOTS));
+            var pos=spot.feet();
+            double distance=distanceToSqr(Vec3.atBottomCenterOf(pos));
+            if(distance<4||(attempt<3&&distance>49)||!freeAisle(pos))continue;
+            if(!level().hasChunkAt(spot.rack())||!level().getBlockState(spot.rack()).is(Logistics.RACK.get()))continue;
+            var path=nav.createPath(pos,0);
+            if(path==null||!path.canReach()||!nav.moveTo(path,.65+random.nextDouble()*.2))continue;
+            idleGoal=pos;
+            lookAtRack=spot.rack();
+            walkDeadline=now+400;
+            return;
+        }
+        idleUntil=now+40+random.nextInt(61);
     }
 }

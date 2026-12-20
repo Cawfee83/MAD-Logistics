@@ -3,7 +3,10 @@ package com.cawfee83.logistics;
 /** Station state shared by recruitment, scheduling and the controller screen. */
 final class Shift {
     static final String[] NAMES={"Pip","Hazel","Jasper","Clover"};
-    static final String[] STATUS={"Empty hook","Off duty","Collecting pack","On rounds","Returning pack","Relaxing","Sleeping","Recalled","Waiting for access","Heading to bed"};
+    static final String[] STATUS={"Empty hook","Off duty","Collecting pack","Awaiting work","Returning pack","Relaxing","Sleeping","Recalled","Waiting for access","Heading to bed"};
+    static final int SPOTS=2*4*2*3; // sides, bays, rack columns, walking lanes
+    static int laneX(int spot){return spot<SPOTS/2?2+spot%3:11-spot%3;}
+    static int pauseTicks(int roll){return 20*(6+roll);}
     static boolean onMattress(double dx,double height,double dz){
         return height>=0.5&&height<=0.625&&dx*dx+dz*dz<=2.25*2.25;
     }
