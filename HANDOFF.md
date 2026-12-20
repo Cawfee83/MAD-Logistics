@@ -8,6 +8,12 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 2. Delivery network. Link MAD sites, supply and collect in batches, combine return trips, respect stock goals and available storage, avoid duplicate Refined Storage transfers.
 3. Management. Show status and assignments, recall individual couriers, add speed upgrades and carrying capacity, refine warehouse inventory controls.
 
+## Mailbox design for milestone 2 • pending implementation
+
+- A cheap player-placed mailbox in a controller's Home or Work Zone supplies the link. Automatic discovery, no manual rod pairing. Workers leave requests and outgoing goods there. A raised flag advertises pickup, not contents. The visiting courier learns the details at the mailbox and brings goods and requests back to the warehouse.
+- During work hours idle couriers walk casually between village sites and pause to socialize. Run on every active task, including going to a flag and returning with the pickup. Start with roughly 20 blocks for spotting flags.
+- Pilot one task per courier, no multi-stop detours. If a busy courier spots another raised flag, mark that mailbox for pickup. An idle colleague can take the call. Keep only one outstanding pickup per mailbox and retain unclaimed sightings until someone is available. A sighting does not transmit a worker's supply request. Shouting is the rationale, no literal chat or sound required. Revisit batching later.
+
 ## Resume here
 
 **0.1.12 seating and rendering.** Player liked the 0.1.11 couriers, especially individual hat colors and the hand holding a strap. Preserve both. Screenshot showed them sitting by the pillow facing the pack, with cap and arm flicker. Now approach the short foot end and face into the room. Sleep and pickup locations unchanged. Offset the cap from the forehead and enlarge sleeves slightly to separate elbow faces. Partial Java compile with stubs and standalone shift tests passed. Full Gradle, new HallCheck assertions and visuals pending.
