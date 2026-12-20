@@ -14,7 +14,9 @@ import static com.cawfee83.logistics.WarehouseStyle.*;
 @EventBusSubscriber(modid=Logistics.ID,value=Dist.CLIENT)
 public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu>{
     private int page;
-    @SubscribeEvent public static void register(RegisterMenuScreensEvent e){e.register(Logistics.MENU.get(),WarehouseScreen::new);}
+    @SubscribeEvent public static void register(RegisterMenuScreensEvent e){e.register(Logistics.MENU.get(),WarehouseScreen::new);
+        e.register(Logistics.CONSTRUCTION.get(),com.cawfee83.mad_core.construction.ConstructionScreen<HallConstruction>::new);
+    }
     WarehouseScreen(WarehouseMenu m,Inventory inv,Component title){
         super(m,inv,title);imageWidth=300;imageHeight=220;
     }

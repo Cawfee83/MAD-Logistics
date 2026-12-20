@@ -27,14 +27,14 @@ public final class Blueprint {
     private static int opacity=55,ticks,nextConfirm;
     private static boolean cut;
     private static void close(){token=null;level=null;cells=Map.of();blocked.clear();}
-    static void receive(UUID id,BlockPos p,boolean done){
+    static void receive(UUID id,BlockPos p,boolean done,Hall saved){
         if(done){if(id.equals(token))close();return;}
         var mc=Minecraft.getInstance();
         if(mc.level==null||mc.screen!=null)return;
         var source=Hall.find(mc.level,p);
         if(source==null)return;
         initial=source;level=mc.level;token=id;cut=false;ticks=nextConfirm=0;
-        refresh(initial);
+        refresh(saved==null?initial:saved);
     }
     private static void refresh(Hall next){
         if(next.root().distSqr(initial.root())>1024)return;
@@ -105,7 +105,7 @@ public final class Blueprint {
             "14×17  •  Basement 5 deep","XYZ  "+hall.root().subtract(initial.root()).toShortString()+"  Home Reset",
             blocked.isEmpty()?"Clear footprint":"Blocked "+blocked.size()+" • "+blocked.getFirst().toShortString(),
             "Arrows  Move  •  ↑ "+mc.player.getDirection().getName(),"Num +/- or PgUp/Dn  Height","Shift  5 blocks",
-            "R/Shift+R Turn  H "+(cut?"Roof on":"Roof off"),"- / =  Opacity  "+opacity+"%","Enter  Build    Esc  Cancel"};
+            "R/Shift+R Turn  H "+(cut?"Roof on":"Roof off"),"- / =  Opacity  "+opacity+"%","Enter  Save plan    Esc  Back"};
         g.pose().pushPose();
         float scale=Math.min(1f,Math.min(g.guiWidth()*.38f/198,g.guiHeight()*.46f/110));
         g.pose().scale(scale,scale,1);

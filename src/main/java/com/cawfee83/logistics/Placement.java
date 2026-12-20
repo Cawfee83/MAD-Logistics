@@ -15,28 +15,29 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 
 public final class Placement {
-    private record Session(UUID id,Warehouse.Record barn,long expires){}
+    private record Session(UUID id,Warehouse.Record barn,int revision,long expires){}
     private static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
     static void register(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e){
-        var r=e.registrar("1");
+        var r=e.registrar("2");
         r.playToClient(Open.TYPE,StreamCodec.ofMember(Open::write,Open::read),Open::handle);
         r.playToServer(Build.TYPE,StreamCodec.ofMember(Build::write,Build::read),Build::handle);
     }
     static void open(ServerPlayer player,Warehouse.Record h){
-        var session=new Session(UUID.randomUUID(),h,player.serverLevel().getGameTime()+12000);
+        var session=new Session(UUID.randomUUID(),h,h.revision,player.serverLevel().getGameTime()+12000);
         sessions.put(player,session);
-        PacketDistributor.sendToPlayer(player,new Open(session.id,h.getBlockPos(),false));
+        PacketDistributor.sendToPlayer(player,new Open(session.id,h.getBlockPos(),false,h.planned));
     }
     public static void confirm(UUID id,BlockPos delta,Rotation rotation){
         PacketDistributor.sendToServer(new Build(id,delta,rotation));
     }
-    private record Open(UUID id,BlockPos root,boolean done) implements CustomPacketPayload {
+    private record Open(UUID id,BlockPos root,boolean done,Hall saved) implements CustomPacketPayload {
         static final Type<Open> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(Logistics.ID,"hall_preview"));
         public Type<Open> type(){return TYPE;}
-        void write(FriendlyByteBuf b){b.writeUUID(id);b.writeBlockPos(root);b.writeBoolean(done);}
-        static Open read(FriendlyByteBuf b){return new Open(b.readUUID(),b.readBlockPos(),b.readBoolean());}
+        void write(FriendlyByteBuf b){b.writeUUID(id);b.writeBlockPos(root);b.writeBoolean(done);b.writeBoolean(saved!=null);
+            if(saved!=null){b.writeBlockPos(saved.root());b.writeEnum(saved.rotation());}}
+        static Open read(FriendlyByteBuf b){return new Open(b.readUUID(),b.readBlockPos(),b.readBoolean(),b.readBoolean()?new Hall(b.readBlockPos(),b.readEnum(Rotation.class)):null);}
         static void handle(Open p,IPayloadContext ctx){
-            ctx.enqueueWork(()->Blueprint.receive(p.id,p.root,p.done));
+            ctx.enqueueWork(()->Blueprint.receive(p.id,p.root,p.done,p.saved));
         }
     }
     private record Build(UUID id,BlockPos delta,Rotation rotation) implements CustomPacketPayload {
@@ -53,7 +54,7 @@ public final class Placement {
             var source=session.barn;
             var l=p.serverLevel();
             var root=source.getBlockPos();
-            if(!p.isCreative()||source.built||!l.mayInteract(p,root)||!p.isAlive()||p.isSpectator()||source.getLevel()!=l||source.isRemoved()||!l.hasChunkAt(root)
+            if(source.refund||source.revision!=session.revision||!source.allowed(p)||!p.isCreative()||source.built||!l.mayInteract(p,root)||!p.isAlive()||p.isSpectator()||source.getLevel()!=l||source.isRemoved()||!l.hasChunkAt(root)
                 ||l.getBlockEntity(root)!=source||p.distanceToSqr(Vec3.atCenterOf(root))>64*64
                 ||l.getGameTime()>session.expires
                 ||delta.distSqr(BlockPos.ZERO)>32*32||!p.getMainHandItem().isEmpty()){
@@ -65,12 +66,13 @@ public final class Placement {
                 p.displayClientMessage(Component.literal("Restore three 5×5 corner foundations"),true);
                 return;
             }
-            String message=Warehouse.change(p,source,new Hall(root.offset(delta),rotation),initial);
-            p.displayClientMessage(Component.literal(message),true);
-            if(source.built||source.isRemoved()){
-                sessions.remove(p);
-                PacketDistributor.sendToPlayer(p,new Open(id,root,true));
-            }
+            sessions.remove(p);
+            source.planned=new Hall(root.offset(delta),rotation);
+            if(source.owner==null)source.owner=p.getUUID();
+            source.revision++;
+            source.sync();
+            PacketDistributor.sendToPlayer(p,new Open(id,root,true,null));
+            HallConstruction.open(p,source);
         }
     }
 }

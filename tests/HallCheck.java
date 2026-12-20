@@ -1,6 +1,9 @@
 package com.cawfee83.logistics;
 
 import net.minecraft.core.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.entity.player.Inventory;
+import com.cawfee83.mad_core.construction.ConstructionKit;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.*;
 import static com.cawfee83.logistics.Logistics.*;
@@ -11,6 +14,7 @@ public class HallCheck {
         net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(),java.util.List.of(),java.util.List.of(),java.util.List.of(),java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        checkKit();
         var blocks=BuiltInRegistries.BLOCK;
         ((MappedRegistry<Block>)blocks).unfreeze();
         Registry.register(blocks,CONTROL.getId(),new Warehouse());
@@ -21,6 +25,8 @@ public class HallCheck {
         for(var r:Rotation.values()){
             var h=new Hall(BlockPos.ZERO,r);
             var m=h.plan();
+            var starter=h.at(2,-3,5);
+            assert Hook.starterRoot(starter,m.get(starter).getValue(Panel.FACE)).equals(h.root());
             assert m.get(h.root()).is(CONTROL.get());
             assert m.values().stream().filter(s->s.is(RACK.get())).count()==64;
             assert m.values().stream().filter(s->s.is(STAND.get())).count()==4;
@@ -90,5 +96,43 @@ public class HallCheck {
             }
             System.out.println(r+" passed");
         }
+    }
+
+    static void checkKit(){
+        var recipe=java.util.List.of(new ConstructionKit.Material("Logs",Items.OAK_LOG,5,
+            s->s.is(Items.OAK_LOG)||s.is(Items.BIRCH_LOG)));
+        var kit=new ConstructionKit(recipe);
+        var oak=new ItemStack(Items.OAK_LOG,2);
+        oak.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Mine"));
+        var birch=new ItemStack(Items.BIRCH_LOG,9);
+        assert kit.deposit(0,new ItemStack(Items.STONE),false)==0;
+        assert kit.deposit(0,oak,true)==1&&oak.getCount()==1;
+        assert kit.deposit(0,oak,false)==1&&oak.isEmpty();
+        var lookup=net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var loaded=new ConstructionKit(recipe);
+        loaded.load(kit.save(lookup),lookup);
+        assert loaded.count(0)==2&&!loaded.complete();
+        assert loaded.deposit(0,birch,false)==3&&birch.getCount()==6&&loaded.complete();
+        assert loaded.deposit(0,birch,true)==0;
+        var inv=new Inventory(null);
+        for(int i=0;i<36;i++)inv.setItem(i,new ItemStack(Items.STONE,64));
+        loaded.collect(inv);
+        assert loaded.complete();
+        inv.setItem(0,new ItemStack(Items.BIRCH_LOG,63));
+        loaded.collect(inv);
+        assert loaded.count(0)==4&&inv.getItem(0).getCount()==64;
+        kit.load(loaded.save(lookup),lookup);
+        inv.setItem(1,ItemStack.EMPTY);
+        inv.setItem(2,ItemStack.EMPTY);
+        kit.collect(inv);
+        kit.collect(inv);
+        assert kit.empty()&&inv.getItem(1).getCount()==2&&inv.getItem(1).getHoverName().getString().equals("Mine");
+        assert inv.getItem(2).is(Items.BIRCH_LOG)&&inv.getItem(2).getCount()==2;
+        assert kit.deposit(0,birch,true)==1;
+        var drops=new java.util.ArrayList<ItemStack>();
+        kit.drain(drops::add);
+        kit.drain(drops::add);
+        assert drops.size()==1&&drops.getFirst().getCount()==1&&kit.empty();
+        System.out.println("Kit deposits, persistence, refunds and drops passed");
     }
 }

@@ -1,6 +1,7 @@
 package com.cawfee83.logistics;
 
 import java.util.*;
+import com.cawfee83.mad_core.construction.ConstructionKit;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.entity.*;
@@ -51,10 +52,15 @@ final class Warehouse extends Block implements EntityBlock {
         text.add(Component.literal("Distribution Hall • 14 × 17 • 32 double chests"));
         text.add(Component.literal("Creative • 3 MAD Corner Foundations + controller in a 5×5 square"));
         text.add(Component.literal("Sneak + right-click to preview or dismantle"));
-        text.add(Component.literal("Arrows move • R rotates • Enter builds • Esc cancels"));
+        text.add(Component.literal("Arrows move • R rotates • Enter saves plan • Esc cancels"));
         text.add(Component.literal("Power with a redstone block directly underneath."));
     }
     static final class Record extends BlockEntity {
+        ConstructionKit kit=new ConstructionKit(HallConstruction.HALL);
+        Hall planned;
+        boolean refund;
+        int revision;
+        boolean allowed(Player p){return owner==null||owner.equals(p.getUUID())||p.hasPermissions(2);}
         ListTag original=new ListTag();
         int facing;
         BlockPos origin;
@@ -69,7 +75,12 @@ final class Warehouse extends Block implements EntityBlock {
             super.saveAdditional(tag,r);
             tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
-            if(built&&owner!=null)tag.putUUID("Builder",owner);
+            if(planned!=null){
+                tag.putLong("HallSite",planned.root().asLong());
+                tag.putInt("HallTurn",planned.rotation().ordinal());
+            }
+            if(!kit.empty())tag.put("HallKit",kit.save(r));
+            if(owner!=null)tag.putUUID("Builder",owner);
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
@@ -77,6 +88,9 @@ final class Warehouse extends Block implements EntityBlock {
             facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
             initialRotation=tag.getInt("InitialRotation")&3;
+            planned=!built&&tag.contains("HallSite")?new Hall(BlockPos.of(tag.getLong("HallSite")),Rotation.values()[tag.getInt("HallTurn")&3]):null;
+            kit.load(tag.getList("HallKit",Tag.TAG_COMPOUND),r);
+            refund=!built&&planned==null&&!kit.empty();
             owner=tag.hasUUID("Builder")?tag.getUUID("Builder"):null;
         }
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
@@ -104,7 +118,16 @@ final class Warehouse extends Block implements EntityBlock {
             return "Changed block";
         return null;
     }
-    static String change(ServerPlayer player,Record data,Hall h,Hall initial){
+    @Override public BlockState playerWillDestroy(Level level,BlockPos pos,BlockState state,Player player){
+        if(!level.isClientSide&&level.getBlockEntity(pos) instanceof Record data&&!data.built&&data.planned!=null){
+            data.kit.drain(stack->popResource(level,pos,stack));
+            popResource(level,pos,new ItemStack(KIT.get()));
+        }
+        return super.playerWillDestroy(level,pos,state,player);
+    }
+    static String change(ServerPlayer player,Record data,Hall h,Hall initial,boolean checkOnly){
+        if(!data.built&&(data.planned==null||!data.planned.equals(h)||data.refund||!checkOnly&&!data.kit.complete()))
+            return "Finish the construction kit first";
         var l=player.serverLevel();
         var plan=data.built&&!data.raisedStairs?h.legacyPlacement(initial):h.placement(initial);var marks=initial.marks();
         var before=new LinkedHashMap<BlockPos,BlockState>();
@@ -124,7 +147,7 @@ final class Warehouse extends Block implements EntityBlock {
                 continue;
             }
             if(p.equals(h.root().below())&&current.is(REDSTONE_BLOCK)){
-                if(!undo){
+                if(!undo&&!checkOnly){
                     var entry=NbtUtils.writeBlockState(current);
                     entry.putLong("At",p.asLong());saved.add(entry);
                 }
@@ -139,7 +162,7 @@ final class Warehouse extends Block implements EntityBlock {
             }else{
                 if(!marks.contains(p)&&(!clear(current,p.getY()-h.root().getY())||l.getBlockEntity(p)!=null))
                     return "Obstructed at "+p.toShortString();
-                if(!current.isAir()){
+                if(!checkOnly&&!current.isAir()){
                     var entry=NbtUtils.writeBlockState(current);
                     entry.putLong("At",p.asLong());saved.add(entry);
                 }
@@ -167,6 +190,7 @@ final class Warehouse extends Block implements EntityBlock {
                 &&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(e.getKey())).isEmpty())
                 return "Move clear of "+e.getKey().toShortString();
         }
+        if(checkOnly)return null;
         // Suppress shape updates until both halves of each bed and door exist.
         int flags=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS;
         var touched=new ArrayList<BlockPos>();
@@ -183,13 +207,22 @@ final class Warehouse extends Block implements EntityBlock {
         result.raisedStairs=!undo;result.original=saved;result.built=!undo;result.until=0;
         result.facing=h.rotation().ordinal();result.origin=undo?null:initial.root();
         result.initialRotation=initial.rotation().ordinal();
-        result.owner=undo?null:player.getUUID();
+        result.kit=data.kit;
+        result.planned=null;
+        result.revision++;
+        result.refund=undo&&!result.kit.empty();
+        result.owner=undo?(result.refund?data.owner:null):player.getUUID();
         result.sync();
-        return undo?"Hall dismantled":"Distribution Hall • Place double chests facing the aisle";
+        return undo?(result.refund?"Hall dismantled • Collect materials at original controller":"Hall dismantled"):"Distribution Hall • Place double chests facing the aisle";
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
         if(p instanceof ServerPlayer sp&&l.getBlockEntity(pos) instanceof Record data){
             String msg;
+            if(!data.built&&p.isCreative()&&(data.planned!=null||data.refund)){
+                if(data.allowed(p))HallConstruction.open(sp,data);
+                else p.displayClientMessage(Component.literal("Only the builder can manage this plan"),true);
+                return InteractionResult.SUCCESS;
+            }
             if(!p.isShiftKeyDown()||!p.isCreative()){
                 if(!data.built)msg="Creative • Place three Corner Foundations in a 5×5 square and sneak + right-click";
                 else{
@@ -202,7 +235,7 @@ final class Warehouse extends Block implements EntityBlock {
                 if(Hall.find(l,pos)==null)msg="Use three MAD Corner Foundations in a 5×5 square";
                 else{Placement.open(sp,data);return InteractionResult.SUCCESS;}
             }else if(data.until>l.getGameTime()){
-                data.until=0;msg=change(sp,data,data.hall(),data.initial());
+                data.until=0;msg=change(sp,data,data.hall(),data.initial(),false);
             }else{
                 data.until=l.getGameTime()+300;
                 msg="Sneak + right-click again to dismantle";

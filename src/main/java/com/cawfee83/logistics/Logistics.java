@@ -34,6 +34,8 @@ public final class Logistics {
     static final DeferredHolder<BlockEntityType<?>,BlockEntityType<Warehouse.Record>> DATA=ENTITIES.register("warehouse_controller",
         ()->BlockEntityType.Builder.of(Warehouse.Record::new,CONTROL.get()).build(null));
     static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(Registries.MENU,ID);
+    static final DeferredHolder<MenuType<?>,MenuType<HallConstruction>> CONSTRUCTION=MENUS.register("hall_construction",
+        ()->IMenuTypeExtension.create(HallConstruction::new));
     static final DeferredHolder<MenuType<?>,MenuType<WarehouseMenu>> MENU=MENUS.register("warehouse_controller",
         ()->IMenuTypeExtension.create(WarehouseMenu::new));
     static {
@@ -44,7 +46,17 @@ public final class Logistics {
     }
     public Logistics(IEventBus bus){
         bus.addListener(Placement::register);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Logistics::protectController);
         BLOCKS.register(bus);ITEMS.register(bus);ENTITIES.register(bus);TABS.register(bus);MENUS.register(bus);
+    }
+
+    private static void protectController(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event){
+        if(event.getState().is(CONTROL.get())&&event.getLevel().getBlockEntity(event.getPos()) instanceof Warehouse.Record data
+            &&(data.built||data.refund||!data.allowed(event.getPlayer()))){
+            event.setCanceled(true);
+            event.getPlayer().displayClientMessage(Component.literal(data.built?"Dismantle the hall first":
+                data.refund?"Collect the refund first":"Only the builder can cancel this plan"),true);
+        }
     }
 
     static class Panel extends Block {
@@ -65,7 +77,20 @@ public final class Logistics {
                 &&l.setBlockAndUpdate(pos,s.setValue(PACKED,true)))stack.consume(1,p);
             return ItemInteractionResult.SUCCESS;
         }
+        static BlockPos starterRoot(BlockPos pos,Direction face){
+            // Hall.at(2,-3,5) faces local east. Reverse that offset in the hook's orientation.
+            return pos.relative(face,2).relative(face.getCounterClockWise(),5).above(3);
+        }
         @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
+            if(!l.isClientSide&&s.getValue(PACKED)){
+                var root=starterRoot(pos,s.getValue(FACE));
+                if(!l.hasChunkAt(root))return InteractionResult.FAIL;
+                if(l.getBlockEntity(root) instanceof Warehouse.Record data&&data.built&&!data.kit.empty()
+                    &&data.hall().at(2,-3,5).equals(pos)){
+                    p.displayClientMessage(Component.literal("The starter backpack stays with the hall"),true);
+                    return InteractionResult.SUCCESS;
+                }
+            }
             if(!l.isClientSide&&p.mayBuild()&&l.mayInteract(p,pos)&&p.getMainHandItem().isEmpty()&&s.getValue(PACKED)
                 &&l.setBlockAndUpdate(pos,s.setValue(PACKED,false))){
                 var pack=new ItemStack(PACK.get());
