@@ -11,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
 final class MailMenu extends AbstractContainerMenu {
     private final Mailbox.Post post;
     private final SimpleContainerData data=new SimpleContainerData(70);
+    // Display-only samples. Never rotate the actual paper or its ticket.
+    private final SimpleContainer orders=new SimpleContainer(4);
     private long next;
     MailMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,inv,(Mailbox.Post)null);}
     MailMenu(int id,Inventory inv,Mailbox.Post post){
@@ -18,7 +20,6 @@ final class MailMenu extends AbstractContainerMenu {
         this.post=post;
         var out=post==null?new SimpleContainer(6):post.out;
         var in=post==null?new SimpleContainer(6):post.in;
-        var orders=post==null?new SimpleContainer(4):post.requests;
         for(int i=0;i<6;i++)addSlot(new Slot(out,i,12+i*18,56));
         for(int i=0;i<6;i++)addSlot(new Slot(in,i,132+i*18,56));
         for(int i=0;i<4;i++)addSlot(new Slot(orders,i,12+i*20,96){
@@ -32,7 +33,15 @@ final class MailMenu extends AbstractContainerMenu {
     }
     private void refresh(){
         if(post!=null)data.set(69,post.alternatives.isEmpty()?0:post.workerSlot+1);
-        if(post!=null)for(int i=0;i<4;i++)data.set(65+i,post.phases[i]);
+        if(post!=null)for(int i=0;i<4;i++){
+            data.set(65+i,post.phases[i]);
+            var sample=post.requests.getItem(i);
+            if(flexible(i)&&!sample.isEmpty()){
+                int index=Math.floorMod(post.getLevel().getGameTime()/20,post.alternatives.size());
+                sample=post.alternatives.get(index);
+            }
+            if(!ItemStack.matches(orders.getItem(i),sample))orders.setItem(i,sample.copy());
+        }
         if(post==null||!(post.getLevel() instanceof ServerLevel level)||level.getGameTime()<next)return;
         next=level.getGameTime()+10;
         String label=post.assignment;

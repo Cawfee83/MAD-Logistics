@@ -60,7 +60,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         super.render(g,x,y,partial);
         if(hoveredSlot!=null&&hoveredSlot.index>=12&&hoveredSlot.index<16){
             var stack=hoveredSlot.getItem();
-            g.renderTooltip(font,Component.literal(stack.isEmpty()?"Request a copy of the held quantity":SupplyBook.LABEL[menu.phase(hoveredSlot.index-12)]+(menu.flexible(hoveredSlot.index-12)?" • Any approved input":" • "+stack.getCount()+" × "+stack.getHoverName().getString())),x,y);
+            g.renderTooltip(font,Component.literal(stack.isEmpty()?"Request a copy of the held quantity":SupplyBook.LABEL[menu.phase(hoveredSlot.index-12)]+(menu.flexible(hoveredSlot.index-12)?" • Any one of these • ":" • ")+stack.getCount()+" × "+stack.getHoverName().getString()),x,y);
         }else renderTooltip(g,x,y);
     }
 }
