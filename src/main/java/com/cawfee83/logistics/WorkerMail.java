@@ -31,15 +31,28 @@ public final class WorkerMail {
     }
     public static boolean request(BlockEntity worker,BlockPos address,List<ItemStack> choices,boolean post){
         var p=find(worker);
-        if(p==null||!p.getBlockPos().equals(address)||choices.isEmpty()||p.workerSlot>=0)return false;
-        int free=-1;
+        if(p==null||!p.getBlockPos().equals(address)||choices.isEmpty())return false;
+        int free=p.workerSlot;
+        if(free>=0){
+            var previous=p.requests.getItem(free);
+            int desired=0;
+            for(var option:choices)if(ItemStack.isSameItemSameComponents(option,previous)){
+                desired=option.getCount();
+                break;
+            }
+            if(!MailSignal.revise(p.phases[free],previous.getCount(),desired,
+                    p.alternatives.isEmpty(),choices.size()>1))return false;
+        }
         for(int i=0;i<p.requests.getContainerSize();i++){
+            if(i==p.workerSlot)continue;
             var request=p.requests.getItem(i);
             if(request.isEmpty()){if(free<0)free=i;continue;}
             for(var item:choices)if(ItemStack.isSameItemSameComponents(request,item))return false;
         }
         if(free<0)return false;
         if(post){
+            // edit invalidates the old ticket and relights the torch. The new
+            // quantities already include the shortfall, so never add the balance.
             p.edit(free,choices.getFirst().copy());
             p.workerSlot=free;
             p.alternatives=choices.stream().map(ItemStack::copy).toList();

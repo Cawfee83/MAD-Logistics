@@ -11,6 +11,14 @@ public class MailSignalCheck {
                 }
             }
         }
+        for(int phase=0;phase<=6;phase++){
+            boolean idle=phase==0||phase==2||phase==3;
+            assert MailSignal.revise(phase,4,64,true,false)==idle;
+            assert MailSignal.revise(phase,4,0,true,true)==idle;
+            assert !MailSignal.revise(phase,64,64,false,true);
+            assert !MailSignal.revise(phase,4,4,true,false);
+            assert MailSignal.revise(phase,4,4,true,true)==(phase==3);
+        }
         System.out.println("Mailbox signal checks passed");
     }
 }
