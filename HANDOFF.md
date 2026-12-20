@@ -10,6 +10,10 @@ The player approved the warehouse appearance in 0.1.5. Survival protection and d
 
 ## Mailbox design for milestone 2 • pending implementation
 
+- Use a fixed 256-block warehouse service radius, separate from flag spotting (~20 blocks). Use registered mailbox positions for coverage, no full-area block scans. Service eligibility does not guarantee a currently loaded route.
+- Outdoor travel design: aim toward the destination, pathfind to safe intermediate points in loaded terrain and request the next leg while still moving. Start around 16–24 blocks per leg with 5–8 blocks of lookahead. Use remaining path length, not literal chunk crossings. Keep following the current path until a replacement is ready. Approach the actual interaction point directly once close.
+- Budget route searches across couriers. Remember failed legs, allow sideways or temporary backward detours and widen the search within limits if progress stalls. Do not force-load chunks. Defer unreachable tasks with backoff, preserve cargo and prevent duplicate claims. Test four simultaneous routes across chunk edges, a long fence with an offset gate, a river crossing and an unloaded destination. Distances are tuning suggestions. Existing indoor behavior stays separate.
+
 - Approved placement rule: use existing Show Zones to guide placement. One mailbox per controller. Among controllers whose Home or Work Zone contains the mailbox, exclude those with an assigned mailbox first, then choose the closest remaining controller. If multiple qualify, allow the player to switch to another eligible controller in the mailbox UI. Never displace an existing mailbox.
 
 - A cheap player-placed mailbox in a controller's Home or Work Zone supplies the link. Automatic discovery, no manual rod pairing. Workers leave requests and outgoing goods there. A raised flag advertises pickup, not contents. The visiting courier learns the details at the mailbox and brings goods and requests back to the warehouse.
