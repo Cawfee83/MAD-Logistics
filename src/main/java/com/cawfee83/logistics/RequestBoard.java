@@ -14,11 +14,11 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Spruce post with an exterior notice board. No item, inventory or extra footprint. */
+/** Spruce post with an interior notice board. No item, inventory or extra footprint. */
 final class RequestBoard extends Logistics.Panel {
     static final BooleanProperty ACTIVE=BlockStateProperties.LIT;
     RequestBoard(){
-        registerDefaultState(defaultBlockState().setValue(FACE,Direction.NORTH).setValue(ACTIVE,false));
+        registerDefaultState(defaultBlockState().setValue(FACE,Direction.SOUTH).setValue(ACTIVE,false));
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACE,ACTIVE);}
     static boolean oldPost(BlockState s){return s==Blocks.SPRUCE_LOG.defaultBlockState();}
@@ -31,7 +31,7 @@ final class RequestBoard extends Logistics.Panel {
         if(HallProtection.get(level).owner(level,pos)!=home)return;
         boolean active=home.crew.orders.recorded();
         var desired=Logistics.BOARD.get().defaultBlockState()
-            .setValue(FACE,hall.rotation().rotate(Direction.NORTH)).setValue(ACTIVE,active);
+            .setValue(FACE,hall.boardFace()).setValue(ACTIVE,active);
         if(state!=desired)level.setBlock(pos,desired,Block.UPDATE_CLIENTS|Block.UPDATE_SUPPRESS_DROPS);
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level level,BlockPos pos,Player p,BlockHitResult hit){
@@ -39,8 +39,8 @@ final class RequestBoard extends Logistics.Panel {
         if(level instanceof ServerLevel server&&p instanceof ServerPlayer sp){
             var home=HallProtection.get(server).owner(server,pos);
             if(home==null||!home.hall().board().equals(pos)||!server.mayInteract(p,pos))return InteractionResult.FAIL;
-            sp.openMenu(new SimpleMenuProvider((id,inv,user)->new WarehouseMenu(id,inv,home,true),
-                Component.literal("Warehouse Controller")),buf->{buf.writeBlockPos(home.getBlockPos());buf.writeBoolean(true);});
+            sp.openMenu(new SimpleMenuProvider((id,inv,user)->new RequestMenu(id,inv,home),
+                Component.literal("Request Board")),buf->buf.writeBlockPos(pos));
         }
         return InteractionResult.SUCCESS;
     }

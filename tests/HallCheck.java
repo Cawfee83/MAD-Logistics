@@ -36,7 +36,11 @@ public class HallCheck {
             var m=h.plan();
             assert h.board().equals(h.controller().relative(r.rotate(Direction.EAST)));
             assert m.get(h.board()).is(BOARD.get());
-            assert m.get(h.board()).getValue(Panel.FACE)==r.rotate(Direction.NORTH);
+            assert m.get(h.board()).getValue(Panel.FACE)==r.rotate(Direction.SOUTH);
+            assert h.writingSpot().equals(h.at(5,0,1));
+            assert m.get(h.writingSpot()).isAir()&&m.get(h.writingSpot().above()).isAir();
+            assert !m.get(h.writingSpot().below()).isAir();
+            assert h.writingSpot().above().relative(h.boardFace().getOpposite()).equals(h.board());
             assert m.get(h.at(6,1,0)).is(Blocks.SPRUCE_DOOR);
             assert Warehouse.dismantleIssue(Blocks.SPRUCE_LOG.defaultBlockState(),m.get(h.board()))==null;
             assert Warehouse.dismantleIssue(Blocks.CHEST.defaultBlockState(),m.get(h.board()))!=null;

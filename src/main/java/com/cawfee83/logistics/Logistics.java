@@ -51,6 +51,8 @@ public final class Logistics {
         ()->IMenuTypeExtension.create(MailMenu::new));
     static final DeferredHolder<MenuType<?>,MenuType<HallConstruction>> CONSTRUCTION=MENUS.register("hall_construction",
         ()->IMenuTypeExtension.create(HallConstruction::new));
+    static final DeferredHolder<MenuType<?>,MenuType<RequestMenu>> REQUEST_MENU=MENUS.register("request_board",
+        ()->IMenuTypeExtension.create(RequestMenu::new));
     static final DeferredHolder<MenuType<?>,MenuType<WarehouseMenu>> MENU=MENUS.register("warehouse_controller",
         ()->IMenuTypeExtension.create(WarehouseMenu::new));
     static {

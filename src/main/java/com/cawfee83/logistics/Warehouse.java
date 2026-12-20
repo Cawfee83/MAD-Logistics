@@ -264,7 +264,7 @@ final class Warehouse extends Block implements EntityBlock {
                 if(!data.built)msg="Creative • Place three Corner Foundations in a 5×5 square and sneak + right-click";
                 else{
                     sp.openMenu(new SimpleMenuProvider((id,inv,user)->new WarehouseMenu(id,inv,data),
-                        Component.literal("Warehouse Controller")),buf->{buf.writeBlockPos(pos);buf.writeBoolean(false);});
+                        Component.literal("Warehouse Controller")),buf->buf.writeBlockPos(pos));
                     return InteractionResult.SUCCESS;
                 }
             }else if(data.built&&data.owner!=null&&!data.owner.equals(p.getUUID())&&!p.hasPermissions(2))msg="Only the builder can dismantle";

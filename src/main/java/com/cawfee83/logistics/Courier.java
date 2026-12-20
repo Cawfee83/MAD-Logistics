@@ -120,7 +120,7 @@ public final class Courier extends PathfinderMob {
         }
         super.tick();
         if(writing()&&home!=null){
-            float facing=home.hall().rotation().rotate(Direction.SOUTH).toYRot();
+            float facing=home.hall().boardFace().getOpposite().toYRot();
             setYRot(facing);setYBodyRot(facing);setYHeadRot(facing);setXRot(-8);
         }
         if(seat()!=null&&!isSleeping()){

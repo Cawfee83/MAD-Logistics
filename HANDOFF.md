@@ -2,13 +2,15 @@
 
 ## Resume here
 
-**Logistics 0.1.29** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
+**Logistics 0.1.30** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
 
-**Next in Neo Testing — Logistics 0.1.29 with Farming 0.7.32.** At an existing warehouse inspect the post between the controller and double doors. Right-click the exterior board, compare Phil and Gary’s requests and watch the courier stop, write and clear the last order. Verify a crowded or blocked porch, a reload, and dismantling. No release requested.
+**Next in Neo Testing — update Logistics only.** Check the board from inside the existing hall. It should turn inward on its next loaded refresh. Right-click for an independent parchment list. Follow a courier indoors and verify writing at the post. Test reload, a blocked writing spot and teardown.
 
-**Active requests.** The player chose the front spruce post at Hall.at(5,1,0). Only the original protected upright post is upgraded. Board opens Requests directly. Controller also offers the tab. Pending pickup previews are for player testing only. Dispatch still requires physical pickup. Collected papers show couriers, delivered and packed counts, remaining demand, and approved compost alternatives in points. Loaded assigned sites in range supply previews. Unloaded ticket destinations show coordinates. Board marking follows recorded orders. A timed fallback allows indoor registration if the front is blocked. No contributions, priority editing or supplier letters yet.
+**0.1.30 correction.** The player liked the 0.1.29 model, pencil and writing but the board was on the wrong face. Keep the artwork, place the board inside and use a dedicated menu and screen. Identify the requester explicitly, distinguish manual player papers and show total and outstanding quantities. The controller retains Overview, Storage and Couriers only. Hall.boardFace() and writingSpot() align the interaction and courier for each rotation. Java 21 source parsing, isolated geometry checks and request simulation passed. Full build and gameplay still pending.
 
-Java 21 parsed 14 changed Java files. A temporary stub simulation passed for two sites, multiline orders, packed stock, unloaded destinations, pagination and completion. Checked board JSON layers in all four rotations. Added HallCheck assertions. Full NeoForge build, HallCheck and in-game behavior not verified here.
+**Active requests.** The player chose the front spruce post at Hall.at(5,1,0). Only the original protected upright post is upgraded. Board opens its own RequestMenu and RequestScreen. Pending pickup previews are for player testing only. Dispatch still requires physical pickup. Collected papers show couriers, delivered and packed counts, remaining demand, and approved compost alternatives in points. Loaded assigned sites in range supply previews. Unloaded ticket destinations show coordinates. Board marking follows recorded orders. A timed fallback allows indoor registration if the writing spot is blocked. No contributions, priority editing or supplier letters yet.
+
+For 0.1.29, Java 21 parsed 14 changed Java files. A temporary stub simulation passed for two sites, multiline orders, packed stock, unloaded destinations, pagination and completion. Checked board JSON layers in all four rotations. Added HallCheck assertions. Player screenshot confirmed the 0.1.29 board appeared in game.
 
 **Confirmed in game.** Gary empties the whole mailbox in one visit. Two couriers worked together on a delivery.
 

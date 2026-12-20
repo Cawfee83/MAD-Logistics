@@ -12,7 +12,7 @@ import net.minecraft.world.item.component.CustomData;
 /** Observer only. Previewing an uncollected paper never registers a sighting or a job. */
 final class RequestList {
     static final int SIZE=3;
-    private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people){}
+    private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people,boolean manual){}
     private final List<Row> rows=new ArrayList<>();
     private int papers;
 
@@ -27,7 +27,7 @@ final class RequestList {
     }
     void unavailable(BlockPos pos,int slot){
         papers++;
-        rows.add(new Row(pos,slot,"Mailbox",null,-1,0,""));
+        rows.add(new Row(pos,slot,"Mailbox",null,-1,0,"",false));
     }
     void add(Mailbox.Post p,int slot,OrderNote unpacked,String people){
         var note=p.notes[slot];
@@ -41,7 +41,7 @@ final class RequestList {
             var line=note.lines.get(i);
             if(line.remaining==0)continue;
             int packed=unpacked==null?0:line.remaining-unpacked.lines.get(i).remaining;
-            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people));
+            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people,note.key.isEmpty()));
         }
     }
     int pages(){return Math.max(1,(rows.size()+SIZE-1)/SIZE);}
@@ -61,6 +61,7 @@ final class RequestList {
         t.putLong("Box",row.box().asLong());
         t.putInt("Paper",row.slot()+1);
         t.putString("Site",row.site());
+        t.putBoolean("Manual",row.manual());
         t.putString("Crew",row.people());
         t.putInt("Phase",row.phase());
         t.putInt("Packed",row.packed());

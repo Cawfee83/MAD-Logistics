@@ -55,11 +55,11 @@ final class Patrol {
         c.writing(false);writingUntil=approachUntil=0;
     }
     // A courier with several papers signs once. Never hold a delivery hostage
-    // to a missing fixture or an obstructed porch.
+    // to a missing fixture or an obstructed writing spot.
     int record(Courier c,Hall hall,int index,Sightings reports,int[] budget,boolean occupied){
         long now=c.level().getGameTime();
         var pos=hall.board();
-        var feet=hall.at(5,0,-1);
+        var feet=hall.writingSpot();
         if(approachUntil==0){
             start(c,BOARD,feet,now);
             approachUntil=now+600;
