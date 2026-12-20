@@ -4,7 +4,9 @@
 
 **Logistics 0.1.31** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
 
-**Next in Neo Testing — Farming 0.7.33 and Logistics 0.1.31.** After a report of couriers moving two seeds per harvest, the player wants producers to store locally first. Check wheat with Goal unlimited. At 62 spare wheat no shipment should post. At 64 watch the chest visit, full outgoing stack and warehouse pickup. Also verify old farmer seed requests shrink as demand falls while bone meal stays open.
+**Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
+
+**In progress.** Chicken Keeper wheat seed requests using existing ration limits, Keep and local supplies. Test one small coop shortage before expanding to other professions.
 
 **Chest-first exports.** SurplusTrip handles ordinary stackable harvests, composter bone meal, livestock stock outputs, kept stackable catches and selected logs at mailbox-linked resident sites. Require one full standard stack from a single reached storage unit above protected needs. Recheck on arrival. Use persisted cargo on interruption. Keep direct RS separate. WorkerMail trims only automatic farmer seed lines and limits worker outbound deposits to whole stacks. Cargo leaves full stacks if the warehouse lacks room. Manual partial offers and inbound requests can still be small. Java 21 parsing and isolated simulated batching, seed revision and capacity checks passed. Full builds and gameplay pending.
 
