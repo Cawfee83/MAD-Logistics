@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Paper orders refer to a specific posting, never merely to an item or an address. */
 final class SupplyBook {
-    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way"};
+    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way","Taking letter","Waiting for farmer","Collecting seeds"};
     private static final class Order {
         final UUID id;
         final BlockPos box;
@@ -18,6 +18,10 @@ final class SupplyBook {
         boolean has(int i){return (runners&(1<<i))!=0;}
         void release(int i){runners&=~(1<<i);away&=~(1<<i);}
         long retry,checkHelp;
+        BlockPos source;
+        int visiting=-1;
+        boolean posted;
+        long nextSupplier;
         boolean roomForRunner(){
             // Do not split a single load. A second runner can join once the first
             // has finished packing and there is still deliverable work.
@@ -145,13 +149,49 @@ final class SupplyBook {
             &&!p.isRemoved()&&o.id.equals(p.tickets[o.slot])?p:null;
     }
     void prune(Warehouse.Record home,ServerLevel level){
-        if(orders.removeIf(o->level.hasChunkAt(o.box)&&post(level,o)==null))home.setChanged();
+        for(var it=orders.iterator();it.hasNext();){
+            var o=it.next();
+            if(!level.hasChunkAt(o.box)||post(level,o)!=null)continue;
+            if(o.source!=null&&level.hasChunkAt(o.source)&&level.getBlockEntity(o.source) instanceof Mailbox.Post src)
+                clearSource(o,src);
+            for(int i=0;i<home.crew.workers.length;i++)if(o.has(i)&&home.crew.workers[i]!=null){
+                var courier=home.crew.workers[i];
+                courier.patrol.abortSupply(courier,home.hall(),i,level.getGameTime());
+            }
+            it.remove();home.setChanged();
+        }
     }
     void retire(int i){
         for(var order:orders){
             if(order.messenger==i)order.messenger=-1;
+            if(order.visiting==i)order.visiting=-1;
             order.release(i);
         }
+    }
+    private static void clearSource(Order o,Mailbox.Post source){
+        if(source!=null&&source.seeds.owns(o.id,source.getLevel().getGameTime())){source.seeds.release();source.refresh();}
+        o.source=null;o.posted=false;o.visiting=-1;
+    }
+    private static Mailbox.Post supplier(Order o,List<Mailbox.Post> sites,long now){
+        for(var site:sites)if(site.getBlockPos().equals(o.source)&&site.seeds.owns(o.id,now))return site;
+        return null;
+    }
+    private boolean dispatch(Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i){
+        if(o.runners!=0||!p.notes[o.slot].key.equals("chicken_feed"))return false;
+        var src=supplier(o,sites,now);
+        if(src==null){
+            clearSource(o,null);
+            int need=Math.min(64,p.notes[o.slot].wanted(new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS)));
+            if(need<32||now<o.nextSupplier)return false;
+            for(var candidate:sites)if(candidate!=p&&candidate.seeds.available(now)
+                &&(src==null||candidate.getBlockPos().distSqr(o.box)<src.getBlockPos().distSqr(o.box)))src=candidate;
+            if(src==null)return false;
+            o.source=src.getBlockPos();
+            src.seeds.claim(o.id,need,now,o.box,o.slot);
+        }
+        if(o.posted&&SeedRoute.slot(src)<0)return false;
+        o.visiting=i;
+        return true;
     }
     // Zero lets the normal crew routine run, including returning any cancelled cargo.
     int tick(Warehouse.Record home,ServerLevel level,int i,Courier c,int action,List<Mailbox.Post> sites,Sightings board,int[] budget){
@@ -191,16 +231,46 @@ final class SupplyBook {
                 // rack stock and unreserved inbox room before interrupting patrol.
                 if(away)o.checkHelp=now+40;
                 plan=plan(home,level,p,o,null);
-                if(plan.sample.isEmpty()){status(home,o,p,plan.failure);o.retry=now+80;continue;}
+                if(plan.sample.isEmpty()){
+                    if(plan.failure!=3||!dispatch(o,p,sites,now,i)){
+                        status(home,o,p,o.posted?8:plan.failure);o.retry=now+80;continue;
+                    }
+                }else if(o.source!=null)clearSource(o,supplier(o,sites,now));
                 gatheringItem[i]=null;c.endIdle();o.runners|=1<<i;job=o;status(home,o,p,5);home.setChanged();break;
             }
             if(job==null)return 0;
         }
         var p=post(level,job);
         if(action!=3||p==null||!sites.contains(p)||!level.isPositionEntityTicking(job.box)){
+            if(job.visiting==i)clearSource(job,supplier(job,sites,now));
             job.release(i);status(home,job,p,2);home.setChanged();
             c.patrol.abortSupply(c,home.hall(),i,now);
             return 0;
+        }
+        if(job.visiting==i){
+            var src=supplier(job,sites,now);
+            int arrival=src==null||!level.isPositionEntityTicking(job.source)?-1:c.patrol.supply(c,job.source,now,budget);
+            p.phase(job.slot,job.posted?9:7);
+            if(arrival==0)return 21;
+            var sample=new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS);
+            var wanted=plan(home,level,p,job,sample).sample;
+            if(arrival>0&&!wanted.isEmpty()&&!Cargo.stocked(level,home.hall(),sample)){
+                int slot=SeedRoute.slot(src);
+                if(slot>=0){
+                    var stack=src.out.removeItem(slot,Math.min(64,wanted.getCount()));
+                    bag.pack.setItem(0,stack);
+                    clearSource(job,src);
+                    job.away|=1<<i;
+                    home.setChanged();status(home,job,p,6);
+                    return 21;
+                }
+                src.seeds.post(now);job.posted=true;job.visiting=-1;
+            }else{
+                clearSource(job,src);job.nextSupplier=now+400;
+            }
+            job.release(i);job.retry=now+40;status(home,job,p,job.posted?8:3);home.setChanged();
+            c.patrol.abortSupply(c,home.hall(),i,now);
+            return 14;
         }
         if(bag.pack.isEmpty()&&!c.patrol.availableForOrder()){
             if(c.patrol.recall(c,home.hall(),i,board,budget))return 22;

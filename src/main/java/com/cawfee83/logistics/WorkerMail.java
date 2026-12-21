@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Optional worker bridge. Resolve the live assignment again at every handoff. */
 public final class WorkerMail {
     private WorkerMail(){}
-    private static Mailbox.Post find(BlockEntity worker){
+    static Mailbox.Post find(BlockEntity worker){
         if(worker.isRemoved()||!(worker.getLevel() instanceof ServerLevel level)
             ||level.getBlockEntity(worker.getBlockPos())!=worker)return null;
         return MailDirectory.get(level).assigned(worker.getBlockPos());

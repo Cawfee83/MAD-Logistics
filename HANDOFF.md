@@ -2,15 +2,15 @@
 
 ## Resume here
 
-**Logistics 0.1.33** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
+**Logistics 0.1.34** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
 
 **Chicken Keeper passed** on 0.7.34 / 0.1.32. The 8-seed ration caused small orders. Farming 0.7.35 now replenishes usable feed to 64 at 10 or less during breeding demand. Existing orders keep their remaining balance above 10. Feeding allocations unchanged. Logistics 0.1.33 adapts the farmhand uphill stair controller, two-block path drop limit and grounded edge guard. Java parsing and stub mail/batching tests passed. No full NeoForge build or movement test here.
 
-**Next check in Neo Testing.** Build Farming and Logistics. Same empty resident coop, Keep 0, four adults, range 4–8, empty troughs, breeding and unlimited eggs. Expect 64 requested, 8 allocated and 56 left. Watch a courier take stairs both ways beside a 3–5 block drop.
+**Next test — direct wheat seeds.** Build Farming 0.7.36 and Logistics 0.1.34. Empty warehouse and coop, 4 adults, range 4–8, empty bins, Keep 0, unlimited eggs and breeding. Assigned standalone wheat farmer, Auto + Harvest, Plant off, seed Keep and goal zero. Once board says Waiting for farmer add 64 seeds to farmer chest. Watch farmer load mailbox, courier go directly to coop, 8 allocated, 56 spare. Check stairs separately.
 
-Chicken Keeper seed pilot approved. Warehouse first, then carry a shortage of at least 32 to one wheat farmer and pick up surplus for direct coop delivery. Preserve reserves and current ordinary exports. No social simulation. Previous refill and stair gameplay checks still pending.
+Automatic chicken_feed only, warehouse first, 32+ shortage. Active wheat farmers advertise trade. One courier posts a temporary letter, then a free runner picks up the reserved outbox seeds. Original order and physical cargo persist. Temporary claims expire or reset on reload, ordinary exports resume. No social simulation or overflow changes. Prove this pilot before broader routing or 90/50 overflow. Java parsing and isolated simulations passed including two runners, priority, threshold, cancellation and Keep changes. Full builds and gameplay pending.
 
 Work in small chunks with one specific test per build.
 

@@ -95,6 +95,7 @@ final class Mailbox extends Block implements EntityBlock {
         // Single-item markers keep the legacy signal and save layout. Never expose them to extraction or drops.
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
+        final SeedRoute seeds=new SeedRoute();
         final MailboxLine line=new MailboxLine();
         final boolean[] drafting=new boolean[MailSignal.REQUESTS];
         boolean ready(int i){return !drafting[i]&&tickets[i]==null&&notes[i]!=null;}
@@ -106,7 +107,10 @@ final class Mailbox extends Block implements EntityBlock {
             if(phases[slot]!=value){phases[slot]=value;setChanged();}
         }
         boolean pending(){
-            if(!out.isEmpty())return true;
+            if(!out.isEmpty()){
+                if(level==null||!seeds.claimed(level.getGameTime()))return true;
+                for(var s:out.getItems())if(!s.isEmpty()&&!SeedRoute.seed(s))return true;
+            }
             for(int i=0;i<tickets.length;i++)if(ready(i))return true;
             return false;
         }
