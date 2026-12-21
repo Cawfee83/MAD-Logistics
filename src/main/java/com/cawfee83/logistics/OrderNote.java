@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 /** Units are item counts for ordinary notes, organic points for compost.
  * Samples are always single items. Keep deficits are separate from production. */
 final class OrderNote {
+    static final String PIG_CHOICES="Carrots OR Potatoes OR Beetroot";
     final String key;
     // Each line is required. Within a line, options are interchangeable.
     final List<OrderNote> lines=new ArrayList<>();

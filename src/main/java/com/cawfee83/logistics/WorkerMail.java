@@ -78,6 +78,8 @@ public final class WorkerMail {
         for(int i=0;i<p.notes.length;i++){
             var old=p.notes[i];
             if(old==null){if(slot<0)slot=i;continue;}
+            // Refill requests share one outstanding balance across all foods.
+            if(key.equals("pig_feed")&&old.key.equals(key))return false;
             if(old.key.equals(key)||old.key.equals("legacy")&&key.equals("compost")){
                 boolean changed=!key.equals(old.key)||old.options.size()!=choices.size();
                 for(var x:choices)if(old.index(x)<0)changed=true;
@@ -122,6 +124,23 @@ public final class WorkerMail {
      * the ticket for partial revisions. SupplyBook rechecks wanted() at handoff. */
     public static void trimFarmerSeeds(BlockEntity worker,net.minecraft.world.item.Item seed,int deficit){
         trimSeeds(worker,"farmer",seed,deficit);
+    }
+    public static void trimPigFeed(BlockEntity worker,int deficit){
+        var p=find(worker);
+        if(p==null)return;
+        for(int i=0;i<p.notes.length;i++){
+            var note=p.notes[i];
+            if(note==null||!note.key.equals("pig_feed"))continue;
+            int want=Math.max(0,deficit);
+            for(var stack:p.in.getItems())if(!stack.isEmpty()&&note.index(stack)>=0)
+                want=Math.max(0,want-stack.getCount());
+            if(want==0){p.write(i,null);continue;}
+            if(want>=note.remaining)continue;
+            note.total-=note.remaining-want;
+            note.remaining=want;
+            note.revision++;
+            p.setChanged();
+        }
     }
     public static void trimCowWheat(BlockEntity worker,int deficit){
         trimSeeds(worker,"cow_feed",net.minecraft.world.item.Items.WHEAT,deficit);

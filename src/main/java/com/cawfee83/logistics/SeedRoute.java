@@ -8,6 +8,22 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Short-lived supplier letter. The original saved order owns the debt.
  * Expired letters leave physical outbox goods available for ordinary pickup. */
 public final class SeedRoute {
+    private Item crop=Items.WHEAT_SEEDS;
+    ItemStack sample(){return new ItemStack(product);}
+    ItemStack offer(OrderNote note){
+        Item food=crop==Items.BEETROOT_SEEDS?Items.BEETROOT:crop;
+        if(crop==Items.WHEAT_SEEDS&&note.key.equals("cow_feed"))food=Items.WHEAT;
+        var sample=new ItemStack(food);
+        return note.wanted(sample)>0?sample:ItemStack.EMPTY;
+    }
+    public static ItemStack cropLetter(BlockEntity worker,BlockPos address,ItemStack planting){
+        var p=WorkerMail.find(worker);
+        if(p==null||!address.equals(p.getBlockPos()))return ItemStack.EMPTY;
+        Item next=planting.getItem();
+        if(next!=Items.WHEAT_SEEDS&&next!=Items.BEETROOT_SEEDS&&next!=Items.POTATO&&next!=Items.CARROT)return ItemStack.EMPTY;
+        if(p.seeds.crop!=next){p.seeds.release();p.seeds.crop=next;p.refresh();}
+        return letter(worker,address);
+    }
     private Item product=Items.WHEAT_SEEDS;
     private BlockPos farm,destination;
     private int line;

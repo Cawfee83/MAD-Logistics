@@ -71,6 +71,12 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             boolean compost=note.key.equals("compost");
             var sample=note.options.getFirst();
             g.renderItem(compost?new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPOSTER):sample,17,y+18);
+            if(note.key.equals("pig_feed")){
+                label(g,fit(note.total+" × "+OrderNote.PIG_CHOICES,246),39,y+16,INK);
+                label(g,(note.total-note.remaining)+" delivered   "+t.getInt("Packed")+" packed   "+note.remaining+" left",39,y+28,SECONDARY);
+                bar(g,39,y+39,245,2,(double)(note.total-note.remaining)/note.total,0xff3f8663);
+                continue;
+            }
             String item=compost?note.total+" compost points":note.total+" × "+sample.getHoverName().getString();
             String amount=note.remaining+(compost?" pts outstanding":" outstanding");
             label(g,fit(item,Math.max(14,240-font.width(amount))),39,y+16,INK);
@@ -109,6 +115,11 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units));
         lines.add(Component.literal("Packed "+packed+units+"   Still to pack "+(n.remaining-packed)+units));
         if(!t.getString("Crew").isBlank())lines.add(Component.literal("Courier • "+t.getString("Crew")));
+        if(n.key.equals("pig_feed")){
+            lines.add(Component.literal(OrderNote.PIG_CHOICES).withStyle(net.minecraft.ChatFormatting.AQUA));
+            lines.add(Component.literal("Any mix counts toward one total"));
+            return lines;
+        }
         if(compost)lines.add(Component.literal("Any mix of approved inputs").withStyle(net.minecraft.ChatFormatting.AQUA));
         for(int k=offset;k<Math.min(offset+4,n.options.size());k++)
             lines.add(Component.literal((compost&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()));

@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Logistics 0.1.36** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
+**Logistics 0.1.37** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
 
@@ -12,9 +12,9 @@
 
 **Cow pass.** Player confirmed direct delivery after toggling Breeding to reset a manually emptied batch. Keep trough recovery on backlog.
 
-**In progress.** One pig feed paper, carrots OR potatoes OR beetroot, one shared quantity, mixed warehouse and matching farm suppliers.
+**Next test — Pig Handler, Farming 0.7.42 with Logistics 0.1.37.** Assigned resident pigsty, four adults, range 4–8, Auto, breeding and culling on, unlimited pork, all feed Keep 0. Empty worker, troughs, local food and warehouse feed. Toggle breeding off/on if manually emptied. Verify one 64 total Carrots OR Potatoes OR Beetroot paper. With no eligible supplier active, add 16 carrots and 16 potatoes to warehouse, verify 32 outstanding after delivery. Add 32 beetroot to close it.
 
-Shared feed mail uses separate cow_feed and chicken_feed orders. Refill at 10 or fewer usable during breeding demand. Warehouse first, then one matching supplier letter for 32+ missing. Item-specific reservation in mixed outbox. Rations, culling and milking unchanged. Java parsing and isolated simulations passed for cow and chicken mail, protected stock, two runners, mixed products and cancellation. Full build and gameplay pending.
+pig_feed shares one count, honors per-food Keep, refills at 10 or fewer usable during breeding demand. Warehouse first, then one matching crop supplier for 32+ missing. Java parsing and isolated tests passed for mixed credit, duplicate prevention, crop selection, two runners, cow/coop and overflow. Full builds and gameplay pending.
 
 Player reports things flowing after diagnosing wheat stock goal. No confirmed speed bug. Overflow uses free cargo slots and nine outgoing slots, begins at 90% occupied Home slots and stops at half. Direct letters bypass thresholds.
 

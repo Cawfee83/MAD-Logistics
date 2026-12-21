@@ -99,7 +99,11 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         int n=compost?note.options.size():note.lines.size();
         pages=Math.ceilDiv(n,size);
         int first=page*size,last=Math.min(n,first+size);
-        if(compost){
+        if(note.key.equals("pig_feed")){
+            lines.add(Component.literal(OrderNote.PIG_CHOICES).withStyle(net.minecraft.ChatFormatting.AQUA));
+            lines.add(Component.literal(note.total+" total • Any mix"));
+            lines.add(Component.literal((note.total-note.remaining)+" delivered • "+note.remaining+" left • "+transit[0]+" en route"));
+        }else if(compost){
             lines.add(Component.literal("Requested "+note.total+" • Delivered "+(note.total-note.remaining)+" pts"));
             lines.add(Component.literal("Outstanding "+note.remaining+" • In transit "+transit[0]+" pts"));
             lines.add(Component.literal("Any mix of these inputs").withStyle(net.minecraft.ChatFormatting.AQUA));
