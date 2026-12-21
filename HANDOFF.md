@@ -2,7 +2,9 @@
 
 ## Resume here
 
-**In progress.** Shared courier-style view-only worker inventory across Core, Farming and Mining. Logistics will keep couriers clear of empty rack bays. Player reports Farming 0.7.43 and Logistics 0.1.38 look good.
+**Next test in Neo Testing.** Build Core 0.1.10 first, then Farming 0.7.44, Mining 0.7.15 and Logistics 0.1.39. Check shared read-only cargo screens (2, 9 and 27 slots), live item changes and courier routes around empty racks. Java parsing, layout bounds and isolated rack orientation checks passed. Full build and gameplay pending.
+
+**Previous test.** Player reported Farming 0.7.43 and Logistics 0.1.38 looked good.
 
 **Logistics 0.1.38** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
@@ -16,7 +18,7 @@
 
 **Gameplay pass.** Mixed pig feed test worked as planned on Farming 0.7.42 / Logistics 0.1.37.
 
-**Next test.** Right-click built controller with up to four Core Speed Upgrades. Check Upgrades removal and reload, work up to 300%, travel capped at 150%. Watch staged approach to board from doorway and listen for chest sounds only near rack visits. Isolated sound and rate checks passed. NeoForge build and gameplay pending.
+
 
 pig_feed shares one count, honors per-food Keep, refills at 10 or fewer usable during breeding demand. Warehouse first, then one matching crop supplier for 32+ missing. Java parsing and isolated tests passed for mixed credit, duplicate prevention, crop selection, two runners, cow/coop and overflow. Full builds and gameplay pending.
 

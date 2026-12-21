@@ -1,6 +1,10 @@
 package com.cawfee83.logistics;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import java.util.Optional;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -86,6 +90,20 @@ public final class Courier extends PathfinderMob {
 
     @Override public int getMaxFallDistance(){return 2;}
 
+    // The rack model projects one block from its panel into a replaceable chest bay.
+    private static boolean rackBay(BlockPos pos,java.util.function.Function<BlockPos,BlockState> read){
+        for(var side:Direction.Plane.HORIZONTAL){
+            var panel=read.apply(pos.relative(side));
+            if(panel.is(Logistics.RACK.get())&&panel.getValue(Logistics.Panel.FACE)==side.getOpposite())return true;
+        }
+        return false;
+    }
+    private boolean entersRack(double dx,double dz){
+        var end=BlockPos.containing(getX()+dx,getY(),getZ()+dz);
+        return !end.equals(blockPosition())&&rackBay(end,level()::getBlockState)
+            &&!rackBay(blockPosition(),level()::getBlockState);
+    }
+
     // Path smoothing can cut across an unsupported corner even on a safe path.
     @Override public void move(MoverType type,Vec3 delta){
         if(type==MoverType.SELF&&!level().isClientSide&&onGround()&&delta.y<=0
@@ -98,10 +116,26 @@ public final class Courier extends PathfinderMob {
             var v=getDeltaMovement();
             setDeltaMovement(x==0?0:v.x,v.y,z==0?0:v.z);
         }
+        // Also guard direct steering and corner cuts. Let a courier already inside exit.
+        if(type==MoverType.SELF&&!level().isClientSide&&entersRack(delta.x,delta.z)){
+            if(!entersRack(delta.x,0))delta=new Vec3(delta.x,delta.y,0);
+            else if(!entersRack(0,delta.z))delta=new Vec3(0,delta.y,delta.z);
+            else delta=new Vec3(0,delta.y,0);
+        }
         super.move(type,delta);
     }
     @Override protected PathNavigation createNavigation(Level world){
         return new GroundPathNavigation(this,world){
+            @Override protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxNodes){
+                nodeEvaluator=new WalkNodeEvaluator(){
+                    @Override public PathType getPathType(PathfindingContext context,int x,int y,int z){
+                        if(rackBay(new BlockPos(x,y,z),context::getBlockState))return PathType.BLOCKED;
+                        return super.getPathType(context,x,y,z);
+                    }
+                };
+                nodeEvaluator.setCanPassDoors(true);
+                return new net.minecraft.world.level.pathfinder.PathFinder(nodeEvaluator,maxNodes);
+            }
             @Override public void tick(){
                 super.tick();
                 if(world instanceof ServerLevel server)guideDoor(server,speedModifier);
