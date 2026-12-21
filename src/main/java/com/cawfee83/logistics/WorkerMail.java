@@ -169,6 +169,13 @@ public final class WorkerMail {
         if(p!=null)for(var n:p.notes)if(n!=null&&!n.key.isEmpty())return true;
         return false;
     }
+    public static int freeOutgoing(BlockEntity worker,BlockPos address){
+        var p=find(worker);
+        if(p==null||!p.getBlockPos().equals(address))return 0;
+        int free=0;
+        for(var s:p.out.getItems())if(s.isEmpty())free++;
+        return free;
+    }
     public static int send(BlockEntity worker,BlockPos address,ItemStack offer,boolean put){
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address)||offer.isEmpty())return 0;

@@ -11,6 +11,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import static com.cawfee83.logistics.WarehouseStyle.*;
+import static com.cawfee83.logistics.MailMenu.*;
 
 @EventBusSubscriber(modid=Logistics.ID,value=Dist.CLIENT)
 public final class MailScreen extends AbstractContainerScreen<MailMenu>{
@@ -20,20 +21,20 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
     private int page,pages;
     @SubscribeEvent public static void register(RegisterMenuScreensEvent e){e.register(Logistics.MAIL_MENU.get(),MailScreen::new);}
     MailScreen(MailMenu m,Inventory inv,Component title){
-        super(m,inv,title);imageWidth=250;imageHeight=223;
+        super(m,inv,title);imageWidth=304;imageHeight=223;
     }
     @Override protected void init(){
         super.init();
-        addRenderableWidget(Button.builder(Component.literal("Close"),b->onClose()).bounds(leftPos+199,topPos+5,44,17).build());
+        addRenderableWidget(Button.builder(Component.literal("Close"),b->onClose()).bounds(leftPos+253,topPos+5,44,17).build());
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
         outline(g,leftPos,topPos,imageWidth,imageHeight,6,EDGE,BACK);
         for(int i=0;i<menu.slots.size();i++){
             var s=menu.getSlot(i);
             int x=leftPos+s.x,y=topPos+s.y;
-            outline(g,x-1,y-1,18,18,2,i<6&&s.hasItem()?CYAN:EDGE,INSET);
-            if(i>=12&&i<16&&s.hasItem()){
-                int phase=menu.phase(i-12);
+            outline(g,x-1,y-1,18,18,2,i<OUT&&s.hasItem()?CYAN:EDGE,INSET);
+            if(i>=PAPERS&&i<PLAYER&&s.hasItem()){
+                int phase=menu.phase(i-PAPERS);
                 int color=switch(phase){case 0->CYAN;case 3,4->AMBER;case 6->GREEN;default->GOLD;};
                 g.fill(x,y+17,x+16,y+19,color);
             }
@@ -42,7 +43,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){
         // Ink follows the paper icon, above the slot layer.
         g.pose().pushPose();g.pose().translate(0,0,250);
-        for(int i=12;i<16;i++){
+        for(int i=PAPERS;i<PLAYER;i++){
             var slot=menu.getSlot(i);
             if(!slot.hasItem())continue;
             int x=slot.x,y=slot.y;
@@ -62,14 +63,14 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         if(font.width(label)>230)label=font.plainSubstrByWidth(label,220)+"…";
         g.drawString(font,label,10,31,CYAN,false);
         g.drawString(font,"Outgoing",11,45,TEXT,false);
-        g.drawString(font,"Incoming",131,45,TEXT,false);
+        g.drawString(font,"Incoming",185,45,TEXT,false);
         g.drawString(font,"Requests",11,84,GOLD,false);
         g.drawString(font,"Click to add a sample",96,95,TEXT,false);
         g.drawString(font,"Right-click empty to cancel",96,106,MUTED,false);
-        g.drawString(font,"Inventory",45,128,TEXT,false);
+        g.drawString(font,"Inventory",72,128,TEXT,false);
     }
     private boolean requestHover(){
-        return hoveredSlot!=null&&hoveredSlot.index>=12&&hoveredSlot.index<16;
+        return hoveredSlot!=null&&hoveredSlot.index>=PAPERS&&hoveredSlot.index<PLAYER;
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
         if(requestHover()&&pages>1&&dy!=0){
@@ -80,7 +81,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
     }
     private java.util.List<Component> details(int slot){
         var lines=new java.util.ArrayList<Component>();
-        var stack=menu.getSlot(slot+12).getItem();
+        var stack=menu.getSlot(slot+PAPERS).getItem();
         if(stack!=shown){
             shown=stack;
             var data=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
@@ -117,7 +118,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         super.render(g,x,y,partial);
-        if(requestHover())g.renderComponentTooltip(font,details(hoveredSlot.index-12),x,y);
+        if(requestHover())g.renderComponentTooltip(font,details(hoveredSlot.index-PAPERS),x,y);
         else {page=0;renderTooltip(g,x,y);}
     }
 }

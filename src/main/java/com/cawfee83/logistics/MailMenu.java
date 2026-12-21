@@ -12,6 +12,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.phys.Vec3;
 
 final class MailMenu extends AbstractContainerMenu {
+    static final int OUT=9, PAPERS=OUT+MailSignal.SLOTS, PLAYER=PAPERS+MailSignal.REQUESTS;
     private final Mailbox.Post post;
     private final SimpleContainerData data=new SimpleContainerData(70);
     // Display-only samples. Never rotate the actual paper or its ticket.
@@ -24,16 +25,16 @@ final class MailMenu extends AbstractContainerMenu {
     MailMenu(int id,Inventory inv,Mailbox.Post post){
         super(Logistics.MAIL_MENU.get(),id);
         this.post=post;
-        var out=post==null?new SimpleContainer(6):post.out;
-        var in=post==null?new SimpleContainer(6):post.in;
-        for(int i=0;i<6;i++)addSlot(new Slot(out,i,12+i*18,56));
-        for(int i=0;i<6;i++)addSlot(new Slot(in,i,132+i*18,56));
+        var out=post==null?new SimpleContainer(OUT):post.out;
+        var in=post==null?new SimpleContainer(MailSignal.SLOTS):post.in;
+        for(int i=0;i<OUT;i++)addSlot(new Slot(out,i,12+i*18,56));
+        for(int i=0;i<MailSignal.SLOTS;i++)addSlot(new Slot(in,i,186+i*18,56));
         for(int i=0;i<4;i++)addSlot(new Slot(orders,i,12+i*20,96){
             @Override public boolean mayPickup(Player p){return false;}
             @Override public boolean mayPlace(ItemStack s){return false;}
         });
         for(int row=0;row<4;row++)for(int x=0;x<9;x++)
-            addSlot(new Slot(inv,row==3?x:9+row*9+x,45+x*18,row==3?199:141+row*18));
+            addSlot(new Slot(inv,row==3?x:9+row*9+x,72+x*18,row==3?199:141+row*18));
         addDataSlots(data);
         if(post!=null){post.open(true);refresh();}
     }
@@ -84,12 +85,12 @@ final class MailMenu extends AbstractContainerMenu {
         if(post!=null)post.open(false);
     }
     @Override public void clicked(int index,int button,ClickType type,Player p){
-        if(index>=12&&index<16){
+        if(index>=PAPERS&&index<PLAYER){
             if(post!=null&&stillValid(p)&&type==ClickType.PICKUP){
                 var sample=getCarried();
-                if(button==1&&sample.isEmpty())post.edit(index-12,ItemStack.EMPTY);
+                if(button==1&&sample.isEmpty())post.edit(index-PAPERS,ItemStack.EMPTY);
                 else if(button==0&&!sample.isEmpty()){
-                    int i=index-12;
+                    int i=index-PAPERS;
                     var note=post.notes[i];
                     if(note==null){post.edit(i,sample.copy());post.drafting[i]=true;post.refresh();}
                     else if(note.key.isEmpty()&&post.tickets[i]==null&&note.add(sample,sample.getCount())){
@@ -103,12 +104,12 @@ final class MailMenu extends AbstractContainerMenu {
         super.clicked(index,button,type,p);
     }
     @Override public ItemStack quickMoveStack(Player p,int i){
-        if(i<0||i>=slots.size()||i>=12&&i<16||!stillValid(p))return ItemStack.EMPTY;
+        if(i<0||i>=slots.size()||i>=PAPERS&&i<PLAYER||!stillValid(p))return ItemStack.EMPTY;
         var slot=getSlot(i);
         var stack=slot.getItem();
         if(stack.isEmpty())return ItemStack.EMPTY;
         var before=stack.copy();
-        if(!(i<12?moveItemStackTo(stack,16,52,true):moveItemStackTo(stack,0,6,false)))return ItemStack.EMPTY;
+        if(!(i<PAPERS?moveItemStackTo(stack,PLAYER,slots.size(),true):moveItemStackTo(stack,0,OUT,false)))return ItemStack.EMPTY;
         if(stack.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();
         return before;
     }

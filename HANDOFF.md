@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Logistics 0.1.34** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
+**Logistics 0.1.35** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
 
@@ -10,7 +10,9 @@
 
 **Confirmed in game.** Farmer-to-coop seed delivery passed on Farming 0.7.36 and Logistics 0.1.34. The warehouse gets first chance, then an automatic chicken_feed shortage of at least 32 goes to one wheat farmer. Temporary supplier letters expire or reset on reload. Original orders and physical cargo persist. No social simulation.
 
-**In progress.** Player saw overflow running one stack per trip on 0.7.37. Use available cargo slots and expand outgoing mailbox to nine, preserving thresholds, supplier letters and reserves.
+**Next test — Farming 0.7.38 and Logistics 0.1.35.** Player saw overflow begin on 0.7.37 but one stack per trip. SurplusTrip now loads eligible full stacks from the reached unit up to free cargo and outgoing slots. Mailbox widened to nine outgoing, six incoming, four papers. One direct supplier letter stays exact. Same 90% start and 50% stop by occupied linked slots. Java parsing and isolated simulations passed including occupied cargo, blocked deposit, and reserve changes. Full builds and gameplay pending.
+
+With an empty pack and outbox, 25 full wheat stacks in a single linked chest, no wheat goal or Keep, expect nine in the first trip, 16 left, then three more as outbox space opens, 13 left. Verify requests and shift-click after slot changes.
 
 Work in small chunks with one specific test per build.
 

@@ -91,7 +91,7 @@ final class Mailbox extends Block implements EntityBlock {
         if(rng.nextBoolean())l.addParticle(ParticleTypes.SMOKE,v.x,v.y,v.z,0,0,0);
     }
     static final class Post extends BlockEntity {
-        final SimpleContainer out=new SimpleContainer(MailSignal.SLOTS),in=new SimpleContainer(MailSignal.SLOTS);
+        final SimpleContainer out=new SimpleContainer(MailMenu.OUT),in=new SimpleContainer(MailSignal.SLOTS);
         // Single-item markers keep the legacy signal and save layout. Never expose them to extraction or drops.
         final SimpleContainer requests=new SimpleContainer(MailSignal.REQUESTS);
         private int readers;
