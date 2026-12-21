@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Next test in Neo Testing.** Build Core 0.1.10 first, then Farming 0.7.44, Mining 0.7.15 and Logistics 0.1.39. Check shared read-only cargo screens (2, 9 and 27 slots), live item changes and courier routes around empty racks. Java parsing, layout bounds and isolated rack orientation checks passed. Full build and gameplay pending.
+**In progress.** Sheep Herder breeding wheat via warehouse and direct Farmer delivery. Preserve Keep and wool color decisions. Dye is separate. Player reports the previous worker inventory and rack update looks good.
 
 **Previous test.** Player reported Farming 0.7.43 and Logistics 0.1.38 looked good.
 
