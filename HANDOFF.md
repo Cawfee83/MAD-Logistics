@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**Current work.** Player reports things flowing after wheat goal diagnosis. Extend warehouse-first feed deliveries to Cow Handler wheat, preserve exact rations, inventory protections and separate seed orders.
+
 **Logistics 0.1.35** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
