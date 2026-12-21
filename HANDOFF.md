@@ -6,9 +6,9 @@
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
 
-**Next test only — Chicken Keeper.** Farming 0.7.34 and Logistics 0.1.32. Use a current resident coop, assigned mailbox, 4 adult chickens, range 4–8, breeding and unlimited egg collection enabled. Empty feed bins, chest and keeper, Keep 0. Expect one 8-wheat-seed paper, pickup, delivery and feeding. Check the first cycle only.
+Chicken Keeper 0.7.34 / 0.1.32 passed in game including the 8-seed order. Next implement a 64-seed reserve with refill at 10 usable, keep exact feeding, and adapt worker stair and drop guards for couriers. Local overflow and direct supplier routing are proposals only.
 
-ChickenMail orders wheat seeds only, credits eligible locally available alternative pairs and uses the existing coop batch preview without changing allocations. A separate chicken_feed key keeps farmer and player papers independent. Java 21 parsing and stub tests passed for ration arithmetic, blocked approach, single posting, pickup and seed paper reductions. Full NeoForge builds and live tests pending. Work in small chunks with one specific test per build.
+Work in small chunks with one specific test per build.
 
 **Chest-first exports.** SurplusTrip handles ordinary stackable harvests, composter bone meal, livestock stock outputs, kept stackable catches and selected logs at mailbox-linked resident sites. Require one full standard stack from a single reached storage unit above protected needs. Recheck on arrival. Use persisted cargo on interruption. Keep direct RS separate. WorkerMail trims only automatic farmer seed lines and limits worker outbound deposits to whole stacks. Cargo leaves full stacks if the warehouse lacks room. Manual partial offers and inbound requests can still be small. Java 21 parsing and isolated simulated batching, seed revision and capacity checks passed. Full builds and gameplay pending.
 
