@@ -12,7 +12,9 @@
 
 **Cow pass.** Player confirmed direct delivery after toggling Breeding to reset a manually emptied batch. Keep trough recovery on backlog.
 
-**Next test — Pig Handler, Farming 0.7.42 with Logistics 0.1.37.** Assigned resident pigsty, four adults, range 4–8, Auto, breeding and culling on, unlimited pork, all feed Keep 0. Empty worker, troughs, local food and warehouse feed. Toggle breeding off/on if manually emptied. Verify one 64 total Carrots OR Potatoes OR Beetroot paper. With no eligible supplier active, add 16 carrots and 16 potatoes to warehouse, verify 32 outstanding after delivery. Add 32 beetroot to close it.
+**Gameplay pass.** Mixed pig feed test worked as planned on Farming 0.7.42 / Logistics 0.1.37.
+
+**In progress.** Trace chest sounds, correct board approaches and add controller speed upgrades.
 
 pig_feed shares one count, honors per-food Keep, refills at 10 or fewer usable during breeding demand. Warehouse first, then one matching crop supplier for 32+ missing. Java parsing and isolated tests passed for mixed credit, duplicate prevention, crop selection, two runners, cow/coop and overflow. Full builds and gameplay pending.
 
