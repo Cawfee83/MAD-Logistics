@@ -10,7 +10,9 @@
 
 **Confirmed in game.** Farmer-to-coop seed delivery passed on Farming 0.7.36 and Logistics 0.1.34. The warehouse gets first chance, then an automatic chicken_feed shortage of at least 32 goes to one wheat farmer. Temporary supplier letters expire or reset on reload. Original orders and physical cargo persist. No social simulation.
 
-**Next test — Cow Handler, Farming 0.7.41 with Logistics 0.1.36.** Empty warehouse wheat, active wheat farmer with 64 surplus above protected stock, current resident Cow Barn, both mailboxes assigned. Four adults, range 4–8, Auto, breeding, culling and unlimited beef demand, wheat Keep 0, empty handler, troughs and barn wheat. Expect one 64 wheat order via farmer, eight allocated to breeding, 56 spare. No milk buckets needed for this test.
+**Cow pass.** Player confirmed direct delivery after toggling Breeding to reset a manually emptied batch. Keep trough recovery on backlog.
+
+**In progress.** One pig feed paper, carrots OR potatoes OR beetroot, one shared quantity, mixed warehouse and matching farm suppliers.
 
 Shared feed mail uses separate cow_feed and chicken_feed orders. Refill at 10 or fewer usable during breeding demand. Warehouse first, then one matching supplier letter for 32+ missing. Item-specific reservation in mixed outbox. Rations, culling and milking unchanged. Java parsing and isolated simulations passed for cow and chicken mail, protected stock, two runners, mixed products and cancellation. Full build and gameplay pending.
 
