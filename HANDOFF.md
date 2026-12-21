@@ -2,47 +2,24 @@
 
 ## Resume here
 
-**Next test.** Farming 0.7.45 + Logistics 0.1.40. Sheep breeding requests wheat to 64 usable at ≤10, respecting Keep, trough coverage and color planning. Warehouse first, then direct Farmer for ≥32 outstanding. Test with two sheep, cap 8, colors and culling off, empty trough and warehouse, surplus Farmer wheat. No dye orders. Isolated routing and demand checks passed. NeoForge build and gameplay pending.\n\n**Previous test.** Player reported inventory and rack changes looked good.
+**Logistics 0.1.40** on `main` at `b11001f0` (last code change). NeoForge 1.21.1, Java 21. No release or merge requested.
 
-**Previous test.** Player reported Farming 0.7.43 and Logistics 0.1.38 looked good.
+**Next session — sheep wheat delivery.** Workshop 1.1 → Pull from GitHub first → Farming 0.7.45 and Logistics 0.1.40 → Neo Testing only. Core 0.1.10 and Mining 0.7.15 can stay installed. Sheep code is pushed. Java parsing and isolated demand and routing checks passed. Workshop build and in-game result are unconfirmed.
 
-**Logistics 0.1.38** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
+1. During work hours, use a powered standalone Sheep Barn with an assigned mailbox and no RS connection. Set two adult sheep, cap 8, Breeding on, Culling and Color Management off.
+2. Set wheat Keep to 0. Clear wheat from the herder, barn storage, inbox, trough and warehouse. Leave the wheat Farmer at least 128 surplus wheat above reserves with an assigned mailbox.
+3. Expect one 64-wheat request, a courier taking the order to the Farmer, direct delivery to the Sheep Barn, then feeding and breeding. Confirm the request clears. Record the player's result before moving on to dye.
 
-**Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
+**Previous checkpoint.** Player reported the worker inventory and empty rack update looked good on Core 0.1.10, Farming 0.7.44, Logistics 0.1.39 and Mining 0.7.15. Shared view-only cargo screens retain 2, 9 or 27 slots. Couriers avoid empty chest bays without preventing chest placement.
 
-**Chicken Keeper passed** on 0.7.34 / 0.1.32. The 8-seed ration caused small orders. Farming 0.7.35 now replenishes usable feed to 64 at 10 or less during breeding demand. Existing orders keep their remaining balance above 10. Feeding allocations unchanged. Logistics 0.1.33 adapts the farmhand uphill stair controller, two-block path drop limit and grounded edge guard. Java parsing and stub mail/batching tests passed. No full NeoForge build or movement test here.
+## Autonomous logistics checkpoint
 
-**Confirmed in game.** Farmer-to-coop seed delivery passed on Farming 0.7.36 and Logistics 0.1.34. The warehouse gets first chance, then an automatic chicken_feed shortage of at least 32 goes to one wheat farmer. Temporary supplier letters expire or reset on reload. Original orders and physical cargo persist. No social simulation.
-
-**Cow pass.** Player confirmed direct delivery after toggling Breeding to reset a manually emptied batch. Keep trough recovery on backlog.
-
-**Gameplay pass.** Mixed pig feed test worked as planned on Farming 0.7.42 / Logistics 0.1.37.
-
-
-
-pig_feed shares one count, honors per-food Keep, refills at 10 or fewer usable during breeding demand. Warehouse first, then one matching crop supplier for 32+ missing. Java parsing and isolated tests passed for mixed credit, duplicate prevention, crop selection, two runners, cow/coop and overflow. Full builds and gameplay pending.
-
-Player reports things flowing after diagnosing wheat stock goal. No confirmed speed bug. Overflow uses free cargo slots and nine outgoing slots, begins at 90% occupied Home slots and stops at half. Direct letters bypass thresholds.
-
-Work in small chunks with one specific test per build.
-
-**Chest-first exports.** SurplusTrip handles ordinary stackable harvests, composter bone meal, livestock stock outputs, kept stackable catches and selected logs at mailbox-linked resident sites. Require one full standard stack from a single reached storage unit above protected needs. Recheck on arrival. Use persisted cargo on interruption. Keep direct RS separate. WorkerMail trims only automatic farmer seed lines and limits worker outbound deposits to whole stacks. Cargo leaves full stacks if the warehouse lacks room. Manual partial offers and inbound requests can still be small. Java 21 parsing and isolated simulated batching, seed revision and capacity checks passed. Full builds and gameplay pending.
-
-**Prior test still relevant.** Check the board from inside the existing hall. It should turn inward on its next loaded refresh. Right-click for an independent parchment list. Follow a courier indoors and verify writing at the post. Test reload, a blocked writing spot and teardown.
-
-**0.1.30 correction.** The player liked the 0.1.29 model, pencil and writing but the board was on the wrong face. Keep the artwork, place the board inside and use a dedicated menu and screen. Identify the requester explicitly, distinguish manual player papers and show total and outstanding quantities. The controller retains Overview, Storage and Couriers only. Hall.boardFace() and writingSpot() align the interaction and courier for each rotation. Java 21 source parsing, isolated geometry checks and request simulation passed. Full build and gameplay still pending.
-
-**Active requests.** The player chose the front spruce post at Hall.at(5,1,0). Only the original protected upright post is upgraded. Board opens its own RequestMenu and RequestScreen. Pending pickup previews are for player testing only. Dispatch still requires physical pickup. Collected papers show couriers, delivered and packed counts, remaining demand, and approved compost alternatives in points. Loaded assigned sites in range supply previews. Unloaded ticket destinations show coordinates. Board marking follows recorded orders. A timed fallback allows indoor registration if the writing spot is blocked. No contributions, priority editing or supplier letters yet.
-
-For 0.1.29, Java 21 parsed 14 changed Java files. A temporary stub simulation passed for two sites, multiline orders, packed stock, unloaded destinations, pagination and completion. Checked board JSON layers in all four rotations. Added HallCheck assertions. Player screenshot confirmed the 0.1.29 board appeared in game.
-
-**Confirmed in game.** Gary empties the whole mailbox in one visit. Two couriers worked together on a delivery.
-
-**Shared seed demand.** Phil’s first 128-seed paper appeared fulfilled and he requested 32 more. Gary received seeds after the player unchecked them and restocked the warehouse. The previous input save did not invalidate an existing ticket.
-
-**Also verify the prior seed fix.** Leave wheat seeds unchecked at the composter, inspect its existing paper and restock seeds. Verify no new seeds arrive there. Check packed cargo returns and approved alternatives remain. Farming filters saved papers on input save and every second while loaded. Logistics replaces affected tickets, preserving remaining points and Keep credit, or clears empty papers. Player papers and delivered inventory stay untouched. Phil now orders the uncovered planting demand independently of carry capacity. Java 21 stub checks passed for seven ticket phases and the 160-plot case. Full build and in-game checks pending.
-
-**Later check.** Watch a third visitor approach a busy mailbox. Verify the workers take turns at the envelope and resume their routes without getting stuck.
+- Sheep use `sheep_feed` for wheat. At 10 or fewer usable, top up to 64 while breeding needs feed. Respect Keep, carried wheat, existing deliveries, trough coverage and wool birth planning. No dye orders. Warehouse stock takes priority. Direct Farmer dispatch requires at least 32 outstanding.
+- Player confirmed direct chicken, cow and mixed pig feed routes. Pig feed accepts carrots OR potatoes OR beetroot toward one total. Manually emptying a cow trough mid-batch required cycling Breeding off and on. Recovery remains open.
+- Gary emptied the mailbox and two couriers cooperated. Keep disabled compost inputs out of outstanding demand. Retest cancellation and a third visitor queue when changing mail handling.
+- Workers retain production locally. SurplusTrip starts at 90% occupied Home slots and drains toward 50% using free cargo and outgoing slots. Protect local needs, use full stacks for normal overflow and let explicit supplier letters bypass overflow thresholds. A met wheat stock goal explained the Farmer stopping. No confirmed speed bug.
+- Player reported the population and warehouse changes looked good on Farming 0.7.43 and Logistics 0.1.38. Population supports direct entry and Shift ±5. Warehouse has four upgrade slots, up to 300% work and 150% travel. Inventory scans are silent. Rack sounds require courier proximity.
+- The interior board has a separate UI, writing and pencil. Preserve the approach through the doorway before turning toward the board. Check rotation, blocked writing positions and reload when changing it.
 
 ## MAD Workshop • Windows
 
