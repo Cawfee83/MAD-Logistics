@@ -178,7 +178,7 @@ final class SupplyBook {
     }
     private boolean dispatch(Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i){
         var note=p.notes[o.slot];
-        if(o.runners!=0||!(note.key.equals("chicken_feed")||note.key.equals("cow_feed")||note.key.equals("pig_feed")))return false;
+        if(o.runners!=0||!(note.key.equals("chicken_feed")||note.key.equals("cow_feed")||note.key.equals("sheep_feed")||note.key.equals("pig_feed")))return false;
         var src=supplier(o,sites,now);
         if(src==null){
             clearSource(o,null);

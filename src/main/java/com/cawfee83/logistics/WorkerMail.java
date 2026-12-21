@@ -142,6 +142,9 @@ public final class WorkerMail {
             p.setChanged();
         }
     }
+    public static void trimSheepWheat(BlockEntity worker,int deficit){
+        trimSeeds(worker,"sheep_feed",net.minecraft.world.item.Items.WHEAT,deficit);
+    }
     public static void trimCowWheat(BlockEntity worker,int deficit){
         trimSeeds(worker,"cow_feed",net.minecraft.world.item.Items.WHEAT,deficit);
     }

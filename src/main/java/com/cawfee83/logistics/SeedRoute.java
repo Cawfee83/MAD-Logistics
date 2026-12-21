@@ -12,7 +12,7 @@ public final class SeedRoute {
     ItemStack sample(){return new ItemStack(product);}
     ItemStack offer(OrderNote note){
         Item food=crop==Items.BEETROOT_SEEDS?Items.BEETROOT:crop;
-        if(crop==Items.WHEAT_SEEDS&&note.key.equals("cow_feed"))food=Items.WHEAT;
+        if(crop==Items.WHEAT_SEEDS&&(note.key.equals("cow_feed")||note.key.equals("sheep_feed")))food=Items.WHEAT;
         var sample=new ItemStack(food);
         return note.wanted(sample)>0?sample:ItemStack.EMPTY;
     }

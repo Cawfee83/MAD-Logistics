@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**In progress.** Sheep Herder breeding wheat via warehouse and direct Farmer delivery. Preserve Keep and wool color decisions. Dye is separate. Player reports the previous worker inventory and rack update looks good.
+**Next test.** Farming 0.7.45 + Logistics 0.1.40. Sheep breeding requests wheat to 64 usable at ≤10, respecting Keep, trough coverage and color planning. Warehouse first, then direct Farmer for ≥32 outstanding. Test with two sheep, cap 8, colors and culling off, empty trough and warehouse, surplus Farmer wheat. No dye orders. Isolated routing and demand checks passed. NeoForge build and gameplay pending.\n\n**Previous test.** Player reported inventory and rack changes looked good.
 
 **Previous test.** Player reported Farming 0.7.43 and Logistics 0.1.38 looked good.
 
