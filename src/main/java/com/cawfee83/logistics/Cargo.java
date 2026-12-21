@@ -121,7 +121,7 @@ final class Cargo {
     // Recheck the source after walking and after the chest animation.
     int fetch(Warehouse.Record home,ServerLevel level,Courier c,ItemStack want,int limit){
         long now=level.getGameTime();
-        if(aisle!=null&&now<recheck&&!c.walk(aisle,1.2))return 0;
+        if(aisle!=null&&now<recheck&&!c.walk(aisle,c.workSpeed(1.2)))return 0;
         var rack=source(level,home.hall(),want);
         if(rack==null){aisle=null;opening=null;return -1;}
         if(!ready(home,level,c,rack,now))return 0;
@@ -149,21 +149,21 @@ final class Cargo {
     private boolean ready(Warehouse.Record home,ServerLevel level,Courier c,Rack rack,long now){
         aisle=rack.aisle;
         recheck=now+60;
-        if(!c.walk(aisle,1.2)){opening=null;return false;}
+        if(!c.walk(aisle,c.workSpeed(1.2))){opening=null;return false;}
         var pair=rack.pair;
         var a=pair.a();var b=pair.b();
         c.getLookControl().setLookAt((a.getX()+b.getX()+1)*.5,a.getY()+.6,(a.getZ()+b.getZ()+1)*.5,60,40);
-        home.crew.visits.touch(level,pair);
+        home.crew.visits.touch(level,pair,c);
         if(!pair.equals(opening)){
             opening=pair;
-            depositAt=now+20;
+            depositAt=now+c.workTicks(20);
         }
         if(now<depositAt)return false;
         return true;
     }
     int deliver(Warehouse.Record home,ServerLevel level,Courier c){
         long now=level.getGameTime();
-        if(aisle!=null&&now<recheck&&!c.walk(aisle,1.2))return 16;
+        if(aisle!=null&&now<recheck&&!c.walk(aisle,c.workSpeed(1.2)))return 16;
         if(now<retry)return 17;
         // Resolve the actual chest again on arrival. A player may have filled or removed it.
         var move=find(level,home.hall());

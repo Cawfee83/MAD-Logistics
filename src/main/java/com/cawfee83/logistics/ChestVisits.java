@@ -10,18 +10,26 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 /** Both halves share one visual visit. Never modify the vanilla player opener count. */
 final class ChestVisits {
     record Pair(BlockPos a,BlockPos b){}
-    private final Map<Pair,Long> open=new HashMap<>();
+    private record Visit(long until,Courier courier){}
+    private final Map<Pair,Visit> open=new HashMap<>();
 
-    void touch(ServerLevel level,Pair pair){
-        boolean first=open.put(pair,level.getGameTime()+15)==null;
+    private static boolean nearby(ServerLevel level,Pair pair,Courier c){
+        if(c==null||!c.isAlive()||!c.onRoster()||c.level()!=level)return false;
+        double dx=c.getX()-pair.a().getX()-.5,dz=c.getZ()-pair.a().getZ()-.5;
+        double dy=pair.a().getY()-c.getY();
+        return dx*dx+dz*dz<=4&&dy>=-.6&&dy<=3.6;
+    }
+    void touch(ServerLevel level,Pair pair,Courier c){
+        if(!nearby(level,pair,c))return;
+        boolean first=open.put(pair,new Visit(level.getGameTime()+15,c))==null;
         if(first)signal(level,pair,true,true);
     }
     void tick(ServerLevel level,boolean ending){
         var it=open.entrySet().iterator();
         while(it.hasNext()){
             var entry=it.next();
-            boolean keep=!ending&&level.getGameTime()<entry.getValue();
-            signal(level,entry.getKey(),keep,!keep);
+            boolean keep=!ending&&level.getGameTime()<entry.getValue().until();
+            signal(level,entry.getKey(),keep,!keep&&!ending&&nearby(level,entry.getKey(),entry.getValue().courier()));
             if(!keep)it.remove();
         }
     }

@@ -14,6 +14,11 @@ import static com.cawfee83.logistics.WarehouseStyle.*;
 @EventBusSubscriber(modid=Logistics.ID,value=Dist.CLIENT)
 public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu>{
     private int page;
+    private Button remove;
+    private void updateRemoval(){
+        if(remove!=null){remove.visible=page==3;remove.active=remove.visible&&menu.value(15)>0;}
+    }
+    @Override protected void containerTick(){super.containerTick();updateRemoval();}
     @SubscribeEvent public static void register(RegisterMenuScreensEvent e){e.register(Logistics.MENU.get(),WarehouseScreen::new);
         e.register(Logistics.REQUEST_MENU.get(),RequestScreen::new);
         e.register(Logistics.PACK_MENU.get(),PackScreen::new);
@@ -24,17 +29,26 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
     }
     @Override protected void init(){
         super.init();
-        String[] names={"Overview","Storage","Couriers"};
-        for(int i=0;i<3;i++){
+        String[] names={"Overview","Storage","Couriers","Upgrades"};
+        for(int i=0;i<4;i++){
             int tab=i;
-            addRenderableWidget(new Button(leftPos+8+i*96,topPos+23,92,18,Component.literal(names[i]),b->page=tab,supplier->supplier.get()){
+            addRenderableWidget(new Button(leftPos+8+i*72,topPos+23,68,18,Component.literal(names[i]),b->{page=tab;updateRemoval();},supplier->supplier.get()){
                 @Override protected void renderWidget(GuiGraphics g,int x,int y,float t){
                     boolean selected=page==tab;
-                    outline(g,getX(),getY(),92,18,4,selected||isHovered()?GOLD:LINE,selected?0xff57422e:CARD);
-                    g.drawCenteredString(WarehouseScreen.this.font,getMessage(),getX()+46,getY()+5,selected?GOLD:TEXT);
+                    outline(g,getX(),getY(),68,18,4,selected||isHovered()?GOLD:LINE,selected?0xff57422e:CARD);
+                    g.drawCenteredString(WarehouseScreen.this.font,getMessage(),getX()+34,getY()+5,selected?GOLD:TEXT);
                 }
             });
         }
+        remove=addRenderableWidget(new Button(leftPos+80,topPos+169,140,18,Component.literal("Remove Speed Upgrade"),b->{
+            if(minecraft!=null&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,0);
+        },supplier->supplier.get()){
+            @Override protected void renderWidget(GuiGraphics g,int x,int y,float t){
+                outline(g,getX(),getY(),140,18,4,active&&isHovered()?GOLD:LINE,CARD);
+                g.drawCenteredString(WarehouseScreen.this.font,getMessage(),getX()+70,getY()+5,active?TEXT:MUTED);
+            }
+        });
+        updateRemoval();
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
         outline(g,leftPos,topPos,imageWidth,imageHeight,8,EDGE,BACK);
@@ -46,6 +60,23 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         label(g,title.getString(),10,9,GOLD);
         boolean on=menu.value(10)!=0; String status=on?"ONLINE":"OFFLINE";
         label(g,status,290-font.width(status),9,on?GREEN:RED);
+        if(page==3){
+            int count=menu.value(15);
+            label(g,"Courier Movement",12,58,TEXT);
+            label(g,Math.round(Warehouse.travel(count)*100)+"%",241,58,CYAN);
+            label(g,"Mail and Rack Work",12,75,TEXT);
+            label(g,Math.round(Warehouse.rate(count)*100)+"%",241,75,CYAN);
+            label(g,"Use a MAD Speed Upgrade on the controller.",12,94,MUTED);
+            g.drawCenteredString(font,"MAD Speed Upgrades: "+count+"/4",150,113,GOLD);
+            for(int i=0;i<4;i++){
+                int dx=91+30*i;
+                outline(g,dx,128,27,25,3,i<count?GOLD:LINE,i<count?CARD:INSET);
+                if(i<count)g.renderItem(new net.minecraft.world.item.ItemStack(Warehouse.speedItem()),dx+5,132);
+                else g.drawCenteredString(font,""+(i+1),dx+13,136,MUTED);
+            }
+            label(g,on?"Applies to all active couriers":"Power required for courier work",10,201,on?GOLD:MUTED);
+            return;
+        }
         if(n<0){label(g,"Warehouse partially unloaded",12,60,RED);return;}
         if(page==0){
             label(g,"Installed Double Chests",14,58,GOLD);

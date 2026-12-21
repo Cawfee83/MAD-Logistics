@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Logistics 0.1.37** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
+**Logistics 0.1.38** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
 
@@ -14,7 +14,7 @@
 
 **Gameplay pass.** Mixed pig feed test worked as planned on Farming 0.7.42 / Logistics 0.1.37.
 
-**In progress.** Trace chest sounds, correct board approaches and add controller speed upgrades.
+**Next test.** Right-click built controller with up to four Core Speed Upgrades. Check Upgrades removal and reload, work up to 300%, travel capped at 150%. Watch staged approach to board from doorway and listen for chest sounds only near rack visits. Isolated sound and rate checks passed. NeoForge build and gameplay pending.
 
 pig_feed shares one count, honors per-food Keep, refills at 10 or fewer usable during breeding demand. Warehouse first, then one matching crop supplier for 32+ missing. Java parsing and isolated tests passed for mixed credit, duplicate prevention, crop selection, two runners, cow/coop and overflow. Full builds and gameplay pending.
 

@@ -53,8 +53,10 @@ final class Warehouse extends Block implements EntityBlock {
         };
     }
     @Override protected void onRemove(BlockState s,Level level,BlockPos pos,BlockState next,boolean moving){
-        if(!next.is(this)&&level instanceof ServerLevel server&&level.getBlockEntity(pos) instanceof Record home)
+        if(!next.is(this)&&level instanceof ServerLevel server&&level.getBlockEntity(pos) instanceof Record home){
             for(var cargo:home.crew.cargo)Containers.dropContents(server,pos,cargo.pack);
+            if(home.upgrades>0)popResource(server,pos,new ItemStack(speedItem(),home.upgrades));
+        }
         super.onRemove(s,level,pos,next,moving);
     }
     @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new Record(p,s);}
@@ -65,7 +67,34 @@ final class Warehouse extends Block implements EntityBlock {
         text.add(Component.literal("Arrows move • R rotates • Enter saves plan • Esc cancels"));
         text.add(Component.literal("Power with a redstone block directly underneath."));
     }
+    static Item speedItem(){return com.cawfee83.mad_core.MadCore.SPEED_UPGRADE.get();}
+    static double rate(int count){return com.cawfee83.mad_core.MadCore.workMultiplier(count);}
+    static double travel(int count){return Math.min(1.5,1+(rate(count)-1)*.25);}
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack,BlockState state,Level l,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
+        if(!stack.is(speedItem()))return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if(l instanceof ServerLevel server){
+            if(!(server.getBlockEntity(pos) instanceof Record home)||!home.canUpgrade(p))return ItemInteractionResult.FAIL;
+            if(home.upgrades<4){
+                home.upgrades++;stack.consume(1,p);home.setChanged();
+            }
+            p.displayClientMessage(Component.literal("MAD Speed Upgrades: "+home.upgrades+"/4"),true);
+        }
+        return ItemInteractionResult.SUCCESS;
+    }
     static final class Record extends BlockEntity {
+        int upgrades;
+        boolean canUpgrade(Player p){
+            return built&&!isRemoved()&&allowed(p)&&p.mayBuild()&&!p.isSpectator()&&p.level()==level
+                &&level.getBlockEntity(worldPosition)==this&&level.mayInteract(p,worldPosition);
+        }
+        void removeUpgrade(Player p){
+            if(!canUpgrade(p)||upgrades==0)return;
+            upgrades--;setChanged();
+            if(!p.getAbilities().instabuild){
+                var item=new ItemStack(speedItem());
+                if(!p.getInventory().add(item))p.drop(item,false);
+            }
+        }
         final Crew crew=new Crew();
         @Override public void setRemoved(){
             if(level instanceof ServerLevel server)crew.visits.tick(server,true);
@@ -93,7 +122,7 @@ final class Warehouse extends Block implements EntityBlock {
         Hall hall(){return new Hall(raisedController?worldPosition.below():worldPosition,Rotation.values()[facing],raisedController,rearRail);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
-            crew.save(tag,r);
+            crew.save(tag,r);tag.putInt("SpeedUpgrades",upgrades);
             tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(planned!=null){
@@ -105,7 +134,7 @@ final class Warehouse extends Block implements EntityBlock {
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
-            crew.load(tag,r);
+            crew.load(tag,r);upgrades=Math.clamp(tag.getInt("SpeedUpgrades"),0,4);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
             facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");raisedController=tag.getBoolean("RaisedController");rearRail=tag.getBoolean("RearRail");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
@@ -238,6 +267,7 @@ final class Warehouse extends Block implements EntityBlock {
             }
         }
         Record result=(Record)l.getBlockEntity(destination);
+        if(undo&&result.upgrades>0){popResource(l,destination,new ItemStack(speedItem(),result.upgrades));result.upgrades=0;}
         result.rearRail=!undo&&h.rearRail();
         result.raisedController=!undo&&h.raisedController();result.raisedStairs=!undo;result.original=saved;result.built=!undo;result.until=0;
         result.facing=h.rotation().ordinal();result.origin=undo?null:initial.root();

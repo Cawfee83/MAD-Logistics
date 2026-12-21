@@ -41,7 +41,7 @@ final class Patrol {
         if(state!=SUPPLY||!box.equals(goal)){start(c,SUPPLY,box,now);until=0;}
         if(waitTurn(c,now,budget)){until=0;return now-waitingSince>140?-1:0;}
         if(atMailbox(c)){
-            if(until==0)until=now+20;
+            if(until==0)until=now+c.workTicks(20);
             return now>=until?1:0;
         }
         until=0;
@@ -61,7 +61,8 @@ final class Patrol {
         var pos=hall.board();
         var feet=hall.writingSpot();
         if(approachUntil==0){
-            start(c,BOARD,feet,now);
+            // Clear the threshold before turning across the inside of the doorpost.
+            start(c,BOARD,hall.at(6,0,2),now);
             approachUntil=now+600;
         }
         if(approachUntil<0||now>=approachUntil||now-progressAt>180
@@ -70,7 +71,11 @@ final class Patrol {
             if(recall(c,hall,index,reports,budget))return 19;
             approachUntil=0;return 0;
         }
-        if(writingUntil!=0&&!near(c,feet,.32)){c.writing(false);writingUntil=0;}
+        if(!goal.equals(feet)){
+            if(!near(c,goal,.8)){travel(c,now,budget);return 19;}
+            start(c,BOARD,feet,now);
+        }
+        if(writingUntil!=0&&!near(c,feet,.55)){c.writing(false);writingUntil=0;}
         if(!near(c,feet,2.2)){travel(c,now,budget);return 19;}
         progressAt=now;
         if(occupied&&!c.writing()){c.getNavigation().stop();return 19;}
@@ -78,14 +83,14 @@ final class Patrol {
             ||!c.level().getBlockState(feet.above()).getCollisionShape(c.level(),feet.above()).isEmpty()){
             approachUntil=now;return 19;
         }
-        if(!near(c,feet,.32)){
+        if(!near(c,feet,.55)){
             if(!c.walk(feet,1.1))return 19;
             var center=Vec3.atBottomCenterOf(feet);
             c.getMoveControl().setWantedPosition(center.x,center.y,center.z,.65);
             return 19;
         }
         c.getNavigation().stop();
-        if(writingUntil==0)writingUntil=now+30;
+        if(writingUntil==0)writingUntil=now+c.workTicks(30);
         c.writing(true);
         if(now<writingUntil)return BOARD;
         c.writing(false);
@@ -194,7 +199,7 @@ final class Patrol {
                 if(state==INSPECT)start(c,RUN,goal,now);
             }else if(state==RUN){
                 start(c,INSPECT,goal,now);
-                until=now+40;
+                until=now+c.workTicks(40);
                 return INSPECT;
             }else if(now<until)return INSPECT;
             else{
@@ -335,7 +340,7 @@ final class Patrol {
         // the last nodes, widening for detours if progress has stalled.
         nav.stop();
         int range=now-progressAt>80?40:24;
-        var leg=nav.createPath(destination,mail?0:1,range);
+        var leg=nav.createPath(destination,mail||state==BOARD?0:1,range);
         searchAt=now+20;
         if(leg==null||leg.getNodeCount()<2){searchAt=now+50;return true;}
         for(int i=0;i<leg.getNodeCount();i++){
@@ -344,7 +349,8 @@ final class Patrol {
                 return headingHome();
             }
         }
-        nav.moveTo(leg,Stroll.speed(state==RUN||state==HOME||state==SUPPLY||state==BOARD));
+        boolean active=state==RUN||state==HOME||state==SUPPLY||state==BOARD;
+        nav.moveTo(leg,active?c.workSpeed(Stroll.speed(true)):Stroll.speed(false));
         return true;
     }
 }
