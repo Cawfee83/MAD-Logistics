@@ -2,11 +2,15 @@
 
 ## Resume here
 
-**Logistics 0.1.32** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `5f22e8ae`. No release or merge requested.
+**Logistics 0.1.33** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
 
-Chicken Keeper 0.7.34 / 0.1.32 passed in game including the 8-seed order. Next implement a 64-seed reserve with refill at 10 usable, keep exact feeding, and adapt worker stair and drop guards for couriers. Local overflow and direct supplier routing are proposals only.
+**Chicken Keeper passed** on 0.7.34 / 0.1.32. The 8-seed ration caused small orders. Farming 0.7.35 now replenishes usable feed to 64 at 10 or less during breeding demand. Existing orders keep their remaining balance above 10. Feeding allocations unchanged. Logistics 0.1.33 adapts the farmhand uphill stair controller, two-block path drop limit and grounded edge guard. Java parsing and stub mail/batching tests passed. No full NeoForge build or movement test here.
+
+**Next check in Neo Testing.** Build Farming and Logistics. Same empty resident coop, Keep 0, four adults, range 4–8, empty troughs, breeding and unlimited eggs. Expect 64 requested, 8 allocated and 56 left. Watch a courier take stairs both ways beside a 3–5 block drop.
+
+**Design discussion only.** Consider warehouse-first sourcing, then supplier papers for the outstanding balance with protected reserves and direct mailbox delivery. Prove this before changing full-stack exports to near-full overflow. Cow Handler still pending.
 
 Work in small chunks with one specific test per build.
 

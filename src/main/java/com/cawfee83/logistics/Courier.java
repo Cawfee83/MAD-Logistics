@@ -37,12 +37,68 @@ public final class Courier extends PathfinderMob {
 
     public Courier(EntityType<? extends Courier> type,Level world){
         super(type,world);
+        moveControl=new net.minecraft.world.entity.ai.control.MoveControl(this){
+            @Override public void tick(){
+                // Like the miner, walk uphill using collision step-up instead of
+                // jumping at a path node above the next half tread.
+                if(operation==Operation.MOVE_TO&&wantedY>=mob.getY()&&mob.onGround()){
+                    double dx=wantedX-mob.getX(),dz=wantedZ-mob.getZ();
+                    double length=Math.hypot(dx,dz);
+                    if(length>.01&&uphillStair(dx/length,dz/length)){
+                        operation=Operation.WAIT;
+                        float yaw=(float)(net.minecraft.util.Mth.atan2(dz,dx)*180/Math.PI)-90;
+                        mob.setYRot(rotlerp(mob.getYRot(),yaw,90));
+                        mob.setSpeed((float)(speedModifier*mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)));
+                        mob.setJumping(false);
+                        return;
+                    }
+                }
+                super.tick();
+            }
+        };
+
         if(getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground){
             ground.setCanOpenDoors(true);
             goalSelector.addGoal(1,new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this,true));
         }
         setPersistenceRequired();
         setInvulnerable(true);
+    }
+    private boolean uphillStair(double dx,double dz){
+        for(int i=0;i<=3;i++){
+            double ahead=i*.4;
+            var p=BlockPos.containing(getX()+ahead*dx,getY()+.01,getZ()+ahead*dz);
+            var s=level().getBlockState(p);
+            if(s.getBlock() instanceof net.minecraft.world.level.block.StairBlock){
+                if(s.getValue(net.minecraft.world.level.block.StairBlock.HALF)!=net.minecraft.world.level.block.state.properties.Half.BOTTOM)return false;
+                var facing=s.getValue(net.minecraft.world.level.block.StairBlock.FACING);
+                return dx*facing.getStepX()+dz*facing.getStepZ()>.5;
+            }
+            if(!s.getCollisionShape(level(),p).isEmpty())return false;
+        }
+        return false;
+    }
+    private boolean unsafeDrop(Level level,double dx,double dz,int maxDrop){
+        double x=getX()+dx,z=getZ()+dz,y=getY();
+        var probe=new net.minecraft.world.phys.AABB(x-.08,y-maxDrop-.05,z-.08,x+.08,y+.01,z+.08);
+        return level.noCollision(this,probe);
+    }
+
+    @Override public int getMaxFallDistance(){return 2;}
+
+    // Path smoothing can cut across an unsupported corner even on a safe path.
+    @Override public void move(MoverType type,Vec3 delta){
+        if(type==MoverType.SELF&&!level().isClientSide&&onGround()&&delta.y<=0
+            &&delta.horizontalDistanceSqr()>0.00001&&unsafeDrop(level(),delta.x,delta.z,getMaxFallDistance())){
+            double x=delta.x,z=delta.z;
+            if(x!=0&&!unsafeDrop(level(),x,0,getMaxFallDistance()))z=0;
+            else if(z!=0&&!unsafeDrop(level(),0,z,getMaxFallDistance()))x=0;
+            else x=z=0;
+            delta=new Vec3(x,delta.y,z);
+            var v=getDeltaMovement();
+            setDeltaMovement(x==0?0:v.x,v.y,z==0?0:v.z);
+        }
+        super.move(type,delta);
     }
     @Override protected PathNavigation createNavigation(Level world){
         return new GroundPathNavigation(this,world){
