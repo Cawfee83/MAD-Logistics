@@ -10,7 +10,7 @@
 
 **Next check in Neo Testing.** Build Farming and Logistics. Same empty resident coop, Keep 0, four adults, range 4–8, empty troughs, breeding and unlimited eggs. Expect 64 requested, 8 allocated and 56 left. Watch a courier take stairs both ways beside a 3–5 block drop.
 
-**Design discussion only.** Consider warehouse-first sourcing, then supplier papers for the outstanding balance with protected reserves and direct mailbox delivery. Prove this before changing full-stack exports to near-full overflow. Cow Handler still pending.
+Chicken Keeper seed pilot approved. Warehouse first, then carry a shortage of at least 32 to one wheat farmer and pick up surplus for direct coop delivery. Preserve reserves and current ordinary exports. No social simulation. Previous refill and stair gameplay checks still pending.
 
 Work in small chunks with one specific test per build.
 
