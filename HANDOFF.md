@@ -10,7 +10,7 @@
 
 **Confirmed in game.** Farmer-to-coop seed delivery passed on Farming 0.7.36 and Logistics 0.1.34. The warehouse gets first chance, then an automatic chicken_feed shortage of at least 32 goes to one wheat farmer. Temporary supplier letters expire or reset on reload. Original orders and physical cargo persist. No social simulation.
 
-**Next milestone.** Farming will hold ordinary exports until 90% of linked Home slots are occupied, then drain eligible full stacks to 50%. Preserve working stock, Keep and direct supplier letters. Logistics stays on 0.1.34.
+**In progress.** Player saw overflow running one stack per trip on 0.7.37. Use available cargo slots and expand outgoing mailbox to nine, preserving thresholds, supplier letters and reserves.
 
 Work in small chunks with one specific test per build.
 
