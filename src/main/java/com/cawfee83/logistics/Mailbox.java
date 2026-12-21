@@ -109,7 +109,7 @@ final class Mailbox extends Block implements EntityBlock {
         boolean pending(){
             if(!out.isEmpty()){
                 if(level==null||!seeds.claimed(level.getGameTime()))return true;
-                for(var s:out.getItems())if(!s.isEmpty()&&!SeedRoute.seed(s))return true;
+                for(var s:out.getItems())if(!s.isEmpty()&&!seeds.matches(s))return true;
             }
             for(int i=0;i<tickets.length;i++)if(ready(i))return true;
             return false;

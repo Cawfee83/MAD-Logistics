@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Short-lived supplier letter. The original saved order owns the debt.
  * Expired letters leave physical outbox goods available for ordinary pickup. */
 public final class SeedRoute {
+    private Item product=Items.WHEAT_SEEDS;
     private BlockPos farm,destination;
     private int line;
     private long advertised,expires;
@@ -17,18 +18,25 @@ public final class SeedRoute {
     boolean claimed(long now){return ticket!=null&&now<expires;}
     boolean owns(UUID id,long now){return claimed(now)&&id.equals(ticket);}
     boolean available(long now){return now<advertised&&!claimed(now);}
-    void claim(UUID id,int amount,long now,BlockPos box,int slot){
+    void claim(UUID id,int amount,long now,BlockPos box,int slot,Item item){
+        product=item;
         destination=box;line=slot;
         ticket=id;count=amount;posted=false;expires=now+800;
     }
     void post(long now){posted=true;expires=now+2400;}
     void release(){ticket=null;posted=false;}
-    static boolean seed(ItemStack s){
-        return s.is(Items.WHEAT_SEEDS)&&ItemStack.isSameItemSameComponents(s,new ItemStack(Items.WHEAT_SEEDS));
+    boolean matches(ItemStack s){
+        return !s.isEmpty()&&s.is(product)&&ItemStack.isSameItemSameComponents(s,new ItemStack(product));
     }
     static int slot(Mailbox.Post p){
-        for(int i=0;i<p.out.getContainerSize();i++)if(seed(p.out.getItem(i)))return i;
+        for(int i=0;i<p.out.getContainerSize();i++)if(p.seeds.matches(p.out.getItem(i)))return i;
         return -1;
+    }
+    public static ItemStack letter(BlockEntity worker,BlockPos address){
+        int amount=visit(worker,address,ItemStack.EMPTY,false);
+        if(amount<=0)return ItemStack.EMPTY;
+        var p=WorkerMail.find(worker);
+        return p==null?ItemStack.EMPTY:new ItemStack(p.seeds.product,amount);
     }
     // Called by the resident. Advertise trade only, never chest contents.
     public static int visit(BlockEntity worker,BlockPos address,ItemStack batch,boolean put){
@@ -45,11 +53,11 @@ public final class SeedRoute {
             ||!r.ticket.equals(target.tickets[r.line])||target.notes[r.line]==null){
             r.release();p.refresh();return 0;
         }
-        r.count=Math.min(r.count,target.notes[r.line].wanted(new ItemStack(Items.WHEAT_SEEDS)));
+        r.count=Math.min(r.count,target.notes[r.line].wanted(new ItemStack(r.product)));
         if(r.count<32){r.release();p.refresh();return 0;}
         for(int i=0;i<p.out.getContainerSize();i++)if(p.out.getItem(i).isEmpty()){
             if(batch.isEmpty())return r.count;
-            if(!seed(batch)||batch.getCount()!=r.count)return 0;
+            if(!r.matches(batch)||batch.getCount()!=r.count)return 0;
             if(put)p.out.setItem(i,batch.copy());
             return r.count;
         }

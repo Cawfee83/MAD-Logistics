@@ -2,9 +2,7 @@
 
 ## Resume here
 
-**Current work.** Player reports things flowing after wheat goal diagnosis. Extend warehouse-first feed deliveries to Cow Handler wheat, preserve exact rations, inventory protections and separate seed orders.
-
-**Logistics 0.1.35** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
+**Logistics 0.1.36** on `main` • NeoForge 1.21.1 • Java 21 • gameplay baseline `8c41ab9c`. No release or merge requested.
 
 **Confirmed in game.** Player reported the Farmer test passed on Farming 0.7.33 and Logistics 0.1.31. The 62-wheat partial stayed local, a full stack went to the warehouse, and the small seed trips stopped.
 
@@ -12,9 +10,11 @@
 
 **Confirmed in game.** Farmer-to-coop seed delivery passed on Farming 0.7.36 and Logistics 0.1.34. The warehouse gets first chance, then an automatic chicken_feed shortage of at least 32 goes to one wheat farmer. Temporary supplier letters expire or reset on reload. Original orders and physical cargo persist. No social simulation.
 
-**Next test — Farming 0.7.38 and Logistics 0.1.35.** Player saw overflow begin on 0.7.37 but one stack per trip. SurplusTrip now loads eligible full stacks from the reached unit up to free cargo and outgoing slots. Mailbox widened to nine outgoing, six incoming, four papers. One direct supplier letter stays exact. Same 90% start and 50% stop by occupied linked slots. Java parsing and isolated simulations passed including occupied cargo, blocked deposit, and reserve changes. Full builds and gameplay pending.
+**Next test — Cow Handler, Farming 0.7.41 with Logistics 0.1.36.** Empty warehouse wheat, active wheat farmer with 64 surplus above protected stock, current resident Cow Barn, both mailboxes assigned. Four adults, range 4–8, Auto, breeding, culling and unlimited beef demand, wheat Keep 0, empty handler, troughs and barn wheat. Expect one 64 wheat order via farmer, eight allocated to breeding, 56 spare. No milk buckets needed for this test.
 
-With an empty pack and outbox, 25 full wheat stacks in a single linked chest, no wheat goal or Keep, expect nine in the first trip, 16 left, then three more as outbox space opens, 13 left. Verify requests and shift-click after slot changes.
+Shared feed mail uses separate cow_feed and chicken_feed orders. Refill at 10 or fewer usable during breeding demand. Warehouse first, then one matching supplier letter for 32+ missing. Item-specific reservation in mixed outbox. Rations, culling and milking unchanged. Java parsing and isolated simulations passed for cow and chicken mail, protected stock, two runners, mixed products and cancellation. Full build and gameplay pending.
+
+Player reports things flowing after diagnosing wheat stock goal. No confirmed speed bug. Overflow uses free cargo slots and nine outgoing slots, begins at 90% occupied Home slots and stops at half. Direct letters bypass thresholds.
 
 Work in small chunks with one specific test per build.
 

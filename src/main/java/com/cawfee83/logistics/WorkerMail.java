@@ -123,6 +123,9 @@ public final class WorkerMail {
     public static void trimFarmerSeeds(BlockEntity worker,net.minecraft.world.item.Item seed,int deficit){
         trimSeeds(worker,"farmer",seed,deficit);
     }
+    public static void trimCowWheat(BlockEntity worker,int deficit){
+        trimSeeds(worker,"cow_feed",net.minecraft.world.item.Items.WHEAT,deficit);
+    }
     public static void trimChickenSeeds(BlockEntity worker,int deficit){
         trimSeeds(worker,"chicken_feed",net.minecraft.world.item.Items.WHEAT_SEEDS,deficit);
     }

@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Paper orders refer to a specific posting, never merely to an item or an address. */
 final class SupplyBook {
-    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way","Taking letter","Waiting for farmer","Collecting seeds"};
+    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way","Taking letter","Waiting for farmer","Collecting feed"};
     private static final class Order {
         final UUID id;
         final BlockPos box;
@@ -176,18 +176,26 @@ final class SupplyBook {
         for(var site:sites)if(site.getBlockPos().equals(o.source)&&site.seeds.owns(o.id,now))return site;
         return null;
     }
+    private static ItemStack feed(OrderNote note){
+        return switch(note.key){
+            case "cow_feed" -> new ItemStack(net.minecraft.world.item.Items.WHEAT);
+            case "chicken_feed" -> new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS);
+            default -> ItemStack.EMPTY;
+        };
+    }
     private boolean dispatch(Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i){
-        if(o.runners!=0||!p.notes[o.slot].key.equals("chicken_feed"))return false;
+        var product=feed(p.notes[o.slot]);
+        if(o.runners!=0||product.isEmpty())return false;
         var src=supplier(o,sites,now);
         if(src==null){
             clearSource(o,null);
-            int need=Math.min(64,p.notes[o.slot].wanted(new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS)));
+            int need=Math.min(64,p.notes[o.slot].wanted(product));
             if(need<32||now<o.nextSupplier)return false;
             for(var candidate:sites)if(candidate!=p&&candidate.seeds.available(now)
                 &&(src==null||candidate.getBlockPos().distSqr(o.box)<src.getBlockPos().distSqr(o.box)))src=candidate;
             if(src==null)return false;
             o.source=src.getBlockPos();
-            src.seeds.claim(o.id,need,now,o.box,o.slot);
+            src.seeds.claim(o.id,need,now,o.box,o.slot,product.getItem());
         }
         if(o.posted&&SeedRoute.slot(src)<0)return false;
         o.visiting=i;
@@ -252,7 +260,7 @@ final class SupplyBook {
             int arrival=src==null||!level.isPositionEntityTicking(job.source)?-1:c.patrol.supply(c,job.source,now,budget);
             p.phase(job.slot,job.posted?9:7);
             if(arrival==0)return 21;
-            var sample=new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS);
+            var sample=feed(p.notes[job.slot]);
             var wanted=plan(home,level,p,job,sample).sample;
             if(arrival>0&&!wanted.isEmpty()&&!Cargo.stocked(level,home.hall(),sample)){
                 int slot=SeedRoute.slot(src);

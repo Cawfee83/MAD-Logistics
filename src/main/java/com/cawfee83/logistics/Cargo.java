@@ -60,7 +60,7 @@ final class Cargo {
         int next=0;
         for(int i=0;i<post.out.getContainerSize()&&next<pack.getContainerSize();i++){
             var item=post.out.getItem(i);
-            if(item.isEmpty()||post.seeds.claimed(level.getGameTime())&&SeedRoute.seed(item))continue;
+            if(item.isEmpty()||post.seeds.claimed(level.getGameTime())&&post.seeds.matches(item))continue;
             // Leave a full export intact when only a few items would fit at home.
             // reserve replaces list entries and never mutates the original stacks.
             var trial=new ArrayList<>(slots);
