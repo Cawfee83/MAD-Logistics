@@ -8,9 +8,9 @@
 
 **Chicken Keeper passed** on 0.7.34 / 0.1.32. The 8-seed ration caused small orders. Farming 0.7.35 now replenishes usable feed to 64 at 10 or less during breeding demand. Existing orders keep their remaining balance above 10. Feeding allocations unchanged. Logistics 0.1.33 adapts the farmhand uphill stair controller, two-block path drop limit and grounded edge guard. Java parsing and stub mail/batching tests passed. No full NeoForge build or movement test here.
 
-**Next test — direct wheat seeds.** Build Farming 0.7.36 and Logistics 0.1.34. Empty warehouse and coop, 4 adults, range 4–8, empty bins, Keep 0, unlimited eggs and breeding. Assigned standalone wheat farmer, Auto + Harvest, Plant off, seed Keep and goal zero. Once board says Waiting for farmer add 64 seeds to farmer chest. Watch farmer load mailbox, courier go directly to coop, 8 allocated, 56 spare. Check stairs separately.
+**Confirmed in game.** Farmer-to-coop seed delivery passed on Farming 0.7.36 and Logistics 0.1.34. The warehouse gets first chance, then an automatic chicken_feed shortage of at least 32 goes to one wheat farmer. Temporary supplier letters expire or reset on reload. Original orders and physical cargo persist. No social simulation.
 
-Automatic chicken_feed only, warehouse first, 32+ shortage. Active wheat farmers advertise trade. One courier posts a temporary letter, then a free runner picks up the reserved outbox seeds. Original order and physical cargo persist. Temporary claims expire or reset on reload, ordinary exports resume. No social simulation or overflow changes. Prove this pilot before broader routing or 90/50 overflow. Java parsing and isolated simulations passed including two runners, priority, threshold, cancellation and Keep changes. Full builds and gameplay pending.
+**Next milestone.** Farming will hold ordinary exports until 90% of linked Home slots are occupied, then drain eligible full stacks to 50%. Preserve working stock, Keep and direct supplier letters. Logistics stays on 0.1.34.
 
 Work in small chunks with one specific test per build.
 
