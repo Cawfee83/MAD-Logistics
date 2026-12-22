@@ -148,8 +148,12 @@ public final class WorkerMail {
     /** One live shopping list per sheep barn. Preview can release stale demand;
      * only the worker standing at the mailbox may add or increase lines. */
     public static boolean sheepList(BlockEntity worker,BlockPos address,int wheat,int order,int[] dyes,boolean post){
+        return sheepMixList(worker,address,wheat,order,dyes,Collections.nCopies(16,List.of()),new int[16],post);
+    }
+    public static boolean sheepMixList(BlockEntity worker,BlockPos address,int wheat,int order,int[] dyes,
+                                       List<List<ItemStack>> flowers,int[] dyeKeep,boolean post){
         var p=find(worker);
-        if(p==null||!p.getBlockPos().equals(address)||dyes.length!=16)return false;
+        if(p==null||!p.getBlockPos().equals(address)||dyes.length!=16||flowers.size()!=16||dyeKeep.length!=16)return false;
         int slot=-1;
         for(int i=0;i<p.notes.length;i++){
             if(p.notes[i]!=null&&"sheep_feed".equals(p.notes[i].key)){slot=i;break;}
@@ -168,7 +172,33 @@ public final class WorkerMail {
             if(old!=null)for(var line:old.lines)if(line.index(sample)>=0){prior=line;break;}
             int left=prior==null?0:prior.remaining;
             int want=i<0?(left>0?wheat:order):dyes[i];
-            for(var stack:p.in.getItems())if(stack.is(item))want=Math.max(0,want-stack.getCount());
+            if(want<=0&&left==0)continue;
+            List<ItemStack> alternatives=i<0?List.of():flowers.get(i);
+            var options=new ArrayList<ItemStack>();
+            options.add(sample);
+            options.addAll(alternatives);
+            int[] values=new int[options.size()],keep=new int[options.size()];
+            values[0]=1;
+            if(!alternatives.isEmpty()){
+                // Only raw dye must also cover a local dye reserve. Flowers bypass it.
+                keep[0]=Math.min(want,Math.max(0,dyeKeep[i]));
+                want-=keep[0];
+            }
+            for(int k=1;k<values.length;k++)values[k]=options.get(k).getCount();
+            for(var stack:p.in.getItems()){
+                if(stack.isEmpty())continue;
+                for(int k=0;k<options.size();k++)if(ItemStack.isSameItemSameComponents(options.get(k),stack)){
+                    want-=MailSignal.credit(want,stack.getCount(),values[k],keep[k]);
+                    keep[k]=Math.max(0,keep[k]-stack.getCount());
+                    break;
+                }
+            }
+            if(prior!=null&&want>0){
+                boolean different=prior.options.size()!=options.size()||!Arrays.equals(prior.keep,keep)
+                    ||!Arrays.equals(prior.value,values);
+                for(int k=0;!different&&k<options.size();k++)different=prior.index(options.get(k))!=k;
+                if(different)changed=true;
+            }
             if(i<0&&left>0)want=Math.min(left,want);
             if(want>left){
                 additions=true;
@@ -178,7 +208,7 @@ public final class WorkerMail {
             if(want<=0)continue;
             retained++;
             int credit=prior==null?0:Math.min(Integer.MAX_VALUE-want,prior.total-left);
-            var row=new OrderNote(next==null?"sheep_feed":"",want+credit,List.of(sample),new int[]{1},new int[]{0});
+            var row=new OrderNote(next==null?"sheep_feed":"",want+credit,options,values,keep);
             row.remaining=want;
             if(next==null)next=row;else next.lines.add(row);
         }

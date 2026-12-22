@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.47 • Dye or flowers.** Use Farming 0.7.88 and Logistics 0.1.47. With a linked D.Y.E. booth, each applicable dye line accepts matching flowers. Large flowers cover two batches. Unlinked remains dye only. Test in Neo Testing with no RS, missing red, no red dye, poppies in warehouse. Check one combined paper, courier delivery, collection, Bo Peep loading and cranking the poppy, and no repeat order. Older Logistics uses exact dye orders. Isolated Java tests passed, live build and trip still pending.
+
 **0.1.46 • Sheep shopping list.** Bo Peep carries one sheep_feed paper for wheat and needed dye colors. Logistics 0.1.46 required for mixed lists. Older versions keep wheat-only behavior. Test in Neo Testing with Farming 0.7.87 and Logistics 0.1.46. No RS, active sheep barn, assigned mailbox, empty trough, two breedable adults, Auto Colors and shearing enabled. Choose unlimited wool with a missing color, clear that dye and wheat. Verify a single paper, then deliver only wheat and verify dye remains. Disable breeding to check dye-only ordering. Check partial deliveries, changed color selection and save/reload. Isolated tests passed. Full build and live courier trip still pending.
 
 **0.1.45 • UI hover help.** Check request quantities, scrolling alternatives, rack shelves and upgrades. Yellow purpose, aqua action, gray details, red warnings. Java syntax and isolated hover geometry checked. Workshop build and in-game verification pending.

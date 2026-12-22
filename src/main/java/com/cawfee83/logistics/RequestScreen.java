@@ -77,8 +77,9 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
                 bar(g,39,y+39,245,2,(double)(note.total-note.remaining)/note.total,0xff3f8663);
                 continue;
             }
-            String item=compost?note.total+" compost points":note.total+" × "+sample.getHoverName().getString();
-            String amount=note.remaining+(compost?" pts outstanding":" outstanding");
+            boolean pigment=note.options.size()>1&&sample.getItem() instanceof net.minecraft.world.item.DyeItem;
+            String item=pigment?sample.getHoverName().getString()+" or flowers":compost?note.total+" compost points":note.total+" × "+sample.getHoverName().getString();
+            String amount=note.remaining+(pigment?" batches left":compost?" pts outstanding":" outstanding");
             label(g,fit(item,Math.max(14,240-font.width(amount))),39,y+16,INK);
             label(g,amount,285-font.width(amount),y+16,INK);
             int packed=t.getInt("Packed");
@@ -111,7 +112,8 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         if(n==null)return lines;
         int packed=t.getInt("Packed");
         boolean compost=n.key.equals("compost");
-        String units=compost?" pts":"";
+        boolean pigment=n.options.size()>1&&n.options.getFirst().getItem() instanceof net.minecraft.world.item.DyeItem;
+        String units=pigment?" batches":compost?" pts":"";
         lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(Component.literal("Packed "+packed+units+"   To pack "+(n.remaining-packed)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(!t.getString("Crew").isBlank())lines.add(Component.literal("Courier • "+t.getString("Crew")).withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -120,9 +122,10 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             lines.add(Component.literal("Any mix counts toward the total.").withStyle(net.minecraft.ChatFormatting.GRAY));
             return lines;
         }
+        if(pigment)lines.add(Component.literal("Dye OR flowers • Any mix counts").withStyle(net.minecraft.ChatFormatting.AQUA));
         if(compost)lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
         for(int k=offset;k<Math.min(offset+4,n.options.size());k++)
-            lines.add(Component.literal((compost&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
+            lines.add(Component.literal(((compost||pigment)&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(n.options.size()>4)lines.add(Component.literal("Scroll for more • "+(offset/4+1)+"/"+((n.options.size()+3)/4)).withStyle(net.minecraft.ChatFormatting.AQUA));
         return lines;
     }
