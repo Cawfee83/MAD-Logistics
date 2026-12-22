@@ -100,6 +100,8 @@ Current packs have two slots. Extra capacity per speed upgrade is a future idea.
 
 ## MAD design preferences
 
+- Keep item tooltips and mouse-over help consistent across controllers, tabs, fields, icons, construction kits and other menus. Use yellow for purpose, aqua for the next action, gray for useful details and red for warnings. Include only the lines the player needs right now. Keep the item name and custom lore intact. Use short, plain language and the exact control names. Explain important defaults, limits and irreversible actions before the click. Skip repeated labels, translation keys, developer notes, redundant game-mode labels and unrelated upgrade instructions. Keep technical detail in Diagnostics. Identify who needs the items, who supplies them when known, quantities in transit and whether alternatives can be mixed.
+
 - Use the established family of controller faces, tabs, upgrade slots, icons, labels, tooltips and interactions. Check a sibling controller before designing a new one. Keep settings relevant and defaults useful.
 - Make work understandable from across the yard. Workers face the object, reach the right part and take long enough to see what happened. Align the animation, visible contents and actual transfer. Check clearance and sight lines from player height.
 - Favor practical mechanisms, restrained materials and small functional details. Use vanilla items where they fit. Introduce custom parts when they earn their place. Keep manual interaction convenient alongside automation.
