@@ -50,6 +50,28 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         });
         updateRemoval();
     }
+    @Override public void render(GuiGraphics g,int x,int y,float partial){
+        super.render(g,x,y,partial);
+        int dx=x-leftPos-91,dy=y-topPos-128;
+        if(page==1){
+            for(int i=0;i<8;i++){
+                int slotX=x-leftPos-15-i%4*69,slotY=y-topPos-68-i/4*69;
+                if(slotX<0||slotX>=60||slotY<0||slotY>=40||slotY%10>=8)continue;
+                int shelf=3-slotY/10;
+                boolean filled=(menu.value(i)&(1<<shelf))!=0;
+                g.renderComponentTooltip(font,java.util.List.of(
+                    Component.literal("Rack "+(i+1)+" • Shelf "+(shelf+1)).withStyle(net.minecraft.ChatFormatting.YELLOW),
+                    Component.literal(filled?"Double chest installed":"Place a double chest facing the aisle.").withStyle(filled?net.minecraft.ChatFormatting.GRAY:net.minecraft.ChatFormatting.AQUA)),x,y);
+                return;
+            }
+        }
+        if(page!=3||dx<0||dx>=120||dx%30>=27||dy<0||dy>=25)return;
+        int count=menu.value(15);
+        g.renderComponentTooltip(font,java.util.List.of(
+            Component.literal("Speed Upgrade").withStyle(net.minecraft.ChatFormatting.YELLOW),
+            Component.literal(dx/30<count?"Use Remove Speed Upgrade to take one out.":"Right-click the controller with an upgrade.").withStyle(net.minecraft.ChatFormatting.AQUA),
+            Component.literal(count+" of 4 installed").withStyle(net.minecraft.ChatFormatting.GRAY)),x,y);
+    }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
         outline(g,leftPos,topPos,imageWidth,imageHeight,8,EDGE,BACK);
         rounded(g,leftPos+5,topPos+47,290,145,6,PANEL);

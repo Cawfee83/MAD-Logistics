@@ -106,24 +106,24 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
     private java.util.List<Component> details(int i){
         var t=tags[i];var n=notes[i];
         var lines=new java.util.ArrayList<Component>();
-        lines.add(Component.literal(requester(i)).withStyle(net.minecraft.ChatFormatting.GOLD));
-        lines.add(Component.literal("Mailbox "+net.minecraft.core.BlockPos.of(t.getLong("Box")).toShortString()+"  •  Paper "+t.getInt("Paper")));
+        lines.add(Component.literal(requester(i)).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        lines.add(Component.literal("Mailbox "+net.minecraft.core.BlockPos.of(t.getLong("Box")).toShortString()).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(n==null)return lines;
         int packed=t.getInt("Packed");
         boolean compost=n.key.equals("compost");
         String units=compost?" pts":"";
-        lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units));
-        lines.add(Component.literal("Packed "+packed+units+"   Still to pack "+(n.remaining-packed)+units));
-        if(!t.getString("Crew").isBlank())lines.add(Component.literal("Courier • "+t.getString("Crew")));
+        lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Component.literal("Packed "+packed+units+"   To pack "+(n.remaining-packed)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
+        if(!t.getString("Crew").isBlank())lines.add(Component.literal("Courier • "+t.getString("Crew")).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(n.key.equals("pig_feed")){
             lines.add(Component.literal(OrderNote.PIG_CHOICES).withStyle(net.minecraft.ChatFormatting.AQUA));
-            lines.add(Component.literal("Any mix counts toward one total"));
+            lines.add(Component.literal("Any mix counts toward the total.").withStyle(net.minecraft.ChatFormatting.GRAY));
             return lines;
         }
-        if(compost)lines.add(Component.literal("Any mix of approved inputs").withStyle(net.minecraft.ChatFormatting.AQUA));
+        if(compost)lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
         for(int k=offset;k<Math.min(offset+4,n.options.size());k++)
-            lines.add(Component.literal((compost&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()));
-        if(n.options.size()>4)lines.add(Component.literal("Scroll for inputs   "+(offset/4+1)+"/"+((n.options.size()+3)/4)));
+            lines.add(Component.literal((compost&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
+        if(n.options.size()>4)lines.add(Component.literal("Scroll for more • "+(offset/4+1)+"/"+((n.options.size()+3)/4)).withStyle(net.minecraft.ChatFormatting.AQUA));
         return lines;
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){

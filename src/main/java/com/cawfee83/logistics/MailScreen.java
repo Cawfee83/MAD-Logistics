@@ -92,32 +92,32 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
                 transit=tag.getIntArray("Transit");
             }
         }
-        if(note==null)return java.util.List.of(Component.literal("Click with a sample to start a list"));
+        if(note==null)return java.util.List.of(Component.literal("Click with a sample item to start a request.").withStyle(net.minecraft.ChatFormatting.AQUA));
         boolean compost=note.key.equals("compost");
-        lines.add(Component.literal((compost?"Composting supplies":"Supply list")+" • "+SupplyBook.LABEL[menu.phase(slot)]).withStyle(net.minecraft.ChatFormatting.GOLD));
+        lines.add(Component.literal((compost?"Composting supplies":"Supply request")+" • "+SupplyBook.LABEL[menu.phase(slot)]).withStyle(net.minecraft.ChatFormatting.YELLOW));
         int size=compost?4:5;
         int n=compost?note.options.size():note.lines.size();
         pages=Math.ceilDiv(n,size);
         int first=page*size,last=Math.min(n,first+size);
         if(note.key.equals("pig_feed")){
             lines.add(Component.literal(OrderNote.PIG_CHOICES).withStyle(net.minecraft.ChatFormatting.AQUA));
-            lines.add(Component.literal(note.total+" total • Any mix"));
-            lines.add(Component.literal((note.total-note.remaining)+" delivered • "+note.remaining+" left • "+transit[0]+" en route"));
+            lines.add(Component.literal(note.total+" total • Any mix").withStyle(net.minecraft.ChatFormatting.GRAY));
+            lines.add(Component.literal((note.total-note.remaining)+" delivered • "+note.remaining+" left • "+transit[0]+" en route").withStyle(net.minecraft.ChatFormatting.GRAY));
         }else if(compost){
-            lines.add(Component.literal("Requested "+note.total+" • Delivered "+(note.total-note.remaining)+" pts"));
-            lines.add(Component.literal("Outstanding "+note.remaining+" • In transit "+transit[0]+" pts"));
-            lines.add(Component.literal("Any mix of these inputs").withStyle(net.minecraft.ChatFormatting.AQUA));
-            for(int i=first;i<last;i++)lines.add(Component.literal((i==first?"":"OR ")+note.need(i)+" × ").append(note.options.get(i).getHoverName()));
+            lines.add(Component.literal("Requested "+note.total+" • Delivered "+(note.total-note.remaining)+" pts").withStyle(net.minecraft.ChatFormatting.GRAY));
+            lines.add(Component.literal("Remaining "+note.remaining+" • In transit "+transit[0]+" pts").withStyle(net.minecraft.ChatFormatting.GRAY));
+            lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
+            for(int i=first;i<last;i++)lines.add(Component.literal((i==first?"":"or ")+note.need(i)+" × ").append(note.options.get(i).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }else{
             lines.add(Component.literal("All listed items required").withStyle(net.minecraft.ChatFormatting.AQUA));
             for(int i=first;i<last;i++){
                 var line=note.lines.get(i);
-                lines.add(Component.literal(line.total+" × ").append(line.options.getFirst().getHoverName()));
+                lines.add(Component.literal(line.total+" × ").append(line.options.getFirst().getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
                 lines.add(Component.literal("  "+(line.total-line.remaining)+" delivered • "+line.remaining+" left • "+transit[i]+" en route").withStyle(net.minecraft.ChatFormatting.GRAY));
             }
-            if(menu.phase(slot)==0&&note.key.isEmpty())lines.add(Component.literal("Click to add • Close to post"));
+            if(menu.phase(slot)==0&&note.key.isEmpty())lines.add(Component.literal("Click to add items. Close to post.").withStyle(net.minecraft.ChatFormatting.AQUA));
         }
-        if(pages>1)lines.add(Component.literal((last<n?"+"+(n-last)+" more • ":"")+"Scroll "+(page+1)+"/"+pages).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        if(pages>1)lines.add(Component.literal("Scroll • "+(page+1)+"/"+pages).withStyle(net.minecraft.ChatFormatting.AQUA));
         return lines;
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
