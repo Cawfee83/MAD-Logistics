@@ -182,7 +182,9 @@ final class SupplyBook {
         var src=supplier(o,sites,now);
         if(src==null){
             clearSource(o,null);
-            int need=Math.min(64,note.remaining);
+            // A sheep paper may include dyes. Only wheat can go to a farmer.
+            int need=Math.min(64,note.key.equals("sheep_feed")
+                ?note.wanted(new ItemStack(net.minecraft.world.item.Items.WHEAT)):note.remaining);
             if(need<32||now<o.nextSupplier)return false;
             for(var candidate:sites)if(candidate!=p&&candidate.seeds.available(now)
                 &&!candidate.seeds.offer(note).isEmpty()

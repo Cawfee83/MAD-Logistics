@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.46 • Sheep shopping list.** Bo Peep carries one sheep_feed paper for wheat and needed dye colors. Logistics 0.1.46 required for mixed lists. Older versions keep wheat-only behavior. Test in Neo Testing with Farming 0.7.87 and Logistics 0.1.46. No RS, active sheep barn, assigned mailbox, empty trough, two breedable adults, Auto Colors and shearing enabled. Choose unlimited wool with a missing color, clear that dye and wheat. Verify a single paper, then deliver only wheat and verify dye remains. Disable breeding to check dye-only ordering. Check partial deliveries, changed color selection and save/reload. Isolated tests passed. Full build and live courier trip still pending.
+
 **0.1.45 • UI hover help.** Check request quantities, scrolling alternatives, rack shelves and upgrades. Yellow purpose, aqua action, gray details, red warnings. Java syntax and isolated hover geometry checked. Workshop build and in-game verification pending.
 
 **0.1.44 • Entrance frames.** Chest and paper over the Warehouse double doors (#2). New builds only. Check rotated placement, reload and dismantle alongside a player frame. Java syntax and coordinate checks only. Workshop build and game test pending.
@@ -24,7 +26,7 @@
 
 ## Autonomous logistics checkpoint
 
-- Sheep use `sheep_feed` for wheat. At 10 or fewer usable, top up to 64 while breeding needs feed. Respect Keep, carried wheat, existing deliveries, trough coverage and wool birth planning. No dye orders. Warehouse stock takes priority. Direct Farmer dispatch requires at least 32 outstanding.
+- Sheep use `sheep_feed` for wheat. At 10 or fewer usable, top up to 64 while breeding needs feed. Respect Keep, carried wheat, existing deliveries, trough coverage and wool birth planning. Dyes share the wheat note from Logistics 0.1.46. Warehouse stock takes priority. Direct Farmer dispatch requires at least 32 outstanding.
 - Player confirmed direct chicken, cow and mixed pig feed routes. Pig feed accepts carrots OR potatoes OR beetroot toward one total. Manually emptying a cow trough mid-batch required cycling Breeding off and on. Recovery remains open.
 - Gary emptied the mailbox and two couriers cooperated. Keep disabled compost inputs out of outstanding demand. Retest cancellation and a third visitor queue when changing mail handling.
 - Workers retain production locally. SurplusTrip starts at 90% occupied Home slots and drains toward 50% using free cargo and outgoing slots. Protect local needs, use full stacks for normal overflow and let explicit supplier letters bypass overflow thresholds. A met wheat stock goal explained the Farmer stopping. No confirmed speed bug.

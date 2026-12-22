@@ -4,6 +4,9 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Optional worker bridge. Resolve the live assignment again at every handoff. */
@@ -142,6 +145,55 @@ public final class WorkerMail {
             p.setChanged();
         }
     }
+    /** One live shopping list per sheep barn. Preview can release stale demand;
+     * only the worker standing at the mailbox may add or increase lines. */
+    public static boolean sheepList(BlockEntity worker,BlockPos address,int wheat,int order,int[] dyes,boolean post){
+        var p=find(worker);
+        if(p==null||!p.getBlockPos().equals(address)||dyes.length!=16)return false;
+        int slot=-1;
+        for(int i=0;i<p.notes.length;i++){
+            if(p.notes[i]!=null&&"sheep_feed".equals(p.notes[i].key)){slot=i;break;}
+            if(slot<0&&!p.drafting[i]&&p.notes[i]==null)slot=i;
+        }
+        if(slot<0)return false;
+        var old=p.notes[slot];
+        OrderNote next=null;
+        boolean additions=false,changed=false;
+        int retained=0;
+        // Wheat is always first when present, so existing farmer dispatch still works.
+        for(int i=-1;i<16;i++){
+            var item=i<0?Items.WHEAT:DyeItem.byColor(DyeColor.byId(i));
+            var sample=new ItemStack(item);
+            OrderNote prior=null;
+            if(old!=null)for(var line:old.lines)if(line.index(sample)>=0){prior=line;break;}
+            int left=prior==null?0:prior.remaining;
+            int want=i<0?(left>0?wheat:order):dyes[i];
+            for(var stack:p.in.getItems())if(stack.is(item))want=Math.max(0,want-stack.getCount());
+            if(i<0&&left>0)want=Math.min(left,want);
+            if(want>left){
+                additions=true;
+                if(!post)want=left;
+            }
+            if(want!=left)changed=true;
+            if(want<=0)continue;
+            retained++;
+            int credit=prior==null?0:Math.min(Integer.MAX_VALUE-want,prior.total-left);
+            var row=new OrderNote(next==null?"sheep_feed":"",want+credit,List.of(sample),new int[]{1},new int[]{0});
+            row.remaining=want;
+            if(next==null)next=row;else next.lines.add(row);
+        }
+        if(changed||old!=null&&retained!=old.lines.size()){
+            if(old==null||next==null)p.write(slot,next);
+            else{
+                // Keep the ticket. Couriers recheck the revised item balance at handoff.
+                next.revision=old.revision+1;
+                p.notes[slot]=next;
+                p.requests.setItem(slot,next.options.getFirst().copy());
+                p.setChanged();
+            }
+        }
+        return additions;
+    }
     public static void trimSheepWheat(BlockEntity worker,int deficit){
         trimSeeds(worker,"sheep_feed",net.minecraft.world.item.Items.WHEAT,deficit);
     }
@@ -159,6 +211,7 @@ public final class WorkerMail {
             if(note==null||!note.key.equals(key))continue;
             for(var line:note.lines){
                 var sample=line.options.getFirst();
+                if(key.equals("sheep_feed")&&sample.getItem()!=seed)continue;
                 if(sample.getItem()==net.minecraft.world.item.Items.BONE_MEAL||line.remaining==0)continue;
                 int wanted=sample.getItem()==seed?Math.max(0,deficit):0;
                 for(var stack:p.in.getItems())if(stack.getItem()==seed)wanted=Math.max(0,wanted-stack.getCount());
