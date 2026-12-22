@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.41 • Placement test pending.** Grass plants, ferns, flowers, vines, moss carpet and thin snow should clear in preview and placement. Keep crops, fluids, block entities and solid obstacles. Dropped items do not block placement. Test with a flower and loose dirt in the footprint, then check that a chest still blocks it. Java syntax checked. Full build and gameplay unverified.
+
 **Logistics 0.1.40** on `main` at `b11001f0` (last code change). NeoForge 1.21.1, Java 21. No release or merge requested.
 
 **Next session — sheep wheat delivery.** Workshop 1.1 → Pull from GitHub first → Farming 0.7.45 and Logistics 0.1.40 → Neo Testing only. Core 0.1.10 and Mining 0.7.15 can stay installed. Sheep code is pushed. Java parsing and isolated demand and routing checks passed. Workshop build and in-game result are unconfirmed.

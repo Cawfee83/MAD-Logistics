@@ -154,8 +154,17 @@ final class Warehouse extends Block implements EntityBlock {
         return s.is(DIRT)||s.is(GRASS_BLOCK)||s.is(STONE)||s.is(GRAVEL)||s.is(SAND)
             ||s.is(ANDESITE)||s.is(DIORITE)||s.is(GRANITE)||s.is(COARSE_DIRT)||s.is(DEEPSLATE);
     }
+    static boolean vegetation(BlockState s){
+        if(s.hasBlockEntity()||!s.getFluidState().isEmpty()||s.getBlock() instanceof CropBlock
+            ||s.is(net.minecraft.tags.BlockTags.CROPS))return false;
+        return s.is(Blocks.SNOW)||s.is(Blocks.SHORT_GRASS)||s.is(Blocks.TALL_GRASS)
+            ||s.is(Blocks.FERN)||s.is(Blocks.LARGE_FERN)||s.is(Blocks.DEAD_BUSH)
+            ||s.is(Blocks.PINK_PETALS)||s.is(Blocks.VINE)||s.is(Blocks.MOSS_CARPET)
+            ||s.getBlock() instanceof FlowerBlock||s.is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)
+            ||s.is(net.minecraft.tags.BlockTags.TALL_FLOWERS);
+    }
     static boolean clear(BlockState s,int dy){
-        return s.isAir()||s.is(SNOW)||s.is(SHORT_GRASS)||dy<0&&terrain(s);
+        return s.isAir()||vegetation(s)||dy<0&&terrain(s);
     }
     static String dismantleIssue(BlockState current,BlockState expected){
         // Missing parts have nothing to harvest. Still reject replacements and player storage.
