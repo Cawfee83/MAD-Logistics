@@ -1,6 +1,7 @@
 package com.cawfee83.logistics;
 
 import java.util.*;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import com.cawfee83.mad_core.construction.ConstructionKit;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -254,21 +255,68 @@ final class Warehouse extends Block implements EntityBlock {
                 &&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(e.getKey()),entity->!undo||!Arrays.asList(data.crew.workers).contains(entity)).isEmpty())
                 return "Move clear of "+e.getKey().toShortString();
         }
+        record Sign(String key,BlockPos pos,Item icon){}
+        var signs=List.of(new Sign("ChestFrame",h.at(6,2,-1),Items.CHEST),
+                          new Sign("OrderFrame",h.at(7,2,-1),Items.PAPER));
+        var originals=new ArrayList<ItemFrame>();
+        var added=new ArrayList<ItemFrame>();
+        var journal=data.getPersistentData();
+        for(var sign:signs){
+            var pos=sign.pos();
+            if(undo&&!journal.hasUUID(sign.key()))continue;
+            if(!l.hasChunkAt(pos)||!l.getWorldBorder().isWithinBounds(pos)||!l.mayInteract(player,pos))
+                return "Unavailable at "+pos.toShortString();
+            if(!undo){
+                if(!l.getBlockState(pos).getCollisionShape(l,pos).isEmpty()
+                    ||!l.getEntitiesOfClass(net.minecraft.world.entity.decoration.HangingEntity.class,new AABB(pos)).isEmpty())
+                    return "Clear the frame space at "+pos.toShortString();
+            }else if(l.getEntity(journal.getUUID(sign.key())) instanceof ItemFrame frame){
+                var stack=frame.getItem();
+                if(!frame.blockPosition().equals(pos)||!stack.is(sign.icon())||stack.getCount()!=1||!stack.getComponentsPatch().isEmpty())
+                    return "Check the original frame at "+pos.toShortString();
+                originals.add(frame);
+            }
+        }
         if(checkOnly)return null;
+        var sourceState=data.saveWithoutMetadata(l.registryAccess());
         if(undo)data.crew.clear();
         // Suppress shape updates until both halves of each bed and door exist.
         int flags=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS;
         var touched=new ArrayList<BlockPos>();
+        Runnable rollback=()->{
+            added.forEach(ItemFrame::discard);
+            for(var q:touched.reversed())l.setBlock(q,before.get(q),flags);
+            if(l.getBlockEntity(source) instanceof Record restored){
+                restored.loadWithComponents(sourceState,l.registryAccess());
+                restored.sync();
+            }
+        };
         for(var e:plan.entrySet()){
             var p=e.getKey();
             if(before.get(p).equals(e.getValue()))continue;
             touched.add(p);
             if(!l.setBlock(p,e.getValue(),flags)||p.equals(destination)&&!(l.getBlockEntity(p) instanceof Record)){
-                for(var q:touched.reversed())l.setBlock(q,before.get(q),flags);
+                rollback.run();
                 return "Placement failed at "+p.toShortString();
             }
         }
         Record result=(Record)l.getBlockEntity(destination);
+        if(!undo){
+            for(var sign:signs){
+                var frame=new ItemFrame(l,sign.pos(),h.rotation().rotate(Direction.NORTH));
+                frame.setInvulnerable(true);
+                frame.setItem(new ItemStack(sign.icon()),false);
+                if(!frame.survives()||!l.addFreshEntity(frame)){
+                    rollback.run();
+                    return "Could not hang frame at "+sign.pos().toShortString();
+                }
+                added.add(frame);
+            }
+            for(int i=0;i<signs.size();i++)result.getPersistentData().putUUID(signs.get(i).key(),added.get(i).getUUID());
+        }else{
+            originals.forEach(ItemFrame::discard);
+            for(var sign:signs)result.getPersistentData().remove(sign.key());
+        }
         if(undo&&result.upgrades>0){popResource(l,destination,new ItemStack(speedItem(),result.upgrades));result.upgrades=0;}
         result.rearRail=!undo&&h.rearRail();
         result.raisedController=!undo&&h.raisedController();result.raisedStairs=!undo;result.original=saved;result.built=!undo;result.until=0;

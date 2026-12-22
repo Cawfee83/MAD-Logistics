@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.44 • Entrance frames.** Chest and paper over the Warehouse double doors (#2). New builds only. Check rotated placement, reload and dismantle alongside a player frame. Java syntax and coordinate checks only. Workshop build and game test pending.
+
 **0.1.43 • Test pending.** Yellow explains the item, aqua shows setup or use, gray adds a short detail. Check the warehouse and mailbox separately from the release profile.
 
 **0.1.42 • Workshop test pending.** Preserve user lore. Check Warehouse Controller, courier backpack and mailbox separately from the three-module Survival release.
