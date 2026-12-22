@@ -62,6 +62,7 @@ public final class Logistics {
                 o.accept(KIT.get());o.accept(PACK.get());o.accept(MAIL_ITEM.get());}).build());
     }
     public Logistics(IEventBus bus){
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ItemHints::append);
         bus.addListener(Placement::register);
         MOBS.register(bus);
         bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e)->

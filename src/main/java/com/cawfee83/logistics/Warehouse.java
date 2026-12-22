@@ -60,13 +60,6 @@ final class Warehouse extends Block implements EntityBlock {
         super.onRemove(s,level,pos,next,moving);
     }
     @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new Record(p,s);}
-    @Override public void appendHoverText(ItemStack stack,Item.TooltipContext context,List<Component> text,TooltipFlag flag){
-        text.add(Component.literal("Distribution Hall • 14 × 17 • 32 double chests"));
-        text.add(Component.literal("Creative • 3 MAD Corner Foundations + controller in a 5×5 square"));
-        text.add(Component.literal("Sneak + right-click to preview or dismantle"));
-        text.add(Component.literal("Arrows move • R rotates • Enter saves plan • Esc cancels"));
-        text.add(Component.literal("Power with a redstone block directly underneath."));
-    }
     static Item speedItem(){return com.cawfee83.mad_core.MadCore.SPEED_UPGRADE.get();}
     static double rate(int count){return com.cawfee83.mad_core.MadCore.workMultiplier(count);}
     static double travel(int count){return Math.min(1.5,1+(rate(count)-1)*.25);}

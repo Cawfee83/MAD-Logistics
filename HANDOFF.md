@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.42 • Workshop test pending.** Item hints use aqua for the main instruction and gray for details, with English fallbacks. Preserve user lore. Check Warehouse Controller, courier backpack and mailbox separately from the three-module Survival release.
+
 **0.1.41 • Placement test pending.** Grass plants, ferns, flowers, vines, moss carpet and thin snow should clear in preview and placement. Keep crops, fluids, block entities and solid obstacles. Dropped items do not block placement. Test with a flower and loose dirt in the footprint, then check that a chest still blocks it. Java syntax checked. Full build and gameplay unverified.
 
 **Logistics 0.1.40** on `main` at `b11001f0` (last code change). NeoForge 1.21.1, Java 21. No release or merge requested.
