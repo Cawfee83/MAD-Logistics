@@ -16,6 +16,8 @@ final class Patrol {
     private int stopsLeft;
     private long until,searchAt,progressAt;
     private double best;
+    private Vec3 lastMotion;
+    private long motionAt;
     private final Map<BlockPos,Long> retry=new HashMap<>();
 
     private void start(Courier c,int phase,BlockPos destination,long now){
@@ -26,6 +28,7 @@ final class Patrol {
         searchAt=now;
         progressAt=now;
         best=Double.MAX_VALUE;
+        lastMotion=c.position();motionAt=now;
     }
     private void returnHome(Courier c,Hall hall,int index,long now){
         start(c,HOME,hall.at(6+index%2,0,2),now);
@@ -172,6 +175,9 @@ final class Patrol {
             until=now+120+rng.nextInt(201);
             return IDLE;
         }
+        if((state==WALK||state==VISIT)&&near(c,goal,1.65)&&Courier.nearBooth((ServerLevel)c.level(),c.blockPosition(),1)){
+            walkHome(c,hall,index,now);
+        }
         if(state==WALK&&near(c,goal,1.65)){
             start(c,VISIT,goal,now);
             until=now+70+rng.nextInt(131);
@@ -257,6 +263,7 @@ final class Patrol {
             for(var other:crew)if(other!=null&&other!=c&&other.isAlive()&&other.patrol.goal!=null)
                 crewGap=Math.min(crewGap,horizontal(p,other.patrol.goal));
             if(!Stroll.space(hall.controller().distSqr(p),horizontal(p,c.blockPosition()),postGap,crewGap))continue;
+            if(Courier.nearBooth(level,p,2))continue;
             double score=rng.nextDouble()+(road?2:0)+(center.equals(lastCenter)?0:1)
                 +(radius<=18?.35:0)-Math.abs(p.getY()-center.getY())*.15;
             if(score>bestScore){bestScore=score;chosen=p;anchor=center;}
@@ -332,7 +339,18 @@ final class Patrol {
         double distance=c.distanceToSqr(Vec3.atBottomCenterOf(destination));
         if(distance+1<best){best=distance;progressAt=now;}
         if(now-progressAt>160&&!headingHome())return false;
-        if((mail&&aligning)||now<searchAt||budget[0]<=0)return true;
+        if(mail&&aligning)return true;
+        if(lastMotion==null||c.position().distanceToSqr(lastMotion)>.09){
+            lastMotion=c.position();motionAt=now;
+        }else if(now-motionAt>=20){
+            motionAt=now;
+            if(Courier.nearBooth((ServerLevel)c.level(),c.blockPosition(),1)){
+                nav.stop();
+                if(state==WALK)return false;
+                searchAt=now;
+            }
+        }
+        if(now<searchAt||budget[0]<=0)return true;
         var path=nav.getPath();
         if(!nav.isDone()&&path!=null&&(path.canReach()||path.getNodeCount()-path.getNextNodeIndex()>6))return true;
         budget[0]--;

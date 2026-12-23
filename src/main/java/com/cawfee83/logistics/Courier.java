@@ -124,12 +124,50 @@ public final class Courier extends PathfinderMob {
         }
         super.move(type,delta);
     }
+    // Optional Farming integration. No class from Farming is linked here.
+    private static final net.minecraft.resources.ResourceLocation BOOTH_ID=
+        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mad_farming","drip_your_ewe");
+    private static boolean booth(BlockState state){
+        return !state.isAir()&&BOOTH_ID.equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+    static boolean nearBooth(ServerLevel l,BlockPos p,int radius){
+        for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+            var q=p.offset(dx,0,dz);
+            if(l.hasChunkAt(q)&&(booth(l.getBlockState(q))||booth(l.getBlockState(q.below()))))return true;
+        }
+        return false;
+    }
+    // Navigation can advance to the next node before the courier's shoulders
+    // clear a corner. Finish the turn on the last open tile first.
+    private void guideBoothCorner(ServerLevel l,double speed){
+        if(!onGround()||isSleeping())return;
+        var path=getNavigation().getPath();
+        if(path==null||path.isDone())return;
+        int i=path.getNextNodeIndex();
+        if(i<1)return;
+        BlockPos turn=path.getNodePos(i-1),next=path.getNodePos(i);
+        if(!blockPosition().equals(turn)||turn.getY()!=next.getY())return;
+        Vec3 center=Vec3.atBottomCenterOf(turn);
+        double dx=center.x-getX(),dz=center.z-getZ();
+        int sx=next.getX()-turn.getX(),sz=next.getZ()-turn.getZ();
+        if(Math.abs(sx)+Math.abs(sz)!=1||Math.abs(dx*sz-dz*sx)<.12)return;
+        // Only correct a turn when the inside corner belongs to the machine.
+        var corner=next.offset(sz==0?0:dx>0?-1:1,0,sx==0?0:dz>0?-1:1);
+        if(!l.hasChunkAt(corner)||!booth(l.getBlockState(corner)))return;
+        if(l.getBlockCollisions(this,getBoundingBox().expandTowards(dx,0,dz)).iterator().hasNext())return;
+        getMoveControl().setWantedPosition(center.x,center.y,center.z,Math.min(speed,.8));
+    }
     @Override protected PathNavigation createNavigation(Level world){
         return new GroundPathNavigation(this,world){
             @Override protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxNodes){
                 nodeEvaluator=new WalkNodeEvaluator(){
                     @Override public PathType getPathType(PathfindingContext context,int x,int y,int z){
-                        if(rackBay(new BlockPos(x,y,z),context::getBlockState))return PathType.BLOCKED;
+                        var pos=new BlockPos(x,y,z);
+                        if(rackBay(pos,context::getBlockState))return PathType.BLOCKED;
+                        // Treat the whole machine as occupied, including open glass and the crank plate.
+                        // A courier loaded inside still needs a route back out.
+                        if(booth(context.getBlockState(pos))&&!booth(context.getBlockState(Courier.this.blockPosition())))
+                            return PathType.BLOCKED;
                         return super.getPathType(context,x,y,z);
                     }
                 };
@@ -138,7 +176,7 @@ public final class Courier extends PathfinderMob {
             }
             @Override public void tick(){
                 super.tick();
-                if(world instanceof ServerLevel server)guideDoor(server,speedModifier);
+                if(world instanceof ServerLevel server){guideBoothCorner(server,speedModifier);guideDoor(server,speedModifier);}
             }
         };
     }
