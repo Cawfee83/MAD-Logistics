@@ -10,7 +10,24 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 /** Cargo lives on the persistent warehouse, never on a disposable courier body. */
 final class Cargo {
-    final SimpleContainer pack=new SimpleContainer(2);
+    // Keep every saved slot readable during a downgrade. Only new loads are capped.
+    static final int MAX_SLOTS=18;
+    final SimpleContainer pack=new SimpleContainer(MAX_SLOTS);
+    static int capacity(int upgrades){
+        return switch(upgrades){
+            case 0 -> 4;
+            case 1 -> 6;
+            case 2 -> 9;
+            case 3 -> 12;
+            default -> MAX_SLOTS;
+        };
+    }
+    int nextSlot(int upgrades){
+        int limit=capacity(upgrades);
+        for(int i=limit;i<MAX_SLOTS;i++)if(!pack.getItem(i).isEmpty())return -1;
+        for(int i=0;i<limit;i++)if(pack.getItem(i).isEmpty())return i;
+        return -1;
+    }
     private BlockPos aisle;
     private long retry,recheck;
     private ChestVisits.Pair opening;
@@ -58,7 +75,7 @@ final class Cargo {
             for(int i=0;i<rack.chest.getContainerSize();i++)slots.add(rack.chest.getItem(i));
         for(var other:crew)for(var item:other.pack.getItems())if(!item.isEmpty())reserve(slots,item);
         int next=0;
-        for(int i=0;i<post.out.getContainerSize()&&next<pack.getContainerSize();i++){
+        for(int i=0;i<post.out.getContainerSize()&&next<capacity(home.upgrades);i++){
             var item=post.out.getItem(i);
             if(item.isEmpty()||post.seeds.claimed(level.getGameTime())&&post.seeds.matches(item))continue;
             // Leave a full export intact when only a few items would fit at home.
@@ -125,8 +142,8 @@ final class Cargo {
         var rack=source(level,home.hall(),want);
         if(rack==null){aisle=null;opening=null;return -1;}
         if(!ready(home,level,c,rack,now))return 0;
-        int slot=pack.getItem(0).isEmpty()?0:1;
-        if(!pack.getItem(slot).isEmpty())return -1;
+        int slot=nextSlot(home.upgrades);
+        if(slot<0)return -1;
         limit=Math.min(limit,want.getMaxStackSize());
         int count=0;
         for(var half:racks(level,home.hall())){

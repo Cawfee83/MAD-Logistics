@@ -280,7 +280,7 @@ final class SupplyBook {
             if(c.patrol.recall(c,home.hall(),i,board,budget))return 22;
             plan=null; // stock, reservations and room can change on the run home
         }
-        if(!job.departed(i)&&bag.pack.getItem(1).isEmpty()){
+        if(!job.departed(i)&&bag.nextSlot(home.upgrades)>=0){
             if(plan==null)plan=plan(home,level,p,job,gatheringItem[i]);
             var want=plan.sample;
             int result=want.isEmpty()?-1:bag.fetch(home,level,c,want,want.getCount());

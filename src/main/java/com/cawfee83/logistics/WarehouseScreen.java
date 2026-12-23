@@ -70,7 +70,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         g.renderComponentTooltip(font,java.util.List.of(
             Component.literal("Speed Upgrade").withStyle(net.minecraft.ChatFormatting.YELLOW),
             Component.literal(dx/30<count?"Use Remove Speed Upgrade to take one out.":"Right-click the controller with an upgrade.").withStyle(net.minecraft.ChatFormatting.AQUA),
-            Component.literal(count+" of 4 installed").withStyle(net.minecraft.ChatFormatting.GRAY)),x,y);
+            Component.literal("Level "+(dx/30+1)+" • "+Cargo.capacity(dx/30+1)+" slots per courier").withStyle(net.minecraft.ChatFormatting.GRAY)),x,y);
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
         outline(g,leftPos,topPos,imageWidth,imageHeight,8,EDGE,BACK);
@@ -88,7 +88,8 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             label(g,Math.round(Warehouse.travel(count)*100)+"%",241,58,CYAN);
             label(g,"Mail and Rack Work",12,75,TEXT);
             label(g,Math.round(Warehouse.rate(count)*100)+"%",241,75,CYAN);
-            label(g,"Use a MAD Speed Upgrade on the controller.",12,94,MUTED);
+            label(g,"Backpack Slots per Courier",12,92,TEXT);
+            label(g,""+Cargo.capacity(count),241,92,CYAN);
             g.drawCenteredString(font,"MAD Speed Upgrades: "+count+"/4",150,113,GOLD);
             for(int i=0;i<4;i++){
                 int dx=91+30*i;

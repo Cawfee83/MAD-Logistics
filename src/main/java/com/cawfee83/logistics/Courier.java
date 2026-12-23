@@ -230,6 +230,7 @@ public final class Courier extends PathfinderMob {
     boolean onRoster(){return isAlive()&&home!=null&&!home.isRemoved()&&home.crew.workers[station]==this;}
     double workSpeed(double normal){return normal*Warehouse.travel(home==null?0:home.upgrades);}
     int workTicks(int ticks){return (int)Math.ceil(ticks/Warehouse.rate(home==null?0:home.upgrades));}
+    int cargoCapacity(){return Cargo.capacity(home.upgrades);}
     Cargo cargo(){return home.crew.cargo[station];}
     int activity(){return home.crew.status[station];}
     @Override protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){

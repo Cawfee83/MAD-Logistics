@@ -28,7 +28,19 @@ final class CargoCheck {
         assert Cargo.reserve(slots,stone)==4;
         assert Cargo.reserve(slots,stone)==0;
         var bag=new Cargo();
-        assert bag.pack.getContainerSize()==2;
+        assert bag.pack.getContainerSize()==18;
+        int[] expected={4,6,9,12,18};
+        for(int level=0;level<expected.length;level++){
+            bag.pack.clearContent();
+            for(int i=0;i<expected[level];i++){
+                assert bag.nextSlot(level)==i;
+                bag.pack.setItem(i,stone.copy());
+            }
+            assert bag.nextSlot(level)==-1;
+        }
+        bag.pack.removeItemNoUpdate(2);
+        assert bag.nextSlot(0)==-1;
+        assert bag.nextSlot(4)==2;
         bag.pack.setItem(0,stone);
         bag.pack.setItem(1,new ItemStack(Items.DIRT,12));
         var tag=new CompoundTag();
@@ -38,6 +50,8 @@ final class CargoCheck {
         restored.load(tag,2,registry);
         assert restored.pack.getItem(0).is(Items.STONE)&&restored.pack.getItem(0).getCount()==64;
         assert restored.pack.getItem(1).is(Items.DIRT)&&restored.pack.getItem(1).getCount()==12;
+        assert restored.pack.getItem(17).is(Items.STONE);
+        assert restored.nextSlot(0)==-1;
         restored.load(tag,1,registry);
         assert restored.pack.isEmpty();
         System.out.println("Cargo reservations and station reload checks passed");
