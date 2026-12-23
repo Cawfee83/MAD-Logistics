@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.54 • Fence recovery.** Test a courier balanced on a post or rail beside a booth. After one second he should walk off toward nearby dry solid ground, favoring the approach side. Check a two-block pit, water, an occupied landing and normal stair travel. With no safe exit he should stay put. Verify cargo and route resumption.
+
 **0.1.53 • Mining Lodge integration.** Pair with Mining 0.7.31. No Farming required for mining mail. Standalone Home Zone or compact lodge plus a one-block horizontal border. Test a single mining ticket, partial delivery with cargo already reserved, local surplus, disabled mine and full inbox.
 
 **0.1.52 • Multi-stop delivery.** One owner per ticket. Saved slot masks separate deliveries from return freight. Couriers load more recorded orders while room remains, visit nearest stops, and collect exports at delivery stops plus one claimed nearby export per leg (six blocks extra straight-line travel). Test three six-stack tickets, same-item orders, concurrent couriers, reload, cancellation, recall and blocked inboxes. Farmer sourcing remains separate. Patrol destinations reject elevated or hollow roofs, drops limited to one block, booth entry guarded, stalled navigation avoids a failed step for 60 ticks under the existing shared search budget. Test stairs and dirt paths. No automatic teleport.

@@ -82,6 +82,80 @@ public final class Courier extends PathfinderMob {
         }
         return false;
     }
+    private Vec3 lastFooting, stepOff;
+    private int perched, stepTicks;
+
+    private static boolean barrier(BlockState s){
+        return s.getBlock() instanceof net.minecraft.world.level.block.FenceBlock
+            ||s.getBlock() instanceof net.minecraft.world.level.block.WallBlock
+            ||s.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock;
+    }
+
+    private BlockPos fenceSupport(ServerLevel l){
+        var feet=getBoundingBox();
+        for(var p:BlockPos.betweenClosed(BlockPos.containing(feet.minX,getY()-1.5,feet.minZ),
+                                          BlockPos.containing(feet.maxX,getY()-1.5,feet.maxZ))){
+            var state=l.getBlockState(p);
+            if(!barrier(state))continue;
+            for(var box:state.getCollisionShape(l,p).toAabbs()){
+                if(Math.abs(box.maxY-1.5)<.001&&box.move(p).intersects(feet.move(0,-.01,0)))return p.immutable();
+            }
+        }
+        return null;
+    }
+
+    private Vec3 findStepOff(ServerLevel l,BlockPos post){
+        Vec3 best=null;
+        double score=Double.MAX_VALUE;
+        for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+            var p=post.offset(x,0,z);
+            if(!l.hasChunkAt(p)||!l.getBlockState(p.below()).isFaceSturdy(l,p.below(),Direction.UP)
+                ||!l.getFluidState(p.below()).isEmpty()||!l.getFluidState(p).isEmpty()
+                ||!l.getFluidState(p.above()).isEmpty()||!l.getBlockState(p).isAir()
+                ||!l.getBlockState(p.above()).isAir()||booth(l.getBlockState(p.below()))
+                ||rackBay(p,l::getBlockState))continue;
+            var base=l.getBlockState(p.below());
+            if(base.is(Blocks.MAGMA_BLOCK)||base.is(Blocks.CAMPFIRE)||base.is(Blocks.SOUL_CAMPFIRE)
+                ||base.is(Blocks.CACTUS)||base.is(Blocks.POWDER_SNOW))continue;
+            Vec3 end=Vec3.atBottomCenterOf(p);
+            double dx=end.x-getX(),dz=end.z-getZ();
+            if(dx*dx+dz*dz>2.01)continue;
+            var box=getBoundingBox();
+            if(!l.noCollision(this,box.expandTowards(dx,0,dz))
+                ||!l.noCollision(this,box.move(dx,0,dz).expandTowards(0,-1.5,0)))continue;
+            double cost=dx*dx+dz*dz;
+            if(lastFooting!=null&&lastFooting.distanceToSqr(position())<16)
+                cost+=end.distanceToSqr(lastFooting);
+            if(cost<score){score=cost;best=end;}
+        }
+        return best;
+    }
+
+    private void checkPerch(ServerLevel l){
+        if(isSleeping()||seat()!=null||isPassenger()||!onGround()){
+            perched=0;
+            return;
+        }
+        if(Math.abs(getY()-Math.floor(getY())-.5)>.001){
+            if((tickCount&3)==0)lastFooting=position();
+            perched=0;
+            return;
+        }
+        if(++perched%20!=0||stepOff!=null)return;
+        var post=fenceSupport(l);
+        if(post==null)return;
+        stepOff=findStepOff(l,post);
+        if(stepOff!=null){
+            stepTicks=18;
+            getNavigation().stop();
+        }
+    }
+
+    private static Vec3 stepVelocity(Vec3 offset,double vertical){
+        double scale=Math.min(1,.12/Math.max(.001,Math.hypot(offset.x,offset.z)));
+        return new Vec3(offset.x*scale,Math.min(0,vertical),offset.z*scale);
+    }
+
     private boolean unsafeDrop(Level level,double dx,double dz,int maxDrop){
         double x=getX()+dx,z=getZ()+dz,y=getY();
         var probe=new net.minecraft.world.phys.AABB(x-.08,y-maxDrop-.125,z-.08,x+.08,y+.01,z+.08);
@@ -107,7 +181,20 @@ public final class Courier extends PathfinderMob {
 
     // Path smoothing can cut across an unsupported corner even on a safe path.
     @Override public void move(MoverType type,Vec3 delta){
-        if(type==MoverType.SELF&&!level().isClientSide&&onGround()&&delta.y<=0
+        if(type==MoverType.SELF&&stepOff!=null){
+            var offset=stepOff.subtract(position());
+            if(--stepTicks<=0||isSleeping()||isPassenger()||seat()!=null
+                ||offset.lengthSqr()>5||offset.y>0.01||offset.lengthSqr()<.0025
+                ||!level().getBlockState(BlockPos.containing(stepOff).below()).isFaceSturdy(
+                    level(),BlockPos.containing(stepOff).below(),Direction.UP)
+                ||!level().getFluidState(BlockPos.containing(stepOff)).isEmpty()){
+                stepOff=null;
+            }else{
+                delta=stepVelocity(offset,delta.y);
+                setDeltaMovement(0,delta.y,0);
+            }
+        }
+        if(stepOff==null&&type==MoverType.SELF&&!level().isClientSide&&onGround()&&delta.y<=0
             &&delta.horizontalDistanceSqr()>0.00001&&unsafeDrop(level(),delta.x,delta.z,getMaxFallDistance())){
             double x=delta.x,z=delta.z;
             if(x!=0&&!unsafeDrop(level(),x,0,getMaxFallDistance()))z=0;
@@ -182,6 +269,7 @@ public final class Courier extends PathfinderMob {
                         var pos=new BlockPos(x,y,z);
                         if(pos.equals(avoidNode)&&Courier.this.level().getGameTime()<avoidUntil
                             &&!pos.equals(Courier.this.blockPosition()))return PathType.BLOCKED;
+                        if(barrier(context.getBlockState(pos.below())))return PathType.BLOCKED;
                         if(rackBay(pos,context::getBlockState))return PathType.BLOCKED;
                         // Treat the whole machine as occupied, including open glass and the crank plate.
                         // A courier loaded inside still needs a route back out.
@@ -271,6 +359,7 @@ public final class Courier extends PathfinderMob {
             return;
         }
         super.tick();
+        if(level() instanceof ServerLevel server)checkPerch(server);
         if(writing()&&home!=null){
             float facing=home.hall().boardFace().getOpposite().toYRot();
             setYRot(facing);setYBodyRot(facing);setYHeadRot(facing);setXRot(-8);
