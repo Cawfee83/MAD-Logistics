@@ -78,13 +78,19 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
                 continue;
             }
             boolean pigment=note.options.size()>1&&sample.getItem() instanceof net.minecraft.world.item.DyeItem;
-            String item=pigment?sample.getHoverName().getString()+(note.options.size()==2?" or "+note.options.get(1).getHoverName().getString():" or alternatives"):compost?note.total+" compost points":note.total+" × "+sample.getHoverName().getString();
-            String amount=note.remaining+(pigment?" batches left":compost?" pts outstanding":" outstanding");
+            boolean choices=!compost&&!pigment&&note.options.size()>1;
+            String item=pigment?sample.getHoverName().getString()+(note.options.size()==2?" or "+note.options.get(1).getHoverName().getString():" or alternatives")
+                :compost?note.total+" compost points":choices?note.need(0)+" × "+sample.getHoverName().getString()+" or alternatives"
+                :note.total+" × "+sample.getHoverName().getString();
+            String amount=choices?"":note.remaining+(pigment?" batches left":compost?" pts outstanding":" outstanding");
             label(g,fit(item,Math.max(14,240-font.width(amount))),39,y+16,INK);
             label(g,amount,285-font.width(amount),y+16,INK);
             int packed=t.getInt("Packed");
             String crew=t.getString("Crew");
-            label(g,fit((note.total-note.remaining)+" delivered   "+packed+" packed"+(crew.isBlank()?"":"   • Courier "+crew),246),39,y+28,SECONDARY);
+            String progress=choices&&note.value[0]>1
+                ?(note.total-note.remaining)+" ingots credited   "+packed+" packed"
+                :(note.total-note.remaining)+" delivered   "+packed+" packed";
+            label(g,fit(progress+(crew.isBlank()?"":"   • Courier "+crew),246),39,y+28,SECONDARY);
             bar(g,39,y+39,245,2,(double)(note.total-note.remaining)/note.total,0xff3f8663);
         }
         label(g,menu.papers()+" active paper"+(menu.papers()==1?"":"s")+"   •   Hover for details",10,201,GOLD);
@@ -113,7 +119,8 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         int packed=t.getInt("Packed");
         boolean compost=n.key.equals("compost");
         boolean pigment=n.options.size()>1&&n.options.getFirst().getItem() instanceof net.minecraft.world.item.DyeItem;
-        String units=pigment?" batches":compost?" pts":"";
+        boolean choices=!compost&&!pigment&&n.options.size()>1;
+        String units=pigment?" batches":compost?" pts":choices&&n.value[0]>1?" ingot equivalents":"";
         lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(Component.literal("Packed "+packed+units+"   To pack "+(n.remaining-packed)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(!t.getString("Crew").isBlank())lines.add(Component.literal("Courier • "+t.getString("Crew")).withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -122,10 +129,11 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             lines.add(Component.literal("Any mix counts toward the total.").withStyle(net.minecraft.ChatFormatting.GRAY));
             return lines;
         }
+        if(choices)lines.add(Component.literal("Alternatives share one total. Supply any option.").withStyle(net.minecraft.ChatFormatting.AQUA));
         if(pigment)lines.add(Component.literal("Choose from the listed dye or mixing supplies").withStyle(net.minecraft.ChatFormatting.AQUA));
         if(compost)lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
         for(int k=offset;k<Math.min(offset+4,n.options.size());k++)
-            lines.add(Component.literal(((compost||pigment)&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
+            lines.add(Component.literal((k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(n.options.size()>4)lines.add(Component.literal("Scroll for more • "+(offset/4+1)+"/"+((n.options.size()+3)/4)).withStyle(net.minecraft.ChatFormatting.AQUA));
         return lines;
     }

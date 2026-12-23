@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.59 • Shared supply choices.** Mining 0.7.33 groups suitable iron and diamond picks. Board rows show the primary quantity outstanding and alternatives, with actual option counts on hover. Check one gold order with sticks and no iron, then deliver either a pick or three ingots. Also verify torches, planks, partial deliveries, and a separate player ticket. Isolated order checks passed. Workshop build and live verification pending.
+
 **0.1.58 • Dynamic warehouse exits.** Supersedes fixed front lanes. Scan loaded ground-floor perimeter for doors and open passages per outbound leg. Rank by estimated trip via landing, retry failed routes within the existing search budget. Current Hall is a rectangular 14×16 plan. Test rear and side entrances on a suitable layout, blocked nearest door, standard prefab, and loaded departure from a rear rack. Four rotation simulation passed. Full build and game checks pending.
 
 **0.1.57 • Warehouse departure.** Test an order for a mailbox far behind the rear wall, starting near the end rack. Require an exact path to an exterior front door landing before long-distance partial paths. Check both lanes, return, a second delivery and all rotations. Isolated navigation simulation passed. Workshop compile and live test pending.

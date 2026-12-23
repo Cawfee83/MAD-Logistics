@@ -95,7 +95,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         if(note==null)return java.util.List.of(Component.literal("Click with a sample item to start a request.").withStyle(net.minecraft.ChatFormatting.AQUA));
         boolean compost=note.key.equals("compost");
         lines.add(Component.literal((compost?"Composting supplies":"Supply request")+" • "+SupplyBook.LABEL[menu.phase(slot)]).withStyle(net.minecraft.ChatFormatting.YELLOW));
-        boolean mixed=note.key.equals("sheep_feed")&&note.lines.stream().anyMatch(row->row.options.size()>1);
+        boolean mixed=(note.key.equals("sheep_feed")||note.key.equals("mine_supplies"))&&note.lines.stream().anyMatch(row->row.options.size()>1);
         boolean extended=mixed&&note.lines.stream().anyMatch(row->row.options.size()>5);
         int size=compost?4:extended?1:mixed?2:5;
         int n=compost?note.options.size():note.lines.size();
@@ -111,14 +111,15 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
             lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
             for(int i=first;i<last;i++)lines.add(Component.literal((i==first?"":"or ")+note.need(i)+" × ").append(note.options.get(i).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }else{
-            lines.add(Component.literal(mixed?"Choose from the alternatives for each color":"All listed items required").withStyle(net.minecraft.ChatFormatting.AQUA));
+            lines.add(Component.literal(mixed?"Choose one option per request line":"All listed items required").withStyle(net.minecraft.ChatFormatting.AQUA));
             for(int i=first;i<last;i++){
                 var line=note.lines.get(i);
                 if(mixed&&line.options.size()>1){
                     for(int k=0;k<line.options.size();k++)
                         lines.add(Component.literal((k==0?"":"  OR ")+line.need(k)+" × ")
                             .append(line.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
-                    lines.add(Component.literal("  "+line.remaining+" batches left • "+transit[i]+" en route").withStyle(net.minecraft.ChatFormatting.GRAY));
+                    String units=note.key.equals("sheep_feed")?" batches":line.value[0]>1?" ingot equivalents":"";
+                    lines.add(Component.literal("  "+line.remaining+units+" left • "+transit[i]+" en route").withStyle(net.minecraft.ChatFormatting.GRAY));
                     continue;
                 }
                 lines.add(Component.literal(line.total+" × ").append(line.options.getFirst().getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
