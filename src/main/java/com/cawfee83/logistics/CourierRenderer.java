@@ -1,5 +1,7 @@
 package com.cawfee83.logistics;
 
+import com.cawfee83.mad_core.client.WorkerPortrait;
+import com.cawfee83.mad_core.client.WorkerPortrait.Look;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HierarchicalModel;
@@ -83,7 +85,7 @@ public final class CourierRenderer extends MobRenderer<Courier,CourierRenderer.R
             boolean asleep=c.isSleeping(),sit=!asleep&&c.seat()!=null;
             boolean loaded=c.wearing()&&!sit&&!asleep;
             int face=asleep?2:loaded?0:1;
-            for(int i=0;i<3;i++)faces[i].visible=i==face;
+            for(int i=0;i<3;i++)faces[i].visible=!c.alternateStyle()&&i==face;
             harness.visible=loaded;
             cap.visible=!asleep;
             cap.zRot=(c.lookIndex()%2==0?1:-1)*.065f;
@@ -127,11 +129,19 @@ public final class CourierRenderer extends MobRenderer<Courier,CourierRenderer.R
     private static final class Gear extends RenderLayer<Courier,ResidentModel>{
         private final ItemStack bread=new ItemStack(Items.BREAD);
         private final ItemStack pack=new ItemStack(Logistics.PACK.get());
+        private static final Look[] LOOKS={Look.PIP,Look.HAZEL,Look.JASPER,Look.CLOVER};
+        private final WorkerPortrait portrait=new WorkerPortrait(LOOKS);
         Gear(CourierRenderer renderer){super(renderer);}
         @Override public void render(PoseStack pose,MultiBufferSource out,int light,Courier c,float limb,float amount,
                                       float partial,float age,float yaw,float pitch){
-            if(c.isInvisible()||c.isSleeping())return;
+            if(c.isInvisible())return;
             var model=getParentModel();
+            if(c.alternateStyle()){
+                pose.pushPose();model.torso.translateAndRotate(pose);model.head.translateAndRotate(pose);
+                portrait.draw(LOOKS[c.lookIndex()],c.isSleeping()?2:model.harness.visible?0:1,pose,out,light);
+                pose.popPose();
+            }
+            if(c.isSleeping())return;
             boolean eating=c.seat()!=null&&c.snacking();
             if(!eating&&!model.harness.visible)return;
             pose.pushPose();

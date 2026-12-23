@@ -2,6 +2,16 @@
 
 ## Resume here
 
+**0.1.67 • Worker appearance variants.** Neo Testing only. Build Core 0.1.19 first, then Farming 0.7.126, Mining 0.7.37 and Logistics 0.1.67. Installed JARs and local Workshop versions unavailable. No release upload.
+
+Pip and Jasper have braided variants. Hazel and Clover have facial hair variants. Station identity, uniform, name and pack ownership are unchanged. LOOK uses bit 2 for appearance and bits 0–1 for uniform. Check a mixed crew at work, on break and asleep.
+
+Current appearances remain the defaults. With controller permission and build rights, sneak and right-click a worker with a main-hand brush to toggle the alternate without consuming it. Saved per controller or warehouse station, independent of names, job state and entity UUID. Ordinary inventory interaction stays intact.
+
+Java 21 syntax checks passed. Isolated controller data checks covered 16 station combinations, restoration and toggle guards. Offline model study used simplified uniforms. Full NeoForge build and game test pending. Next, brush one worker, verify the inventory opens normally without the brush gesture, reload and check the choice persists, then toggle back.
+
+## Previous checkpoint
+
 **0.1.66 • Courier and mailbox efficiency.** Neo Testing only. Build Core 0.1.18 first, then Farming 0.7.125, Mining 0.7.36 and Logistics 0.1.66. Local Workshop checkout and installed versions unavailable. No release upload.
 
 Index saved claims by worker position for direct lookup. Check live mailbox identity and loaded state each time. Rebuild on load and changes. Only sort pending mail on patrol. Limit idle wandering searches across warehouses with Core while keeping physical delivery and active recall budgets independent.

@@ -1,5 +1,6 @@
 package com.cawfee83.logistics;
 
+import com.cawfee83.mad_core.worker.WorkerStyle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
@@ -331,7 +332,7 @@ public final class Courier extends PathfinderMob {
     void assign(Warehouse.Record controller,int index){
         home=controller;
         station=index;
-        entityData.set(LOOK,index);
+        entityData.set(LOOK,index|(WorkerStyle.alternate(home,index)?4:0));
         setCustomName(Component.literal(Shift.NAMES[index]+" • Courier"));
         setCustomNameVisible(false);
         wear(home.crew.away(index));
@@ -371,11 +372,17 @@ public final class Courier extends PathfinderMob {
     Cargo cargo(){return home.crew.cargo[station];}
     int activity(){return home.crew.status[station];}
     @Override protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){
+        if(hand==net.minecraft.world.InteractionHand.MAIN_HAND&&WorkerStyle.brushing(player)){
+            if(player instanceof net.minecraft.server.level.ServerPlayer&&onRoster()&&home.allowed(player))
+                entityData.set(LOOK,station|(WorkerStyle.change(player,home,station)?4:0));
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if(player instanceof net.minecraft.server.level.ServerPlayer server&&onRoster())
             server.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new PackMenu(id,this),
                 Component.literal(Shift.NAMES[station]+" • Backpack")));
         return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
     }
+    boolean alternateStyle(){return (entityData.get(LOOK)&4)!=0;}
     int lookIndex(){return entityData.get(LOOK)&3;}
     void wear(boolean value){entityData.set(PACK,value);}
     boolean wearing(){return entityData.get(PACK);}
