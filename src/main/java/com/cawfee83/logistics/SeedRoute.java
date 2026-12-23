@@ -58,7 +58,8 @@ public final class SeedRoute {
     private UUID ticket;
     private int count;
     private int minimumPickup=1;
-    private int waiting(Mailbox.Post p){
+    void renew(long now){expires=Math.max(expires,now+800);}
+    int waiting(Mailbox.Post p){
         int n=0;
         for(var stack:p.out.getItems())if(matches(stack))n+=stack.getCount();
         return n;

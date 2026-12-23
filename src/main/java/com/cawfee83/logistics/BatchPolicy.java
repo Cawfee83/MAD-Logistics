@@ -18,6 +18,9 @@ final class BatchPolicy {
         if(units>=target)return rack?4:3;
         return allowSmall?(rack?2:1):0;
     }
+    static boolean worthStop(int units,int stack,double extraBlocks){
+        return units>=stack||extraBlocks<=48;
+    }
     static boolean better(int units,int stack,double distance,int best,int bestStack,double bestDistance){
         // Compare useful loads in stacks, then prefer the shorter trip.
         long difference=(long)units*bestStack-(long)best*stack;

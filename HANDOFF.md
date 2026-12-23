@@ -2,9 +2,17 @@
 
 ## Resume here
 
+**0.1.65 • Multi-stop orders.** Shared Logistics change for Neo Testing. Same module companions as 0.1.64. Local installed JARs unavailable. No release upload.
+
+Reserve useful warehouse stock first. Plan up to four supplier mailboxes against remaining credits, pack and inbox capacity. Prefer larger loads in stacks, then proximity. Skip added sub-stack stops exceeding 48 estimated extra straight-line blocks. Send letters physically, then release the messenger until ready. The board lists matching suppliers. Any free courier can load reserved goods, visit ready stops and deliver once. After 2400 ticks from the last letter, use staged partials and drop missing portions. Replan idle reservations after another 2400 ticks. Player extraction and interrupted travel can still force replanning. Keep ordinary cargo recovery and transient claims on reload.
+
+Java 21 isolated simulations passed 32 + 64 + 32, concurrent unrelated work, replacement courier, cancellation, unavailable donor, timeout with zero or 11 staged, prior single-supplier and 131 routing cases. Policy assertions and Java syntax checks passed. Full NeoForge build and live travel pending. Next, build Logistics in Workshop and request 128 wheat with 32 on racks and two farms offering 64 and 32. Delay one farm, verify another order runs and one final drop clears the paper.
+
+## Previous checkpoint
+
 **0.1.64 • Combined deliveries.** Neo Testing with Farming 0.7.124, Mining 0.7.34 and Core 0.1.17. Logistics-only change. Local profile not accessible. No CurseForge upload.
 
-For an eligible rack batch plus supplier stock, project the rack allocation against remaining credits, inbox and backpack. Reserve it for the ticket on the racks and send only the residual demand. The messenger is free while the supplier prepares the load. Any free courier may fetch both portions for one destination stop. The board tooltip distinguishes reserved from packed. Reservations bind MAD couriers, not players or external extraction. Recheck stock at withdrawal. On reload, replan uncompleted joins from physical goods and return unfinished backpack cargo through the normal deposit path. One supplier per combined load. Preserve 0.1.63 handling of tiny rack balances.
+For an eligible rack batch plus supplier stock, project the rack allocation against remaining credits, inbox and backpack. Reserve it for the ticket on the racks and send only the residual demand. The messenger is free while the supplier prepares the load. Any free courier may fetch both portions for one destination stop. The board tooltip distinguishes reserved from packed. Reservations bind MAD couriers, not players or external extraction. Recheck stock at withdrawal. On reload, replan uncompleted joins from physical goods and return unfinished backpack cargo through the normal deposit path. This version supported one supplier per combined load. Preserve 0.1.63 handling of tiny rack balances.
 
 Java 21 isolated checks with simulated inventories, travel and save tags passed for delayed handoff, competition, replacement courier, cancellation, missing rack stock, reload, full packs, weighted alternatives and the prior 131 routing scenarios. Full build and in-world test pending. Next, request 128 wheat with 32 on racks and 640 spare at the farmer. Delay supplier preparation, verify 32 reserved and a second job runs, then check a single 128-wheat drop.
 

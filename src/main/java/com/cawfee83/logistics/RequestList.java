@@ -30,9 +30,9 @@ final class RequestList {
         rows.add(new Row(pos,slot,"Mailbox",null,-1,0,"","",0,false));
     }
     void add(Mailbox.Post p,int slot,OrderNote unpacked,String people){
-        add(p,slot,unpacked,people,null,List.of());
+        add(p,slot,unpacked,people,List.of(),List.of());
     }
-    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,Mailbox.Post supplier,List<ItemStack> holds){
+    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,List<Mailbox.Post> suppliers,List<ItemStack> holds){
         var note=p.notes[slot];
         if(note==null||note.done())return;
         papers++;
@@ -48,9 +48,9 @@ final class RequestList {
             int packed=unpacked==null?0:line.remaining-unpacked.lines.get(i).remaining;
             int reserved=after==null?0:unpacked.lines.get(i).remaining-after.lines.get(i).remaining;
             String from="";
-            if(supplier!=null&&line.index(supplier.seeds.sample())>=0){
+            for(var supplier:suppliers)if(line.index(supplier.seeds.sample())>=0){
                 String label=supplier.assignment;
-                from=(label.startsWith(prefix)?label.substring(prefix.length()):"Mailbox")+" • "+supplier.getBlockPos().toShortString();
+                from+=(from.isEmpty()?"":"\n")+(label.startsWith(prefix)?label.substring(prefix.length()):"Mailbox")+" • "+supplier.getBlockPos().toShortString();
             }
             rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people,from,reserved,note.key.isEmpty()));
         }

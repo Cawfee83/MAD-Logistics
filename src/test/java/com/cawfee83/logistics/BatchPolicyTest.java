@@ -3,6 +3,10 @@ package com.cawfee83.logistics;
 /** Run with Java 21 and -ea. No game launch or registry bootstrap needed. */
 public final class BatchPolicyTest {
     public static void main(String[] args){
+        assert BatchPolicy.worthStop(32,64,48);
+        assert !BatchPolicy.worthStop(32,64,49);
+        assert BatchPolicy.worthStop(64,64,100);
+        assert BatchPolicy.worthStop(1,1,100);
         for(int size:new int[]{1,16,64})for(int need=1;need<=1024;need++){
             int target=BatchPolicy.target(size,need,false);
             assert target==Math.min(need,(size+1)/2);
