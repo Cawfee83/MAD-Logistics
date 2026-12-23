@@ -8,9 +8,25 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Short-lived supplier letter. The original saved order owns the debt.
  * Expired letters leave physical outbox goods available for ordinary pickup. */
 public final class SeedRoute {
+    // Transient offers are quantities above the producer's own reserves.
+    // A null snapshot retains compatibility with cropLetter-only workers.
+    private java.util.Map<Item,Integer> surplus;
+    void advertise(BlockPos owner,java.util.Map<Item,Integer> stock,long now){
+        if(!owner.equals(farm)){release();farm=owner;}
+        surplus=java.util.Map.copyOf(stock);
+        advertised=now+400;
+    }
+    int quantity(Item item){return surplus==null?64:surplus.getOrDefault(item,0);}
     private Item crop=Items.WHEAT_SEEDS;
     ItemStack sample(){return new ItemStack(product);}
-    ItemStack offer(OrderNote note){
+    ItemStack offer(OrderNote note){return offer(note,s->true);}
+    ItemStack offer(OrderNote note,java.util.function.Predicate<ItemStack> fits){
+        if(surplus!=null){
+            for(var row:note.lines)if(row.remaining>0)for(var choice:row.options)
+                if(quantity(choice.getItem())>0&&note.wanted(choice)>0&&fits.test(choice))return choice.copyWithCount(1);
+            return ItemStack.EMPTY;
+        }
+        if(!(note.key.equals("chicken_feed")||note.key.equals("cow_feed")||note.key.equals("pig_feed")||note.key.equals("sheep_feed")))return ItemStack.EMPTY;
         Item food=crop==Items.BEETROOT_SEEDS?Items.BEETROOT:crop;
         if(crop==Items.WHEAT_SEEDS&&(note.key.equals("cow_feed")||note.key.equals("sheep_feed")))food=Items.WHEAT;
         var sample=new ItemStack(food);
@@ -19,6 +35,7 @@ public final class SeedRoute {
     public static ItemStack cropLetter(BlockEntity worker,BlockPos address,ItemStack planting){
         var p=WorkerMail.find(worker);
         if(p==null||!address.equals(p.getBlockPos()))return ItemStack.EMPTY;
+        p.seeds.surplus=null;
         Item next=planting.getItem();
         if(next!=Items.WHEAT_SEEDS&&next!=Items.BEETROOT_SEEDS&&next!=Items.POTATO&&next!=Items.CARROT)return ItemStack.EMPTY;
         if(p.seeds.crop!=next){p.seeds.release();p.seeds.crop=next;p.refresh();}
@@ -52,17 +69,17 @@ public final class SeedRoute {
         int amount=visit(worker,address,ItemStack.EMPTY,false);
         if(amount<=0)return ItemStack.EMPTY;
         var p=WorkerMail.find(worker);
-        return p==null?ItemStack.EMPTY:new ItemStack(p.seeds.product,amount);
+        return p==null?ItemStack.EMPTY:p.seeds.sample().copyWithCount(Math.min(amount,p.seeds.sample().getMaxStackSize()));
     }
-    // Called by the resident. Advertise trade only, never chest contents.
+    // A supplier letter reserves a product, never direct access to a chest.
     public static int visit(BlockEntity worker,BlockPos address,ItemStack batch,boolean put){
         var p=WorkerMail.find(worker);
         if(p==null||!address.equals(p.getBlockPos()))return 0;
         var r=p.seeds;
         long now=worker.getLevel().getGameTime();
-        if(!worker.getBlockPos().equals(r.farm)){r.release();r.farm=worker.getBlockPos();}
-        r.advertised=now+400;
-        if(!r.claimed(now)||!r.posted||slot(p)>=0)return 0;
+        if(!worker.getBlockPos().equals(r.farm)){r.release();r.farm=worker.getBlockPos();r.surplus=null;}
+        if(r.surplus==null)r.advertised=now+400;
+        if(!r.claimed(now)||!r.posted||batch.isEmpty()&&slot(p)>=0)return 0;
         var level=worker.getLevel();
         if(!level.hasChunkAt(r.destination))return 0;
         if(!(level.getBlockEntity(r.destination) instanceof Mailbox.Post target)
@@ -70,12 +87,15 @@ public final class SeedRoute {
             r.release();p.refresh();return 0;
         }
         r.count=Math.min(r.count,target.notes[r.line].wanted(new ItemStack(r.product)));
-        if(r.count<32){r.release();p.refresh();return 0;}
+        if(r.count<=0){r.release();p.refresh();return 0;}
         for(int i=0;i<p.out.getContainerSize();i++)if(p.out.getItem(i).isEmpty()){
             if(batch.isEmpty())return r.count;
-            if(!r.matches(batch)||batch.getCount()!=r.count)return 0;
+            if(!r.matches(batch)||batch.getCount()>batch.getMaxStackSize())return 0;
+            int waiting=0;
+            for(var s:p.out.getItems())if(r.matches(s))waiting+=s.getCount();
+            if(batch.getCount()>r.count-waiting)return 0;
             if(put)p.out.setItem(i,batch.copy());
-            return r.count;
+            return batch.getCount();
         }
         return 0;
     }

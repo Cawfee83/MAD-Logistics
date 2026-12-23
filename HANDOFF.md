@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.60 • On-demand surplus.** Paired Farming 0.7.123 and Logistics 0.1.60. Warehouse first, then an explicit supplier letter for an automatic ticket. Producer snapshots exclude protected stock. Test an existing compost ticket with only eggs enabled, an idle automatic chicken keeper with an assigned mailbox, 41 stacks in local linked storage below overflow, and no warehouse eggs. Check supplier visit, keeper collection, 4 stacks per base courier or up to 6 with upgrades, partial final load, cancellation and no second courier debit. Isolated stub tests passed 40 inventory and 9 routing cases. Full build and world verification pending.
+
 **0.1.59 • Shared supply choices.** Mining 0.7.33 groups suitable iron and diamond picks. Board rows show the primary quantity outstanding and alternatives, with actual option counts on hover. Check one gold order with sticks and no iron, then deliver either a pick or three ingots. Also verify torches, planks, partial deliveries, and a separate player ticket. Isolated order checks passed. Workshop build and live verification pending.
 
 **0.1.58 • Dynamic warehouse exits.** Supersedes fixed front lanes. Scan loaded ground-floor perimeter for doors and open passages per outbound leg. Rank by estimated trip via landing, retry failed routes within the existing search budget. Current Hall is a rectangular 14×16 plan. Test rear and side entrances on a suitable layout, blocked nearest door, standard prefab, and loaded departure from a rear rack. Four rotation simulation passed. Full build and game checks pending.

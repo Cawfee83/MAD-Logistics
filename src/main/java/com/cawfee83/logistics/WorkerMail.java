@@ -17,6 +17,16 @@ public final class WorkerMail {
             ||level.getBlockEntity(worker.getBlockPos())!=worker)return null;
         return MailDirectory.get(level).assigned(worker.getBlockPos());
     }
+    public static void advertiseSurplus(BlockEntity worker,BlockPos address,Map<net.minecraft.world.item.Item,Integer> stock){
+        var post=find(worker);
+        if(post==null||!post.getBlockPos().equals(address))return;
+        long now=worker.getLevel().getGameTime();
+        post.seeds.advertise(worker.getBlockPos(),stock,now);
+        if(post.seeds.claimed(now)&&SeedRoute.slot(post)<0&&post.seeds.quantity(post.seeds.sample().getItem())==0){
+            post.seeds.release();
+            post.refresh();
+        }
+    }
     public static BlockPos locate(BlockEntity worker){
         var post=find(worker);
         return post==null?null:post.getBlockPos();

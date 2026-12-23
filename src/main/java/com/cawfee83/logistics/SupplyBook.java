@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Paper orders refer to a specific posting, never merely to an item or an address. */
 final class SupplyBook {
-    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way","Taking letter","Waiting for farmer","Collecting feed"};
+    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way","Taking letter","Waiting for supplier","Collecting supplies"};
     private static final class Order {
         final UUID id;
         final BlockPos box;
@@ -188,22 +188,32 @@ final class SupplyBook {
         for(var site:sites)if(site.getBlockPos().equals(o.source)&&site.seeds.owns(o.id,now))return site;
         return null;
     }
-    private boolean dispatch(Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i){
+    private boolean dispatch(Warehouse.Record home,Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i){
         var note=p.notes[o.slot];
-        if(o.runner>=0||!(note.key.equals("chicken_feed")||note.key.equals("cow_feed")||note.key.equals("sheep_feed")||note.key.equals("pig_feed")))return false;
+        if(o.runner>=0||note.key.isBlank())return false;
         var src=supplier(o,sites,now);
         if(src==null){
             clearSource(o,null);
-            // A sheep paper may include dyes. Only wheat can go to a farmer.
-            int need=Math.min(64,note.key.equals("sheep_feed")
-                ?note.wanted(new ItemStack(net.minecraft.world.item.Items.WHEAT)):note.remaining);
-            if(need<32||now<o.nextSupplier)return false;
-            for(var candidate:sites)if(candidate!=p&&candidate.seeds.available(now)
-                &&!candidate.seeds.offer(note).isEmpty()
-                &&(src==null||candidate.getBlockPos().distSqr(o.box)<src.getBlockPos().distSqr(o.box)))src=candidate;
+            if(now<o.nextSupplier)return false;
+            var space=new ArrayList<>(p.in.getItems());
+            var left=balance(home,p,o,space);
+            ItemStack selected=ItemStack.EMPTY;
+            int need=0;
+            for(var candidate:sites){
+                if(candidate==p||!candidate.seeds.available(now))continue;
+                var sample=candidate.seeds.offer(left,s->Cargo.reserve(new ArrayList<>(space),s.copyWithCount(1))>0);
+                if(sample.isEmpty())continue;
+                int amount=Math.min(left.wanted(sample),candidate.seeds.quantity(sample.getItem()));
+                amount=Math.min(amount,Cargo.capacity(home.upgrades)*sample.getMaxStackSize());
+                int room=Cargo.reserve(new ArrayList<>(space),sample.copyWithCount(amount));
+                if(room<=0)continue;
+                if(src==null||candidate.getBlockPos().distSqr(o.box)<src.getBlockPos().distSqr(o.box)){
+                    src=candidate;selected=sample;need=room;
+                }
+            }
             if(src==null)return false;
             o.source=src.getBlockPos();
-            src.seeds.claim(o.id,need,now,o.box,o.slot,src.seeds.offer(note).getItem());
+            src.seeds.claim(o.id,need,now,o.box,o.slot,selected.getItem());
         }
         if(o.posted&&SeedRoute.slot(src)<0)return false;
         o.visiting=i;
@@ -226,7 +236,7 @@ final class SupplyBook {
         return false;
     }
     // Select on the server thread, immediately before assigning the ticket.
-    // Farmer visits are separate trips and cannot interrupt a rack load.
+    // Supplier visits are separate trips and cannot interrupt a rack load.
     private Order claim(Warehouse.Record home,ServerLevel level,int i,List<Mailbox.Post> sites,long now,boolean extra){
         for(var o:orders){
             if(o.messenger>=0||o.runner>=0||now<o.retry)continue;
@@ -235,7 +245,7 @@ final class SupplyBook {
             var choice=plan(home,level,p,o,null);
             if(choice.sample.isEmpty()){
                 if(extra)continue;
-                if(choice.failure!=3||!dispatch(o,p,sites,now,i)){
+                if(choice.failure!=3||!dispatch(home,o,p,sites,now,i)){
                     status(o,p,o.posted?8:choice.failure);o.retry=now+80;continue;
                 }
             }else if(o.source!=null)clearSource(o,supplier(o,sites,now));
@@ -302,10 +312,20 @@ final class SupplyBook {
             if(arrival>0&&!wanted.isEmpty()&&plan(home,level,p,job,null).sample.isEmpty()){
                 int slot=SeedRoute.slot(src);
                 if(slot>=0){
-                    var stack=src.out.removeItem(slot,Math.min(64,wanted.getCount()));
-                    bag.pack.setItem(0,stack);
+                    // Each new slot is debited by balance before planning the next.
+                    // Respect stack size, outstanding points, pack and inbox capacity.
+                    while(slot>=0&&!wanted.isEmpty()){
+                        int free=bag.nextSlot(home.upgrades);
+                        if(free<0)break;
+                        var stack=src.out.removeItem(slot,wanted.getCount());
+                        if(stack.isEmpty())break;
+                        bag.pack.setItem(free,stack);
+                        job.slots|=1<<free;
+                        slot=SeedRoute.slot(src);
+                        wanted=plan(home,level,p,job,sample).sample;
+                    }
                     clearSource(job,src);
-                    job.slots=1;job.packed=true;
+                    job.packed=job.slots!=0;
                     home.setChanged();status(job,p,6);
                     return 21;
                 }
