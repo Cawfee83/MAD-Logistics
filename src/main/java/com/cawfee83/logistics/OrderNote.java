@@ -36,6 +36,20 @@ final class OrderNote {
         lines.add(new OrderNote("",count,List.of(item),new int[]{1},new int[]{0}));
         return true;
     }
+    boolean exact(ItemStack sample){
+        if(key.isBlank())return true;
+        for(var line:lines)if(line.index(sample)>=0)
+            return line.options.stream().anyMatch(s->s.getMaxStackSize()==1);
+        return false;
+    }
+    boolean smallRefill(){
+        if(key.isBlank())return false;
+        for(var line:lines)if(line.remaining>0){
+            var main=line.options.getFirst();
+            if(main.getMaxStackSize()==1||line.need(0)>=(main.getMaxStackSize()+1)/2)return false;
+        }
+        return true;
+    }
     boolean done(){return lines.stream().allMatch(x->x.remaining==0);}
     void apply(ItemStack item,int count){
         for(var line:lines){

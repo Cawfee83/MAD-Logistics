@@ -101,7 +101,7 @@ public final class WorkerMail {
             if(line.done())continue;
             if(next==null)next=line;else next.lines.add(line);
         }
-        if(sameMineOrder(old,next))return false;
+        if((old==null&&p.defer(next))||sameMineOrder(old,next))return false;
         if(trim){revise(p,slot,next);return true;}
         if(post){
             if(old==null||next==null)p.write(slot,next);
@@ -132,12 +132,13 @@ public final class WorkerMail {
             ||items.size()!=quantities.length||items.getFirst().isEmpty()||quantities[0]<=0)return false;
         int slot=-1;
         for(int i=0;i<p.notes.length;i++){
-            if(p.notes[i]==null){if(slot<0)slot=i;}
+            if(p.notes[i]==null){if(slot<0&&!p.drafting[i])slot=i;}
             else if(p.notes[i].key.equals(key))return false;
         }
         if(slot<0)return false;
         var note=new OrderNote(key,quantities[0],List.of(items.getFirst()),new int[]{1},new int[]{0});
         for(int j=1;j<items.size();j++)if(!note.add(items.get(j),quantities[j]))return false;
+        if(p.defer(note))return false;
         if(post)p.write(slot,note);
         return true;
     }
@@ -151,7 +152,7 @@ public final class WorkerMail {
         int slot=-1;
         for(int i=0;i<p.notes.length;i++){
             var old=p.notes[i];
-            if(old==null){if(slot<0)slot=i;continue;}
+            if(old==null){if(slot<0&&!p.drafting[i])slot=i;continue;}
             // Refill requests share one outstanding balance across all foods.
             if(key.equals("pig_feed")&&old.key.equals(key))return false;
             if(old.key.equals(key)||old.key.equals("legacy")&&key.equals("compost")){
@@ -162,7 +163,12 @@ public final class WorkerMail {
             }
         }
         if(slot<0)return false;
-        if(post)p.write(slot,new OrderNote(key,total,choices,values,keep));
+        var note=new OrderNote(key,total,choices,values,keep);
+        if(p.notes[slot]==null&&p.defer(note))return false;
+        if(post){
+            if(p.notes[slot]==null)p.write(slot,note);
+            else revise(p,slot,note);
+        }
         return true;
     }
     /** Invalidate the ticket just like manual cancellation. The warehouse releases
@@ -191,7 +197,7 @@ public final class WorkerMail {
                 Arrays.copyOf(values,size),Arrays.copyOf(keep,size));
             revised.remaining=old.remaining;
             revised.revision=old.revision+1;
-            p.write(i,revised);
+            revise(p,i,revised);
         }
     }
     // The root key owns the whole paper. Children (including worker lines) have blank keys.
@@ -341,6 +347,7 @@ public final class WorkerMail {
             row.remaining=want;
             if(next==null)next=row;else next.lines.add(row);
         }
+        if(old==null&&p.defer(next))return false;
         if(changed||old!=null&&retained!=old.lines.size()){
             if(old==null||next==null)p.write(slot,next);
             else{

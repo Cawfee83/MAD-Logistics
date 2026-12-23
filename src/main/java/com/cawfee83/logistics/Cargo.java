@@ -120,6 +120,9 @@ final class Cargo {
         return null;
     }
     static ItemStack choose(ServerLevel level,Hall hall,List<ItemStack> choices){
+        return choose(level,hall,choices,s->1,new ArrayList<>());
+    }
+    static ItemStack choose(ServerLevel level,Hall hall,List<ItemStack> choices,java.util.function.ToIntFunction<ItemStack> minimum,List<ItemStack> held){
         var available=racks(level,hall);
         ItemStack best=ItemStack.EMPTY;
         int most=0;
@@ -128,9 +131,12 @@ final class Cargo {
             for(var rack:available)for(int i=0;i<rack.chest.getContainerSize();i++){
                 var stack=rack.chest.getItem(i);
                 if(!stack.isEmpty()&&ItemStack.isSameItemSameComponents(option,stack))have+=stack.getCount();
-                if(have>=option.getCount())return option;
+                if(have>=option.getCount())break;
             }
-            if(have>most){best=option;most=have;}
+            int load=Math.min(have,option.getCount());
+            if(load<minimum.applyAsInt(option)){if(have>0)held.add(option);continue;}
+            if(load==option.getCount())return option;
+            if(load>most){best=option;most=load;}
         }
         return best;
     }

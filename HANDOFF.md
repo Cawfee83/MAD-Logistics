@@ -2,6 +2,14 @@
 
 ## Resume here
 
+**0.1.62 • Warehouse-first batches.** Neo Testing with Logistics 0.1.62, Mining 0.7.34, Farming 0.7.124, Core 0.1.17. No release upload. Installed profile and local working copies unavailable here.
+
+Keep one ticket per need and prefer racks. Wait for half a native stack or the smaller balance, then take up to pack capacity. Allow partial loads after 2,400 ticks and throttle repeated small automatic refills by mailbox and need key. Exact player papers and tool choices bypass the minimum. Any participating outbox may supply component-matched items. Producers offer protected surplus. Rank eligible loads in stacks then by distance. Review live whether the delay is right. Avoid arbitrary chest pulls.
+
+Java 21 isolated checks with simulated inventories passed for rack priority, component matches, partial deadlines, alternatives, supplier contention, cancellation, mine reserves and ring geometry. All changed Java sources parsed. Full NeoForge build and live test pending. Next, use an empty warehouse and an existing large wheat ticket. Verify 10 surplus waits, 32 dispatches before timeout, and a second courier cannot claim the same supplier.
+
+## Previous checkpoint
+
 **0.1.61 • Shared supplier routing.** Pair Farming 0.7.124 with Logistics 0.1.61. Direct letters respect Keep and operating reserves while production goals still protect passive overflow. Farmers check letters between crops. Warehouse rotates claims and can source plain items for posted player orders too. Preserve manual papers and cancellation rules. Hover the board row during a live assignment to see supplier and coordinates.
 
 Isolated Java checks passed for competing wheat orders, exclusive claims, reserves and egg routing. Full build and live test pending. In Neo Testing try several wheat orders with local wheat below production goal, verify alternating service, Keep and seed protection, then retest eggs for Gary.

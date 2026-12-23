@@ -98,6 +98,15 @@ final class Mailbox extends Block implements EntityBlock {
         final SeedRoute seeds=new SeedRoute();
         final MailboxLine line=new MailboxLine();
         final boolean[] drafting=new boolean[MailSignal.REQUESTS];
+        // Suppress repeat tiny shopping trips, including across a save/reload.
+        private final java.util.Map<String,Long> refillAfter=new java.util.HashMap<>();
+        void delivered(OrderNote note,long now){
+            if(!note.key.isBlank())refillAfter.put(note.key,now+BatchPolicy.WAIT);
+        }
+        boolean defer(OrderNote note){
+            return note!=null&&note.smallRefill()&&level!=null
+                &&level.getGameTime()<refillAfter.getOrDefault(note.key,0L);
+        }
         boolean ready(int i){return !drafting[i]&&tickets[i]==null&&notes[i]!=null;}
         final OrderNote[] notes=new OrderNote[MailSignal.REQUESTS];
         final java.util.UUID[] tickets=new java.util.UUID[MailSignal.REQUESTS];
@@ -130,6 +139,7 @@ final class Mailbox extends Block implements EntityBlock {
                 // Accepted orders belong to the original workplace, not its replacement.
                 for(int i=0;i<tickets.length;i++)if(notes[i]!=null&&!notes[i].key.isEmpty())edit(i,ItemStack.EMPTY);
             }
+            refillAfter.clear();
             workplace=next;
             setChanged();
         }
@@ -169,6 +179,9 @@ final class Mailbox extends Block implements EntityBlock {
         }
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
+            CompoundTag times=new CompoundTag();
+            refillAfter.forEach(times::putLong);
+            tag.put("SmallRefills",times);
             if(workplace!=null)tag.putLong("OrderSite",workplace);
             for(int i=0;i<tickets.length;i++)if(tickets[i]!=null){
                 tag.putUUID("Order"+i,tickets[i]);
@@ -182,6 +195,9 @@ final class Mailbox extends Block implements EntityBlock {
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
+            refillAfter.clear();
+            var times=tag.getCompound("SmallRefills");
+            for(String key:times.getAllKeys())refillAfter.put(key,times.getLong(key));
             workplace=tag.contains("OrderSite")?tag.getLong("OrderSite"):null;
             for(int i=0;i<tickets.length;i++){
                 tickets[i]=tag.hasUUID("Order"+i)?tag.getUUID("Order"+i):null;

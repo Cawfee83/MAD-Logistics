@@ -12,13 +12,20 @@ public final class SeedRoute {
     // A null snapshot retains compatibility with cropLetter-only workers.
     private java.util.Map<Item,Integer> surplus;
     void advertise(BlockPos owner,java.util.Map<Item,Integer> stock,long now){
-        if(!owner.equals(farm)){release();farm=owner;}
+        if(!owner.equals(farm)){if(!reservedOutbox())release();farm=owner;}
         surplus=java.util.Map.copyOf(stock);
         advertised=now+400;
     }
     int quantity(Item item){return surplus==null?64:surplus.getOrDefault(item,0);}
     private Item crop=Items.WHEAT_SEEDS;
-    ItemStack sample(){return new ItemStack(product);}
+    ItemStack sample(){return reserved.isEmpty()?new ItemStack(product):reserved.copy();}
+    boolean reservedOutbox(){return !reserved.isEmpty();}
+    boolean offers(OrderNote note,ItemStack sample){
+        if(surplus!=null)return quantity(sample.getItem())>0
+            &&ItemStack.isSameItemSameComponents(sample,new ItemStack(sample.getItem()));
+        var legacy=offer(note);
+        return !legacy.isEmpty()&&ItemStack.isSameItemSameComponents(sample,legacy);
+    }
     ItemStack offer(OrderNote note){return offer(note,s->true);}
     ItemStack offer(OrderNote note,java.util.function.Predicate<ItemStack> fits){
         if(surplus!=null){
@@ -43,6 +50,8 @@ public final class SeedRoute {
         return letter(worker,address);
     }
     private Item product=Items.WHEAT_SEEDS;
+    private ItemStack reserved=ItemStack.EMPTY;
+    void reserveStack(ItemStack sample){reserved=sample.copyWithCount(1);}
     private BlockPos farm,destination;
     private int line;
     private long advertised,expires;
@@ -53,14 +62,16 @@ public final class SeedRoute {
     boolean owns(UUID id,long now){return claimed(now)&&id.equals(ticket);}
     boolean available(long now){return now<advertised&&!claimed(now);}
     void claim(UUID id,int amount,long now,BlockPos box,int slot,Item item){
+        reserved=ItemStack.EMPTY;
         product=item;
         destination=box;line=slot;
         ticket=id;count=amount;posted=false;expires=now+800;
     }
     void post(long now){posted=true;expires=now+2400;}
-    void release(){ticket=null;posted=false;}
+    void release(){ticket=null;posted=false;reserved=ItemStack.EMPTY;}
     boolean matches(ItemStack s){
-        return !s.isEmpty()&&s.is(product)&&ItemStack.isSameItemSameComponents(s,new ItemStack(product));
+        return !s.isEmpty()&&s.is(product)&&ItemStack.isSameItemSameComponents(s,
+            reserved.isEmpty()?new ItemStack(product):reserved);
     }
     static int slot(Mailbox.Post p){
         for(int i=0;i<p.out.getContainerSize();i++)if(p.seeds.matches(p.out.getItem(i)))return i;
@@ -78,6 +89,7 @@ public final class SeedRoute {
         if(p==null||!address.equals(p.getBlockPos()))return 0;
         var r=p.seeds;
         long now=worker.getLevel().getGameTime();
+        if(r.reservedOutbox())return 0;
         if(!worker.getBlockPos().equals(r.farm)){r.release();r.farm=worker.getBlockPos();r.surplus=null;}
         if(r.surplus==null)r.advertised=now+400;
         if(!r.claimed(now)||!r.posted||batch.isEmpty()&&slot(p)>=0)return 0;
