@@ -42,8 +42,8 @@ final class FarmSites {
         if(MINE.equals(be.getClass().getName())){
             if(!(be instanceof com.cawfee83.mad_core.inventory.InventoryHome mine))return null;
             var home=mine.inventoryHome();
-            // The prefab home ends at its exterior walls. Allow a post just outside.
-            var posts=be.getPersistentData().getBoolean("mad_mining:Headframe")?home.inflate(1,0,1):home;
+            // The prefab home ends at its exterior walls. Allow a yard post, including a path one level down.
+            var posts=be.getPersistentData().getBoolean("mad_mining:Headframe")?home.inflate(4,1,4):home;
             return new Site(be.getBlockPos(),home,posts,null,"Mining Lodge");
         }
         int kind=TYPES.get(be.getClass().getName());

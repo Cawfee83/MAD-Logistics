@@ -58,6 +58,12 @@ public final class WorkerMail {
     // visit may add work. Keep the UUID so packed goods remain reservations.
     public static boolean mineList(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,
                                    int[] amounts,boolean post){
+        return updateMine(worker,address,rows,amounts,post,false);
+    }
+    public static boolean trimMine(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts){
+        return updateMine(worker,address,rows,amounts,true,true);
+    }
+    private static boolean updateMine(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts,boolean post,boolean trim){
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address)||rows.size()!=amounts.length||rows.size()>256)return false;
         int slot=-1;
@@ -74,10 +80,19 @@ public final class WorkerMail {
             var line=new OrderNote(next==null?"mine_supplies":"",amounts[i],choices,
                 choices.stream().mapToInt(ItemStack::getCount).toArray(),new int[choices.size()]);
             for(var stack:p.in.getItems())if(!stack.isEmpty())line.apply(stack,stack.getCount());
+            if(trim){
+                if(old==null)return false;
+                OrderNote prior=null;
+                for(var row:old.lines)if(row.index(choices.getFirst())==0){prior=row;break;}
+                if(prior==null)continue;
+                int cap=prior.need(0);
+                line.remaining=(int)Math.min(line.remaining,(long)cap*line.value[0]);
+            }
             if(line.done())continue;
             if(next==null)next=line;else next.lines.add(line);
         }
         if(sameMineOrder(old,next))return false;
+        if(trim){revise(p,slot,next);return true;}
         if(post){
             if(old==null||next==null)p.write(slot,next);
             else{
@@ -167,6 +182,59 @@ public final class WorkerMail {
             revised.remaining=old.remaining;
             revised.revision=old.revision+1;
             p.write(i,revised);
+        }
+    }
+    // The root key owns the whole paper. Children (including worker lines) have blank keys.
+    public static boolean hasWorkerOrder(BlockEntity worker,String key){
+        if(key==null||key.isBlank())return false;
+        var p=find(worker);
+        if(p!=null)for(var n:p.notes)
+            if(n!=null&&(key.equals(n.key)||key.equals("compost")&&n.key.equals("legacy")))return true;
+        return false;
+    }
+    private static void revise(Mailbox.Post p,int slot,OrderNote next){
+        var old=p.notes[slot];
+        if(old==null||old.key.isBlank()||p.drafting[slot])return;
+        if(next==null){p.write(slot,null);return;}
+        next.revision=old.revision+1;
+        p.notes[slot]=next;
+        p.requests.setItem(slot,next.options.getFirst().copy());
+        p.setChanged();p.refresh();
+    }
+    public static void trimFarmer(BlockEntity worker,net.minecraft.world.item.Item seed,int seeds,int meal){
+        var p=find(worker);
+        if(p==null)return;
+        for(int slot=0;slot<p.notes.length;slot++){
+            var old=p.notes[slot];
+            if(old==null||!"farmer".equals(old.key))continue;
+            OrderNote next=null;
+            boolean changed=false;
+            for(var line:old.lines){
+                var item=line.options.getFirst().getItem();
+                int cap=item==Items.BONE_MEAL?meal:item==seed?seeds:0;
+                for(var stack:p.in.getItems())if(stack.is(item))cap=Math.max(0,cap-stack.getCount());
+                int left=Math.clamp(cap,0,line.remaining);
+                if(left!=line.remaining)changed=true;
+                if(left==0)continue;
+                var row=new OrderNote(next==null?old.key:"",line.total-line.remaining+left,line.options,line.value,line.keep);
+                row.remaining=left;
+                if(next==null)next=row;else next.lines.add(row);
+            }
+            if(changed)revise(p,slot,next);
+        }
+    }
+    public static void trimCompost(BlockEntity worker,int points){
+        var p=find(worker);
+        if(p==null)return;
+        for(int i=0;i<p.notes.length;i++){
+            var n=p.notes[i];
+            if(n==null||!(n.key.equals("compost")||n.key.equals("legacy")))continue;
+            if(points<=0){revise(p,i,null);continue;}
+            if(points>=n.remaining)continue;
+            var copy=n.snapshot();
+            copy.total-=copy.remaining-points;
+            copy.remaining=points;
+            revise(p,i,copy);
         }
     }
     /** Reduce only a resident farmer’s seed line. Keep delivered credit and

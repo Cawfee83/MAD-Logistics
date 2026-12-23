@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.55 • Worker order review.** Pair with Farming 0.7.118 and Mining 0.7.32. Preserve blank-key player papers through workplace changes. Recheck mixed tickets, loaded couriers, partial deliveries and reloads. Prefab mining posts can stand up to four blocks beyond Home with one block of vertical tolerance. Keep access clear. Standalone bounds unchanged.
+
 **0.1.54 • Fence recovery.** Test a courier balanced on a post or rail beside a booth. After one second he should walk off toward nearby dry solid ground, favoring the approach side. Check a two-block pit, water, an occupied landing and normal stair travel. With no safe exit he should stay put. Verify cargo and route resumption.
 
 **0.1.53 • Mining Lodge integration.** Pair with Mining 0.7.31. No Farming required for mining mail. Standalone Home Zone or compact lodge plus a one-block horizontal border. Test a single mining ticket, partial delivery with cargo already reserved, local surplus, disabled mine and full inbox.

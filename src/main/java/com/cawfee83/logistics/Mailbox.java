@@ -128,7 +128,7 @@ final class Mailbox extends Block implements EntityBlock {
             if(next==null||next.equals(workplace))return;
             if(workplace!=null){
                 // Accepted orders belong to the original workplace, not its replacement.
-                for(int i=0;i<tickets.length;i++)if(tickets[i]!=null||notes[i]!=null&&!notes[i].key.isEmpty())edit(i,ItemStack.EMPTY);
+                for(int i=0;i<tickets.length;i++)if(notes[i]!=null&&!notes[i].key.isEmpty())edit(i,ItemStack.EMPTY);
             }
             workplace=next;
             setChanged();
