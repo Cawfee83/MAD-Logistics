@@ -2,6 +2,14 @@
 
 ## Resume here
 
+**0.1.63 • Warehouse priority by useful load.** Neo Testing with Farming 0.7.124, Mining 0.7.34 and Core 0.1.17. Shared Logistics change only. No release upload. Local profile and Workshop builds unavailable here.
+
+Check racks for a normal batch first, then suppliers. After 2,400 ticks allow small rack loads, then small supplier loads. Manual papers skip the wait but still prefer a normal batch. Tools remain immediate. Preserve exact quantities, Keep and RS boundaries. Recheck at supplier arrival. Include matching outbox stock in producer loads and request only the difference. A small rack balance must not override a normal supplier load even after timeout.
+
+Java 21 policy checks and 131 isolated routing scenarios with simulated inventories and travel passed. Full NeoForge compilation and live testing pending. Next, request 128 wheat with two on racks and 640 usable at a farmer. Expect 128 from the farmer and two left on racks. With 32 on racks, expect 32 first then 96 on the same ticket.
+
+## Previous checkpoint
+
 **0.1.62 • Warehouse-first batches.** Neo Testing with Logistics 0.1.62, Mining 0.7.34, Farming 0.7.124, Core 0.1.17. No release upload. Installed profile and local working copies unavailable here.
 
 Keep one ticket per need and prefer racks. Wait for half a native stack or the smaller balance, then take up to pack capacity. Allow partial loads after 2,400 ticks and throttle repeated small automatic refills by mailbox and need key. Exact player papers and tool choices bypass the minimum. Any participating outbox may supply component-matched items. Producers offer protected surplus. Rank eligible loads in stacks then by distance. Review live whether the delay is right. Avoid arbitrary chest pulls.

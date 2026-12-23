@@ -140,11 +140,12 @@ final class SupplyBook {
         int state=o.runner<0?fallback:o.slots==0?5:6;
         p.phase(o.slot,state);
     }
-    private record Plan(ItemStack sample,int failure,List<ItemStack> held){
-        Plan(ItemStack sample,int failure){this(sample,failure,List.of());}
-        boolean holds(ItemStack item){
-            return held.stream().anyMatch(s->ItemStack.isSameItemSameComponents(item,s));
-        }
+    private record Plan(ItemStack sample,int failure,ItemStack fallback){
+        Plan(ItemStack sample,int failure){this(sample,failure,ItemStack.EMPTY);}
+    }
+    private static int target(OrderNote left,ItemStack item){
+        return BatchPolicy.target(item.getMaxStackSize(),left.wanted(item),
+            !left.key.isBlank()&&left.exact(item));
     }
     private Plan plan(Warehouse.Record home,ServerLevel level,Mailbox.Post p,Order o,ItemStack selected){
         var space=new ArrayList<>(p.in.getItems());
@@ -165,13 +166,15 @@ final class SupplyBook {
             if(room>0)options.add(item.copyWithCount(room));
         }
         if(options.isEmpty())return new Plan(ItemStack.EMPTY,left.done()?2:4);
-        // A small rack balance still has priority. Wait for more or the
-        // partial-load deadline instead of sending another courier for it.
+        // Defer small rack loads until every eligible supplier has been
+        // considered. Already-loaded couriers can still top up their packs.
         var held=new ArrayList<ItemStack>();
-        var choice=Cargo.choose(level,home.hall(),options,item->
-            o.slots!=0?1:BatchPolicy.minimum(item.getMaxStackSize(),left.wanted(item),
-                left.exact(item),level.getGameTime(),o.partialAt),held);
-        return new Plan(choice,3,held);
+        var choice=Cargo.choose(level,home.hall(),options,item->o.slots!=0?1:target(left,item),held);
+        ItemStack fallback=ItemStack.EMPTY;
+        if(choice.isEmpty()&&BatchPolicy.allowSmall(left.key.isBlank(),level.getGameTime(),o.partialAt))
+            for(var item:held)if(fallback.isEmpty()||BatchPolicy.better(item.getCount(),item.getMaxStackSize(),0,
+                fallback.getCount(),fallback.getMaxStackSize(),0))fallback=item;
+        return new Plan(choice,3,fallback);
     }
     private static Mailbox.Post post(ServerLevel level,Order o){
         return level.hasChunkAt(o.box)&&level.getBlockEntity(o.box) instanceof Mailbox.Post p
@@ -213,9 +216,6 @@ final class SupplyBook {
         // Never rewrite it or change its owner during supplier selection.
         if(o.runner>=0)return false;
         var src=supplier(o,sites,now);
-        if(src!=null&&rack.holds(src.seeds.sample())){
-            clearSource(o,src);src=null;
-        }
         if(src==null){
             clearSource(o,null);
             if(now<o.nextSupplier)return false;
@@ -224,6 +224,8 @@ final class SupplyBook {
             ItemStack selected=ItemStack.EMPTY;
             int need=0;
             boolean fromOutbox=false;
+            int best=rack.fallback.isEmpty()?0:BatchPolicy.priority(true,rack.fallback.getCount(),target(left,rack.fallback),true);
+            int minimumPickup=1;
             double bestDistance=Double.POSITIVE_INFINITY;
             for(var candidate:sites){
                 if(candidate==p||candidate.seeds.claimed(now)||candidate.isRemoved()
@@ -233,31 +235,37 @@ final class SupplyBook {
                 double distance=candidate.getBlockPos().distSqr(o.box);
                 for(var line:left.lines)if(line.remaining>0)for(var sample:line.options){
                     int wanted=left.wanted(sample);
-                    if(wanted<=0||rack.holds(sample))continue;
+                    if(wanted<=0)continue;
                     int size=sample.getMaxStackSize();
-                    int minimum=BatchPolicy.minimum(size,wanted,left.exact(sample),now,o.partialAt);
+                    int minimum=target(left,sample);
                     int waiting=0;
                     for(var stack:candidate.out.getItems())
                         if(ItemStack.isSameItemSameComponents(stack,sample))waiting+=stack.getCount();
-                    int offer=waiting;
-                    if(offer==0&&producer&&candidate.seeds.offers(left,sample))
-                        offer=candidate.seeds.quantity(sample.getItem());
-                    int amount=Math.min(Math.min(wanted,offer),Cargo.capacity(home.upgrades)*size);
-                    if(amount<minimum)continue;
-                    int room=Cargo.reserve(new ArrayList<>(space),sample.copyWithCount(amount));
-                    if(room<minimum)continue;
-                    if(src==null||BatchPolicy.better(room,size,distance,need,selected.getMaxStackSize(),bestDistance)){
+                    // A few matching items in the producer's outbox can
+                    // accompany a letter for the balance from local storage.
+                    int capacity=Cargo.capacity(home.upgrades)*size;
+                    int limit=Math.min(wanted,capacity);
+                    int offer=Math.min(waiting,limit);
+                    if(offer<minimum&&producer&&candidate.seeds.offers(left,sample))
+                        offer+=Math.min(limit-offer,candidate.seeds.quantity(sample.getItem()));
+                    if(offer<=0)continue;
+                    int room=Cargo.reserve(new ArrayList<>(space),sample.copyWithCount(offer));
+                    int rank=BatchPolicy.priority(false,room,minimum,BatchPolicy.allowSmall(left.key.isBlank(),now,o.partialAt));
+                    if(rank==0||rank<best)continue;
+                    if(rank>best||BatchPolicy.better(room,size,distance,need,selected.getMaxStackSize(),bestDistance)){
+                        best=rank;
+                        minimumPickup=Math.min(minimum,room);
                         src=candidate;selected=sample;need=room;bestDistance=distance;
-                        fromOutbox=waiting>0;
+                        fromOutbox=waiting>=minimumPickup;
                     }
                 }
             }
             if(src==null)return false;
             o.source=src.getBlockPos();
-            src.seeds.claim(o.id,need,now,o.box,o.slot,selected.getItem());
+            src.seeds.claim(o.id,need,now,o.box,o.slot,selected.getItem(),minimumPickup);
             if(fromOutbox){src.seeds.reserveStack(selected);src.refresh();}
         }
-        if(o.posted&&SeedRoute.slot(src)<0){
+        if(o.posted&&!src.seeds.ready(src,note.wanted(src.seeds.sample()))){
             if(!src.seeds.offers(note,src.seeds.sample())||note.wanted(src.seeds.sample())<=0)
                 clearSource(o,src);
             return false;
@@ -300,7 +308,10 @@ final class SupplyBook {
                 if(o.source!=null&&choice.failure!=3)
                     clearSource(o,supplier(o,sites,now));
                 if(choice.failure!=3||!dispatch(home,level,o,p,sites,now,i,choice)){
-                    status(o,p,o.posted?8:choice.failure);o.retry=now+80;continue;
+                    if(o.source!=null||now<o.nextSupplier||choice.fallback.isEmpty()){
+                        status(o,p,o.posted?8:choice.failure);o.retry=now+80;continue;
+                    }
+                    choice=new Plan(choice.fallback,3);
                 }
             }else if(o.source!=null)clearSource(o,supplier(o,sites,now));
             gatheringItem[i]=choice.sample.isEmpty()?null:choice.sample;
@@ -367,8 +378,8 @@ final class SupplyBook {
             var sample=src==null?ItemStack.EMPTY:src.seeds.sample();
             var wanted=arrival<0?ItemStack.EMPTY:plan(home,level,p,job,sample).sample;
             var warehouse=arrival>0&&!wanted.isEmpty()?plan(home,level,p,job,null):null;
-            if(warehouse!=null&&!warehouse.holds(sample)&&warehouse.sample.isEmpty()){
-                int slot=SeedRoute.slot(src);
+            if(warehouse!=null&&warehouse.sample.isEmpty()){
+                int slot=src.seeds.ready(src,wanted.getCount())?SeedRoute.slot(src):-1;
                 if(slot>=0){
                     // Each new slot is debited by balance before planning the next.
                     // Respect stack size, outstanding points, pack and inbox capacity.

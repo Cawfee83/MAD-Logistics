@@ -134,7 +134,7 @@ final class Cargo {
                 if(have>=option.getCount())break;
             }
             int load=Math.min(have,option.getCount());
-            if(load<minimum.applyAsInt(option)){if(have>0)held.add(option);continue;}
+            if(load<minimum.applyAsInt(option)){if(load>0)held.add(option.copyWithCount(load));continue;}
             if(load==option.getCount())return option;
             if(load>most){best=option;most=load;}
         }

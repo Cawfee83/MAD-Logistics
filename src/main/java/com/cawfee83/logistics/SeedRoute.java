@@ -57,13 +57,25 @@ public final class SeedRoute {
     private long advertised,expires;
     private UUID ticket;
     private int count;
+    private int minimumPickup=1;
+    private int waiting(Mailbox.Post p){
+        int n=0;
+        for(var stack:p.out.getItems())if(matches(stack))n+=stack.getCount();
+        return n;
+    }
+    boolean ready(Mailbox.Post p,int wanted){
+        return wanted>0&&waiting(p)>=Math.min(wanted,minimumPickup);
+    }
     private boolean posted;
     boolean claimed(long now){return ticket!=null&&now<expires;}
     boolean owns(UUID id,long now){return claimed(now)&&id.equals(ticket);}
     boolean available(long now){return now<advertised&&!claimed(now);}
     void claim(UUID id,int amount,long now,BlockPos box,int slot,Item item){
+        claim(id,amount,now,box,slot,item,1);
+    }
+    void claim(UUID id,int amount,long now,BlockPos box,int slot,Item item,int minimum){
         reserved=ItemStack.EMPTY;
-        product=item;
+        product=item;minimumPickup=minimum;
         destination=box;line=slot;
         ticket=id;count=amount;posted=false;expires=now+800;
     }
@@ -92,7 +104,7 @@ public final class SeedRoute {
         if(r.reservedOutbox())return 0;
         if(!worker.getBlockPos().equals(r.farm)){r.release();r.farm=worker.getBlockPos();r.surplus=null;}
         if(r.surplus==null)r.advertised=now+400;
-        if(!r.claimed(now)||!r.posted||batch.isEmpty()&&slot(p)>=0)return 0;
+        if(!r.claimed(now)||!r.posted)return 0;
         var level=worker.getLevel();
         if(!level.hasChunkAt(r.destination))return 0;
         if(!(level.getBlockEntity(r.destination) instanceof Mailbox.Post target)
@@ -101,11 +113,10 @@ public final class SeedRoute {
         }
         r.count=Math.min(r.count,target.notes[r.line].wanted(new ItemStack(r.product)));
         if(r.count<=0){r.release();p.refresh();return 0;}
+        int waiting=r.waiting(p);
         for(int i=0;i<p.out.getContainerSize();i++)if(p.out.getItem(i).isEmpty()){
-            if(batch.isEmpty())return r.count;
+            if(batch.isEmpty())return waiting>=Math.min(r.minimumPickup,r.count)?0:r.count-waiting;
             if(!r.matches(batch)||batch.getCount()>batch.getMaxStackSize())return 0;
-            int waiting=0;
-            for(var s:p.out.getItems())if(r.matches(s))waiting+=s.getCount();
             if(batch.getCount()>r.count-waiting)return 0;
             if(put)p.out.setItem(i,batch.copy());
             return batch.getCount();

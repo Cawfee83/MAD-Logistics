@@ -4,12 +4,22 @@ package com.cawfee83.logistics;
 public final class BatchPolicyTest {
     public static void main(String[] args){
         for(int size:new int[]{1,16,64})for(int need=1;need<=1024;need++){
-            assert BatchPolicy.minimum(size,need,false,0,2400)==Math.min(need,(size+1)/2);
-            assert BatchPolicy.minimum(size,need,true,0,2400)==1;
-            assert BatchPolicy.minimum(size,need,false,2400,2400)==1;
+            int target=BatchPolicy.target(size,need,false);
+            assert target==Math.min(need,(size+1)/2);
+            assert BatchPolicy.target(size,need,true)==1;
+            assert BatchPolicy.priority(true,target,target,false)>BatchPolicy.priority(false,need,target,false);
+            if(target>1){
+                assert BatchPolicy.priority(true,target-1,target,false)==0;
+                assert BatchPolicy.priority(true,target-1,target,true)<BatchPolicy.priority(false,target,target,true);
+            }
         }
-        assert BatchPolicy.minimum(64,0,false,2400,2400)==0;
-        assert BatchPolicy.minimum(16,1000,false,2399,2400)==8;
+        assert !BatchPolicy.allowSmall(false,2399,2400);
+        assert BatchPolicy.allowSmall(false,2400,2400);
+        assert BatchPolicy.allowSmall(true,0,2400);
+        assert BatchPolicy.target(64,0,false)==0;
+        assert BatchPolicy.target(16,1000,false)==8;
+        assert BatchPolicy.priority(true,2,32,true)>BatchPolicy.priority(false,10,32,true);
+        assert BatchPolicy.priority(false,128,32,true)>BatchPolicy.priority(true,2,32,true);
         assert BatchPolicy.better(256,64,400,32,64,4);
         assert BatchPolicy.better(16,16,4,64,64,400);
         assert !BatchPolicy.better(16,16,400,64,64,4);
