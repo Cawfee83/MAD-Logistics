@@ -12,7 +12,7 @@ import net.minecraft.world.item.component.CustomData;
 /** Observer only. Previewing an uncollected paper never registers a sighting or a job. */
 final class RequestList {
     static final int SIZE=3;
-    private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people,String supplier,boolean manual){}
+    private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people,String supplier,int reserved,boolean manual){}
     private final List<Row> rows=new ArrayList<>();
     private int papers;
 
@@ -27,12 +27,12 @@ final class RequestList {
     }
     void unavailable(BlockPos pos,int slot){
         papers++;
-        rows.add(new Row(pos,slot,"Mailbox",null,-1,0,"","",false));
+        rows.add(new Row(pos,slot,"Mailbox",null,-1,0,"","",0,false));
     }
     void add(Mailbox.Post p,int slot,OrderNote unpacked,String people){
-        add(p,slot,unpacked,people,null);
+        add(p,slot,unpacked,people,null,List.of());
     }
-    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,Mailbox.Post supplier){
+    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,Mailbox.Post supplier,List<ItemStack> holds){
         var note=p.notes[slot];
         if(note==null||note.done())return;
         papers++;
@@ -40,16 +40,19 @@ final class RequestList {
         String prefix="Assigned to • ";
         if(name.startsWith(prefix))name=name.substring(prefix.length());
         else name="Mailbox";
+        var after=unpacked==null?null:unpacked.snapshot();
+        for(var stack:holds)if(after!=null&&!stack.isEmpty())after.apply(stack,stack.getCount());
         for(int i=0;i<note.lines.size();i++){
             var line=note.lines.get(i);
             if(line.remaining==0)continue;
             int packed=unpacked==null?0:line.remaining-unpacked.lines.get(i).remaining;
+            int reserved=after==null?0:unpacked.lines.get(i).remaining-after.lines.get(i).remaining;
             String from="";
             if(supplier!=null&&line.index(supplier.seeds.sample())>=0){
                 String label=supplier.assignment;
                 from=(label.startsWith(prefix)?label.substring(prefix.length()):"Mailbox")+" • "+supplier.getBlockPos().toShortString();
             }
-            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people,from,note.key.isEmpty()));
+            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people,from,reserved,note.key.isEmpty()));
         }
     }
     int pages(){return Math.max(1,(rows.size()+SIZE-1)/SIZE);}
@@ -74,6 +77,7 @@ final class RequestList {
         t.putString("Supplier",row.supplier());
         t.putInt("Phase",row.phase());
         t.putInt("Packed",row.packed());
+        t.putInt("Reserved",row.reserved());
         var stack=new ItemStack(Items.PAPER);
         stack.set(DataComponents.CUSTOM_DATA,CustomData.of(t));
         return stack;

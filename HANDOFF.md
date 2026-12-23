@@ -2,6 +2,14 @@
 
 ## Resume here
 
+**0.1.64 • Combined deliveries.** Neo Testing with Farming 0.7.124, Mining 0.7.34 and Core 0.1.17. Logistics-only change. Local profile not accessible. No CurseForge upload.
+
+For an eligible rack batch plus supplier stock, project the rack allocation against remaining credits, inbox and backpack. Reserve it for the ticket on the racks and send only the residual demand. The messenger is free while the supplier prepares the load. Any free courier may fetch both portions for one destination stop. The board tooltip distinguishes reserved from packed. Reservations bind MAD couriers, not players or external extraction. Recheck stock at withdrawal. On reload, replan uncompleted joins from physical goods and return unfinished backpack cargo through the normal deposit path. One supplier per combined load. Preserve 0.1.63 handling of tiny rack balances.
+
+Java 21 isolated checks with simulated inventories, travel and save tags passed for delayed handoff, competition, replacement courier, cancellation, missing rack stock, reload, full packs, weighted alternatives and the prior 131 routing scenarios. Full build and in-world test pending. Next, request 128 wheat with 32 on racks and 640 spare at the farmer. Delay supplier preparation, verify 32 reserved and a second job runs, then check a single 128-wheat drop.
+
+## Previous checkpoint
+
 **0.1.63 • Warehouse priority by useful load.** Neo Testing with Farming 0.7.124, Mining 0.7.34 and Core 0.1.17. Shared Logistics change only. No release upload. Local profile and Workshop builds unavailable here.
 
 Check racks for a normal batch first, then suppliers. After 2,400 ticks allow small rack loads, then small supplier loads. Manual papers skip the wait but still prefer a normal batch. Tools remain immediate. Preserve exact quantities, Keep and RS boundaries. Recheck at supplier arrival. Include matching outbox stock in producer loads and request only the difference. A small rack balance must not override a normal supplier load even after timeout.

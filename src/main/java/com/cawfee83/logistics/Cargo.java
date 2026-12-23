@@ -119,21 +119,31 @@ final class Cargo {
         }
         return null;
     }
-    static ItemStack choose(ServerLevel level,Hall hall,List<ItemStack> choices){
-        return choose(level,hall,choices,s->1,new ArrayList<>());
+    // Read the racks once per plan. Ownership stays with the chests
+    // until a courier is physically at the rack and fetch commits.
+    static List<ItemStack> stock(ServerLevel level,Hall hall){
+        var items=new ArrayList<ItemStack>();
+        for(var rack:racks(level,hall))for(int i=0;i<rack.chest.getContainerSize();i++){
+            var stack=rack.chest.getItem(i);
+            if(!stack.isEmpty())items.add(stack);
+        }
+        return items;
     }
-    static ItemStack choose(ServerLevel level,Hall hall,List<ItemStack> choices,java.util.function.ToIntFunction<ItemStack> minimum,List<ItemStack> held){
-        var available=racks(level,hall);
+    static int count(List<ItemStack> items,ItemStack sample){
+        int n=0;
+        for(var stack:items)if(ItemStack.isSameItemSameComponents(stack,sample))n+=stack.getCount();
+        return n;
+    }
+    static ItemStack choose(ServerLevel level,Hall hall,List<ItemStack> choices){
+        var items=stock(level,hall);
+        return choose(choices,s->1,new ArrayList<>(),s->count(items,s));
+    }
+    static ItemStack choose(List<ItemStack> choices,java.util.function.ToIntFunction<ItemStack> minimum,
+            List<ItemStack> held,java.util.function.ToIntFunction<ItemStack> available){
         ItemStack best=ItemStack.EMPTY;
         int most=0;
         for(var option:choices){
-            int have=0;
-            for(var rack:available)for(int i=0;i<rack.chest.getContainerSize();i++){
-                var stack=rack.chest.getItem(i);
-                if(!stack.isEmpty()&&ItemStack.isSameItemSameComponents(option,stack))have+=stack.getCount();
-                if(have>=option.getCount())break;
-            }
-            int load=Math.min(have,option.getCount());
+            int load=Math.min(available.applyAsInt(option),option.getCount());
             if(load<minimum.applyAsInt(option)){if(load>0)held.add(option.copyWithCount(load));continue;}
             if(load==option.getCount())return option;
             if(load>most){best=option;most=load;}
