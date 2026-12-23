@@ -2,9 +2,11 @@
 
 ## Resume here
 
+**0.1.56 • Raised Mining Lodge.** Prefab post coverage now reaches three blocks below Home, one above and four horizontally. Test the lower yard beside the entrance stairs, then confirm assignment and miner access from the loft. Storage and standalone bounds unchanged.
+
 Player-written root papers have a blank key, including after acceptance. Child lines alone do not identify ownership. Leave manual tickets alone through reassignment, settings changes, save/reload and stock changes. Test a manual and automatic bone meal request together, including with Jasper already carrying goods. Check the board, cargo return, mixed lists, a second delivery stop and overlapping couriers. SupplyBook checks live quantities at handoff. Delivered inbox goods stay put.
 
-Jasper appeared suspended beside a fence near the dye ledger. A fence perch is plausible but unconfirmed. Retest 0.1.54 recovery with water and a pit nearby, then verify he resumes deliveries. Keep the normal one-block drop guard and avoid automatic recall. Test mining post assignment at four and five blocks beyond the prefab, with a neighboring workplace.
+Jasper appeared suspended beside a fence near the dye ledger. A fence perch is plausible but unconfirmed. Retest 0.1.54 recovery with water and a pit nearby, then verify he resumes deliveries. Keep the normal one-block drop guard and avoid automatic recall. Test mining post assignment at four and five blocks horizontally beyond the prefab, with a neighboring workplace.
 
 Use the existing NeoForge 1.21.1 Workshop test save. Build the following together from GitHub. These references identify the code before this documentation update.
 
