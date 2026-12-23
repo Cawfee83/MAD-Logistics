@@ -23,7 +23,8 @@ public final class SeedRoute {
     ItemStack offer(OrderNote note,java.util.function.Predicate<ItemStack> fits){
         if(surplus!=null){
             for(var row:note.lines)if(row.remaining>0)for(var choice:row.options)
-                if(quantity(choice.getItem())>0&&note.wanted(choice)>0&&fits.test(choice))return choice.copyWithCount(1);
+                if(quantity(choice.getItem())>0&&ItemStack.isSameItemSameComponents(choice,new ItemStack(choice.getItem()))
+                    &&note.wanted(choice)>0&&fits.test(choice))return choice.copyWithCount(1);
             return ItemStack.EMPTY;
         }
         if(!(note.key.equals("chicken_feed")||note.key.equals("cow_feed")||note.key.equals("pig_feed")||note.key.equals("sheep_feed")))return ItemStack.EMPTY;

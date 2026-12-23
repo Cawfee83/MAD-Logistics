@@ -12,7 +12,7 @@ import net.minecraft.world.item.component.CustomData;
 /** Observer only. Previewing an uncollected paper never registers a sighting or a job. */
 final class RequestList {
     static final int SIZE=3;
-    private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people,boolean manual){}
+    private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people,String supplier,boolean manual){}
     private final List<Row> rows=new ArrayList<>();
     private int papers;
 
@@ -27,9 +27,12 @@ final class RequestList {
     }
     void unavailable(BlockPos pos,int slot){
         papers++;
-        rows.add(new Row(pos,slot,"Mailbox",null,-1,0,"",false));
+        rows.add(new Row(pos,slot,"Mailbox",null,-1,0,"","",false));
     }
     void add(Mailbox.Post p,int slot,OrderNote unpacked,String people){
+        add(p,slot,unpacked,people,null);
+    }
+    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,Mailbox.Post supplier){
         var note=p.notes[slot];
         if(note==null||note.done())return;
         papers++;
@@ -41,7 +44,12 @@ final class RequestList {
             var line=note.lines.get(i);
             if(line.remaining==0)continue;
             int packed=unpacked==null?0:line.remaining-unpacked.lines.get(i).remaining;
-            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people,note.key.isEmpty()));
+            String from="";
+            if(supplier!=null&&line.index(supplier.seeds.sample())>=0){
+                String label=supplier.assignment;
+                from=(label.startsWith(prefix)?label.substring(prefix.length()):"Mailbox")+" • "+supplier.getBlockPos().toShortString();
+            }
+            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people,from,note.key.isEmpty()));
         }
     }
     int pages(){return Math.max(1,(rows.size()+SIZE-1)/SIZE);}
@@ -63,6 +71,7 @@ final class RequestList {
         t.putString("Site",row.site());
         t.putBoolean("Manual",row.manual());
         t.putString("Crew",row.people());
+        t.putString("Supplier",row.supplier());
         t.putInt("Phase",row.phase());
         t.putInt("Packed",row.packed());
         var stack=new ItemStack(Items.PAPER);

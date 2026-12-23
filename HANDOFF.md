@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**0.1.61 • Shared supplier routing.** Pair Farming 0.7.124 with Logistics 0.1.61. Direct letters respect Keep and operating reserves while production goals still protect passive overflow. Farmers check letters between crops. Warehouse rotates claims and can source plain items for posted player orders too. Preserve manual papers and cancellation rules. Hover the board row during a live assignment to see supplier and coordinates.
+
+Isolated Java checks passed for competing wheat orders, exclusive claims, reserves and egg routing. Full build and live test pending. In Neo Testing try several wheat orders with local wheat below production goal, verify alternating service, Keep and seed protection, then retest eggs for Gary.
+
+## Previous build
+
 **0.1.60 • On-demand surplus.** Paired Farming 0.7.123 and Logistics 0.1.60. Warehouse first, then an explicit supplier letter for an automatic ticket. Producer snapshots exclude protected stock. Test an existing compost ticket with only eggs enabled, an idle automatic chicken keeper with an assigned mailbox, 41 stacks in local linked storage below overflow, and no warehouse eggs. Check supplier visit, keeper collection, 4 stacks per base courier or up to 6 with upgrades, partial final load, cancellation and no second courier debit. Isolated stub tests passed 40 inventory and 9 routing cases. Full build and world verification pending.
 
 **0.1.59 • Shared supply choices.** Mining 0.7.33 groups suitable iron and diamond picks. Board rows show the primary quantity outstanding and alternatives, with actual option counts on hover. Check one gold order with sticks and no iron, then deliver either a pick or three ingots. Also verify torches, planks, partial deliveries, and a separate player ticket. Isolated order checks passed. Workshop build and live verification pending.

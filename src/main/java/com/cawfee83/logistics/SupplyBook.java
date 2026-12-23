@@ -117,7 +117,10 @@ final class SupplyBook {
             var people=new StringJoiner(", ");
             for(int i=0;i<Shift.NAMES.length;i++)if(o.messenger==i||o.has(i))people.add(Shift.NAMES[i]);
             var left=balance(home,p,o,null);
-            list.add(p,o.slot,left,people.toString());
+            Mailbox.Post source=null;
+            if(o.source!=null&&level.hasChunkAt(o.source)&&level.getBlockEntity(o.source) instanceof Mailbox.Post src
+                &&src.seeds.owns(o.id,level.getGameTime()))source=src;
+            list.add(p,o.slot,left,people.toString(),source);
         }
     }
     void transit(Warehouse.Record home,Mailbox.Post p,int slot,int[] result){
@@ -190,7 +193,9 @@ final class SupplyBook {
     }
     private boolean dispatch(Warehouse.Record home,Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i){
         var note=p.notes[o.slot];
-        if(o.runner>=0||note.key.isBlank())return false;
+        // A posted player paper can be fulfilled like a worker request.
+        // Never rewrite it or change its owner during supplier selection.
+        if(o.runner>=0)return false;
         var src=supplier(o,sites,now);
         if(src==null){
             clearSource(o,null);
@@ -237,8 +242,13 @@ final class SupplyBook {
     }
     // Select on the server thread, immediately before assigning the ticket.
     // Supplier visits are separate trips and cannot interrupt a rack load.
+    private int nextClaim;
     private Order claim(Warehouse.Record home,ServerLevel level,int i,List<Mailbox.Post> sites,long now,boolean extra){
-        for(var o:orders){
+        // Rotate after each assignment. One large consumer must not always
+        // win the next free supplier letter when several sites need wheat.
+        for(int offset=0;offset<orders.size();offset++){
+            int index=(nextClaim+offset)%orders.size();
+            var o=orders.get(index);
             if(o.messenger>=0||o.runner>=0||now<o.retry)continue;
             var p=post(level,o);
             if(p==null||!sites.contains(p)||!level.isPositionEntityTicking(o.box))continue;
@@ -250,7 +260,10 @@ final class SupplyBook {
                 }
             }else if(o.source!=null)clearSource(o,supplier(o,sites,now));
             gatheringItem[i]=choice.sample.isEmpty()?null:choice.sample;
-            o.runner=i;status(o,p,5);home.setChanged();
+            nextClaim=(index+1)%orders.size();
+            o.runner=i;
+            if(o.visiting==i)p.phase(o.slot,o.posted?9:7);else status(o,p,5);
+            home.setChanged();
             return o;
         }
         return null;

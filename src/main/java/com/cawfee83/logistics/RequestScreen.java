@@ -123,6 +123,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         String units=pigment?" batches":compost?" pts":choices&&n.value[0]>1?" ingot equivalents":"";
         lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(Component.literal("Packed "+packed+units+"   To pack "+(n.remaining-packed)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
+        if(!t.getString("Supplier").isBlank())lines.add(Component.literal("Supplier • "+t.getString("Supplier")).withStyle(net.minecraft.ChatFormatting.AQUA));
         if(!t.getString("Crew").isBlank())lines.add(Component.literal("Courier • "+t.getString("Crew")).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(n.key.equals("pig_feed")){
             lines.add(Component.literal(OrderNote.PIG_CHOICES).withStyle(net.minecraft.ChatFormatting.AQUA));
