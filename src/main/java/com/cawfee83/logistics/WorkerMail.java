@@ -150,6 +150,11 @@ public final class WorkerMail {
     public static boolean sheepList(BlockEntity worker,BlockPos address,int wheat,int order,int[] dyes,boolean post){
         return sheepMixList(worker,address,wheat,order,dyes,Collections.nCopies(16,List.of()),new int[16],post);
     }
+    // Capability marker for barns that offer different dye colors on one line.
+    public static boolean sheepBlendList(BlockEntity worker,BlockPos address,int wheat,int order,int[] dyes,
+                                         List<List<ItemStack>> options,int[] dyeKeep,boolean post){
+        return sheepMixList(worker,address,wheat,order,dyes,options,dyeKeep,post);
+    }
     public static boolean sheepMixList(BlockEntity worker,BlockPos address,int wheat,int order,int[] dyes,
                                        List<List<ItemStack>> flowers,int[] dyeKeep,boolean post){
         var p=find(worker);
@@ -169,7 +174,7 @@ public final class WorkerMail {
             var item=i<0?Items.WHEAT:DyeItem.byColor(DyeColor.byId(i));
             var sample=new ItemStack(item);
             OrderNote prior=null;
-            if(old!=null)for(var line:old.lines)if(line.index(sample)>=0){prior=line;break;}
+            if(old!=null)for(var line:old.lines)if(line.index(sample)==0){prior=line;break;}
             int left=prior==null?0:prior.remaining;
             int want=i<0?(left>0?wheat:order):dyes[i];
             if(want<=0&&left==0)continue;

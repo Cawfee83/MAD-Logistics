@@ -122,7 +122,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             lines.add(Component.literal("Any mix counts toward the total.").withStyle(net.minecraft.ChatFormatting.GRAY));
             return lines;
         }
-        if(pigment)lines.add(Component.literal("Dye or matching materials • Any mix counts").withStyle(net.minecraft.ChatFormatting.AQUA));
+        if(pigment)lines.add(Component.literal("Choose from the listed dye or mixing supplies").withStyle(net.minecraft.ChatFormatting.AQUA));
         if(compost)lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
         for(int k=offset;k<Math.min(offset+4,n.options.size());k++)
             lines.add(Component.literal(((compost||pigment)&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));

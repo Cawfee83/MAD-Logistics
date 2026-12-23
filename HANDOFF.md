@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.50 • Cross-color alternatives.** Match sheep_feed lines by their primary item. A pink substitute for magenta must not create a separate pink request on refresh. Use Farming 0.7.116. Test one delivery, ticket retention and wheat in the same order.
+
 **0.1.49 • Pigment labels.** Show the alternative name for a single substitute and list all choices on hover. Farming 0.7.113 sends six more pigment options through the existing mixed-order API. Check green dye or cactus, lime dye or sea pickle and the three blue options.
 
 **0.1.48 • D.Y.E. booth routing.** Avoid idle goals within two cells of a Farming booth. Keep the footprint out of courier paths and finish turns beside glass. Replan stalled deliveries or abandon stalled patrol stops without dropping cargo. Test beside the booth with sheep, then verify an actual mailbox run and warehouse return. Farming remains optional.

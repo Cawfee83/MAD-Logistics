@@ -96,7 +96,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         boolean compost=note.key.equals("compost");
         lines.add(Component.literal((compost?"Composting supplies":"Supply request")+" • "+SupplyBook.LABEL[menu.phase(slot)]).withStyle(net.minecraft.ChatFormatting.YELLOW));
         boolean mixed=note.key.equals("sheep_feed")&&note.lines.stream().anyMatch(row->row.options.size()>1);
-        int size=compost?4:mixed?2:5;
+        boolean extended=mixed&&note.lines.stream().anyMatch(row->row.options.size()>5);
+        int size=compost?4:extended?1:mixed?2:5;
         int n=compost?note.options.size():note.lines.size();
         pages=Math.ceilDiv(n,size);
         int first=page*size,last=Math.min(n,first+size);
@@ -110,7 +111,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
             lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
             for(int i=first;i<last;i++)lines.add(Component.literal((i==first?"":"or ")+note.need(i)+" × ").append(note.options.get(i).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }else{
-            lines.add(Component.literal(mixed?"One choice per color • Mixes allowed":"All listed items required").withStyle(net.minecraft.ChatFormatting.AQUA));
+            lines.add(Component.literal(mixed?"Choose from the alternatives for each color":"All listed items required").withStyle(net.minecraft.ChatFormatting.AQUA));
             for(int i=first;i<last;i++){
                 var line=note.lines.get(i);
                 if(mixed&&line.options.size()>1){
