@@ -54,7 +54,16 @@ final class SupplyCheck {
         assert book.contains(id)&&!book.contains(UUID.randomUUID());
         var saved=new CompoundTag();
         book.save(saved);
-        assert saved.equals(data);
+        // Pre-batching orders have no deadline. Saving normalizes them to
+        // zero so the first claim can start a fresh wait window.
+        var normalized=data.copy();
+        normalized.getList("SupplyOrders",Tag.TAG_COMPOUND).getCompound(0).putLong("PartialAt",0L);
+        assert saved.equals(normalized):"Legacy order migration changed unrelated fields: "+saved;
+
+        // A running deadline must survive reload without truncation or reset.
+        row.putLong("PartialAt",4_294_967_321L);
+        book.load(data);book.save(saved);
+        assert saved.equals(data):"Active order deadline failed to round-trip: "+saved;
         var packs=new Cargo[]{new Cargo(),new Cargo(),new Cargo(),new Cargo()};
         packs[2].pack.setItem(0,wheat.copy());
         packs[2].pack.setItem(1,potatoes.copy()); // return freight
@@ -62,6 +71,7 @@ final class SupplyCheck {
         var second=row.copy();
         second.putUUID("Id",UUID.randomUUID());
         second.putLong("Box",7654321L);
+        second.putLong("PartialAt",9876543L);
         second.putInt("CargoSlots",1<<17);
         second.putInt("Away",4);
         orders.add(second);

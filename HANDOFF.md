@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**0.1.69 • SupplyCheck repair.** Neo Testing with Core 0.1.20, Farming 0.7.127 and Mining 0.7.38. Workshop reached checkHall and failed at SupplyCheck.java:57. The legacy fixture omitted PartialAt while save writes zero for an unstarted timer. Check the normalized record and round-trip two distinct active deadlines, including one beyond 32 bits. No runtime routing or save format changes.
+
+Isolated Java 21 persistence section with simulated NBT and packs reproduced the old failure and passed the updated assertions through reassignment and legacy team migration. Next, rebuild Logistics in Workshop to run the full NeoForge checkHall suite. No release upload.
+
+## Previous checkpoint
+
 **0.1.68 • Worker voices.** Neo Testing only. Build Core 0.1.20 first, then Farming 0.7.127, Mining 0.7.38 and Logistics 0.1.68. Local Workshop versions unavailable. No release upload.
 
 Separate base and alternate voices for Pip, Hazel, Jasper and Clover. Use station identity and appearance together. Check mixed roster replies without disturbing routes.
