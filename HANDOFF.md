@@ -2,6 +2,20 @@
 
 ## Resume here
 
+Player-written root papers have a blank key, including after acceptance. Child lines alone do not identify ownership. Leave manual tickets alone through reassignment, settings changes, save/reload and stock changes. Test a manual and automatic bone meal request together, including with Jasper already carrying goods. Check the board, cargo return, mixed lists, a second delivery stop and overlapping couriers. SupplyBook checks live quantities at handoff. Delivered inbox goods stay put.
+
+Jasper appeared suspended beside a fence near the dye ledger. A fence perch is plausible but unconfirmed. Retest 0.1.54 recovery with water and a pit nearby, then verify he resumes deliveries. Keep the normal one-block drop guard and avoid automatic recall. Test mining post assignment at four and five blocks beyond the prefab, with a neighboring workplace.
+
+Use the existing NeoForge 1.21.1 Workshop test save. Build the following together from GitHub. These references identify the code before this documentation update.
+
+- MAD-Farming 0.7.118 on `feature/composter-cottage` at a5ee1a1
+- MAD-Logistics 0.1.55 on `main` at ca3ae9a
+- MAD-Mining 0.7.32 on `feature/snow-layer-placement` at fbba51b
+
+Worker order review passed isolated Java checks with stub inventories for mixed lists, partial credit, manual paper preservation and reduced mine/compost demand. Changed Java sources parsed. Full NeoForge compilation and live delivery tests remain unverified.
+
+## Recent changes
+
 **0.1.55 • Worker order review.** Pair with Farming 0.7.118 and Mining 0.7.32. Preserve blank-key player papers through workplace changes. Recheck mixed tickets, loaded couriers, partial deliveries and reloads. Prefab mining posts can stand up to four blocks beyond Home with one block of vertical tolerance. Keep access clear. Standalone bounds unchanged.
 
 **0.1.54 • Fence recovery.** Test a courier balanced on a post or rail beside a booth. After one second he should walk off toward nearby dry solid ground, favoring the approach side. Check a two-block pit, water, an occupied landing and normal stair travel. With no safe exit he should stay put. Verify cargo and route resumption.
