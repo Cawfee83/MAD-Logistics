@@ -114,7 +114,7 @@ public final class Courier extends PathfinderMob {
             if(!l.hasChunkAt(p)||!l.getBlockState(p.below()).isFaceSturdy(l,p.below(),Direction.UP)
                 ||!l.getFluidState(p.below()).isEmpty()||!l.getFluidState(p).isEmpty()
                 ||!l.getFluidState(p.above()).isEmpty()||!l.getBlockState(p).isAir()
-                ||!l.getBlockState(p.above()).isAir()||booth(l.getBlockState(p.below()))
+                ||!l.getBlockState(p.above()).isAir()||farmObstacle(l.getBlockState(p.below()))
                 ||rackBay(p,l::getBlockState))continue;
             var base=l.getBlockState(p.below());
             if(base.is(Blocks.MAGMA_BLOCK)||base.is(Blocks.CAMPFIRE)||base.is(Blocks.SOUL_CAMPFIRE)
@@ -177,7 +177,8 @@ public final class Courier extends PathfinderMob {
     private boolean entersObstacle(double dx,double dz){
         var end=BlockPos.containing(getX()+dx,getY(),getZ()+dz);
         if(end.equals(blockPosition()))return false;
-        return booth(level().getBlockState(end))&&!booth(level().getBlockState(blockPosition()))
+        return feeder(level().getBlockState(end))||feeder(level().getBlockState(end.below()))
+            ||booth(level().getBlockState(end))&&!booth(level().getBlockState(blockPosition()))
             ||rackBay(end,level()::getBlockState)&&!rackBay(blockPosition(),level()::getBlockState);
     }
 
@@ -220,6 +221,13 @@ public final class Courier extends PathfinderMob {
     private static boolean booth(BlockState state){
         return !state.isAir()&&BOOTH_ID.equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()));
     }
+    private static boolean farmObstacle(BlockState state){return feeder(state)||booth(state);}
+    private static boolean feeder(BlockState state){
+        if(state.isAir())return false;
+        var id=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return id!=null&&id.getNamespace().equals("mad_farming")
+            &&(id.getPath().equals("poultry_feeder")||id.getPath().equals("feeding_trough"));
+    }
     static boolean nearBooth(ServerLevel l,BlockPos p,int radius){
         for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
             var q=p.offset(dx,0,dz);
@@ -229,7 +237,7 @@ public final class Courier extends PathfinderMob {
     }
     // Navigation can advance to the next node before the courier's shoulders
     // clear a corner. Finish the turn on the last open tile first.
-    private void guideBoothCorner(ServerLevel l,double speed){
+    private void guideFarmCorner(ServerLevel l,double speed){
         if(!onGround()||isSleeping())return;
         var path=getNavigation().getPath();
         if(path==null||path.isDone())return;
@@ -243,7 +251,7 @@ public final class Courier extends PathfinderMob {
         if(Math.abs(sx)+Math.abs(sz)!=1||Math.abs(dx*sz-dz*sx)<.12)return;
         // Only correct a turn when the inside corner belongs to the machine.
         var corner=next.offset(sz==0?0:dx>0?-1:1,0,sx==0?0:dz>0?-1:1);
-        if(!l.hasChunkAt(corner)||!booth(l.getBlockState(corner)))return;
+        if(!l.hasChunkAt(corner)||!farmObstacle(l.getBlockState(corner)))return;
         if(l.getBlockCollisions(this,getBoundingBox().expandTowards(dx,0,dz)).iterator().hasNext())return;
         getMoveControl().setWantedPosition(center.x,center.y,center.z,Math.min(speed,.8));
     }
@@ -273,11 +281,13 @@ public final class Courier extends PathfinderMob {
                             &&!pos.equals(Courier.this.blockPosition()))return PathType.BLOCKED;
                         if(barrier(context.getBlockState(pos.below())))return PathType.BLOCKED;
                         if(rackBay(pos,context::getBlockState))return PathType.BLOCKED;
-                        // Treat the whole machine as occupied, including open glass and the crank plate.
+                        // Keep feet off feed bins and the entire dye machine.
                         // A courier loaded inside still needs a route back out.
                         if((booth(context.getBlockState(pos))||booth(context.getBlockState(pos.below())))
                             &&!booth(context.getBlockState(Courier.this.blockPosition()))
-                            &&!booth(context.getBlockState(Courier.this.blockPosition().below())))
+                            &&!booth(context.getBlockState(Courier.this.blockPosition().below())))return PathType.BLOCKED;
+                        if((feeder(context.getBlockState(pos))||feeder(context.getBlockState(pos.below())))
+                            &&(pos.getX()!=Courier.this.blockPosition().getX()||pos.getZ()!=Courier.this.blockPosition().getZ()))
                             return PathType.BLOCKED;
                         return super.getPathType(context,x,y,z);
                     }
@@ -287,7 +297,7 @@ public final class Courier extends PathfinderMob {
             }
             @Override public void tick(){
                 super.tick();
-                if(world instanceof ServerLevel server){guideBoothCorner(server,speedModifier);guideDoor(server,speedModifier);}
+                if(world instanceof ServerLevel server){guideFarmCorner(server,speedModifier);guideDoor(server,speedModifier);}
             }
         };
     }

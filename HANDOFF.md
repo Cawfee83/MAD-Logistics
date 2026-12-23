@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**0.1.70 • Feeders.** Neo Testing with Farming 0.7.129 and Core 0.1.20. Courier treats poultry feeders and feeding troughs as obstacles at feet and underneath, including corner steering. Optional registry IDs only. Check a mailbox route around a feeder in both directions and repeat with a dye booth. Java syntax checked, Workshop and live pathing pending.
+
+A one-unit dye ingredient can fill a whole line. BatchPolicy caps the half-stack minimum at remaining physical need. No batching changes. Watch sheep_feed revision and inbox during delivery of a missing blend source.
+
+## Previous checkpoint
+
 **0.1.69 • SupplyCheck repair.** Neo Testing with Core 0.1.20, Farming 0.7.127 and Mining 0.7.38. Workshop reached checkHall and failed at SupplyCheck.java:57. The legacy fixture omitted PartialAt while save writes zero for an unstarted timer. Check the normalized record and round-trip two distinct active deadlines, including one beyond 32 bits. No runtime routing or save format changes.
 
 Isolated Java 21 persistence section with simulated NBT and packs reproduced the old failure and passed the updated assertions through reassignment and legacy team migration. Next, rebuild Logistics in Workshop to run the full NeoForge checkHall suite. No release upload.
