@@ -2,6 +2,14 @@
 
 ## Resume here
 
+**0.1.68 • Worker voices.** Neo Testing only. Build Core 0.1.20 first, then Farming 0.7.127, Mining 0.7.38 and Logistics 0.1.68. Local Workshop versions unavailable. No release upload.
+
+Separate base and alternate voices for Pip, Hazel, Jasper and Clover. Use station identity and appearance together. Check mixed roster replies without disturbing routes.
+
+Sneak and use a brush to hear the new style. Three-second reply cooldown per worker. Previously quiet workers also acknowledge successful inventory opens. No new idle chatter. Java 21 syntax and isolated selection, registration, sleep, cooldown and puff timing checks passed. 35 mono Vorbis files decoded. Full build and live mix pending. Next, toggle the style twice at least three seconds apart, then mute Voice/Speech to confirm silence.
+
+## Previous checkpoint
+
 **0.1.67 • Worker appearance variants.** Neo Testing only. Build Core 0.1.19 first, then Farming 0.7.126, Mining 0.7.37 and Logistics 0.1.67. Installed JARs and local Workshop versions unavailable. No release upload.
 
 Pip and Jasper have braided variants. Hazel and Clover have facial hair variants. Station identity, uniform, name and pack ownership are unchanged. LOOK uses bit 2 for appearance and bits 0–1 for uniform. Check a mixed crew at work, on break and asleep.
