@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.58 • Dynamic warehouse exits.** Supersedes fixed front lanes. Scan loaded ground-floor perimeter for doors and open passages per outbound leg. Rank by estimated trip via landing, retry failed routes within the existing search budget. Current Hall is a rectangular 14×16 plan. Test rear and side entrances on a suitable layout, blocked nearest door, standard prefab, and loaded departure from a rear rack. Four rotation simulation passed. Full build and game checks pending.
+
 **0.1.57 • Warehouse departure.** Test an order for a mailbox far behind the rear wall, starting near the end rack. Require an exact path to an exterior front door landing before long-distance partial paths. Check both lanes, return, a second delivery and all rotations. Isolated navigation simulation passed. Workshop compile and live test pending.
 
 **0.1.56 • Raised Mining Lodge.** Prefab post coverage now reaches three blocks below Home, one above and four horizontally. Test the lower yard beside the entrance stairs, then confirm assignment and miner access from the loft. Storage and standalone bounds unchanged.

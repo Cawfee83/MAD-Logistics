@@ -14,7 +14,7 @@ final class Patrol {
     private int state=IDLE;
     private BlockPos goal,lastCenter;
     private BlockPos exit;
-    private int exitAttempt;
+    private final Deque<BlockPos> exits=new ArrayDeque<>();
     private int stopsLeft;
     private long until,searchAt,progressAt;
     private double best;
@@ -27,7 +27,7 @@ final class Patrol {
         c.getNavigation().stop();
         state=phase;
         goal=destination;waitingFor=null;
-        exit=null;exitAttempt=0;
+        exit=null;exits.clear();
         searchAt=now;
         progressAt=now;
         best=Double.MAX_VALUE;
@@ -393,7 +393,7 @@ final class Patrol {
         return step==MailboxAccess.Step.READY;
     }
     // A partial path to a distant post can end at a rack against the back
-    // wall. Finish a short, exact route outside the double doors first.
+    // wall. Finish a short, exact route through a reachable opening first.
     private boolean leaving(Courier c,BlockPos destination){
         if(destination==null)return false;
         Hall hall=c.warehouseHall();
@@ -406,12 +406,17 @@ final class Patrol {
         if(destination==null)return false;
         boolean outbound=(mail||state==WALK)&&leaving(c,destination);
         if(outbound){
-            if(exit==null)exit=c.exitLanding(exitAttempt);
+            if(exit==null){
+                if(now<searchAt||budget[0]<=0)return true;
+                if(exits.isEmpty())exits.addAll(c.exitLandings(destination));
+                if(exits.isEmpty())return false;
+                exit=exits.removeFirst();
+            }
             destination=exit;
         }else if(exit!=null){
             // Release the short path and start a fresh progress clock. The
             // mailbox and its claim have remained the task goal throughout.
-            exit=null;nav.stop();searchAt=progressAt=motionAt=now;
+            exit=null;exits.clear();nav.stop();searchAt=progressAt=motionAt=now;
             lastMotion=c.position();best=Double.MAX_VALUE;
         }
         double distance=c.distanceToSqr(Vec3.atBottomCenterOf(destination));
@@ -423,9 +428,13 @@ final class Patrol {
         }else if(now-motionAt>=20){
             motionAt=now;
             if(!nav.isDone()&&now>=searchAt&&budget[0]>0){
-                if(state==WALK){
+                if(state==WALK&&!outbound){
                     nav.stop();
                     return false;
+                }
+                if(outbound){
+                    nav.stop();exit=null;searchAt=now+10;
+                    return true;
                 }
                 c.avoidStalledStep(destination,now);
                 nav.stop();
@@ -444,7 +453,7 @@ final class Patrol {
         if(outbound&&(leg==null||!leg.canReach()||leg.getNodeCount()<2)){
             // Spend at most one search per budget slot, trying the other
             // lane next. Never walk a partial route into a warehouse corner.
-            exitAttempt++;exit=null;searchAt=now+10;
+            exit=null;searchAt=now+10;
             return true;
         }
         searchAt=now+20;

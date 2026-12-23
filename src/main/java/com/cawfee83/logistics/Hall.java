@@ -20,9 +20,22 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
     Direction boardFace(){return rotation.rotate(Direction.SOUTH);}
     BlockPos writingSpot(){return board().relative(boardFace()).below();}
     BlockPos board(){return at(5,1,0);}
+    private static final int WIDTH=14, DEPTH=16;
+    // Supply the wall and the adjacent outdoor tile in world coordinates.
+    // The exit selector needs no knowledge of door positions or orientation.
+    void perimeter(java.util.function.BiConsumer<BlockPos,BlockPos> visit){
+        for(int x=0;x<WIDTH;x++){
+            visit.accept(at(x,0,0),at(x,0,-1));
+            visit.accept(at(x,0,DEPTH-1),at(x,0,DEPTH));
+        }
+        for(int z=0;z<DEPTH;z++){
+            visit.accept(at(0,0,z),at(-1,0,z));
+            visit.accept(at(WIDTH-1,0,z),at(WIDTH,0,z));
+        }
+    }
     boolean containsFloor(BlockPos p){
         var a=at(0,0,0);
-        var b=at(13,0,15);
+        var b=at(WIDTH-1,0,DEPTH-1);
         return p.getY()>=root.getY()-4&&p.getY()<root.getY()+5
             &&p.getX()>=Math.min(a.getX(),b.getX())&&p.getX()<=Math.max(a.getX(),b.getX())
             &&p.getZ()>=Math.min(a.getZ(),b.getZ())&&p.getZ()<=Math.max(a.getZ(),b.getZ());
@@ -111,7 +124,7 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
     }
     Map<BlockPos,BlockState> plan(){
         var out=new LinkedHashMap<BlockPos,BlockState>();
-        for(int y=-5;y<=8;y++)for(int z=0;z<16;z++)for(int x=0;x<14;x++){
+        for(int y=-5;y<=8;y++)for(int z=0;z<DEPTH;z++)for(int x=0;x<WIDTH;x++){
             if(y< -1&&(x<2||x>11||z<2||z>13)||y>5+Math.min(x,13-x)/2)continue;
             out.put(at(x,y,z),cell(x,y,z).rotate(rotation));
         }

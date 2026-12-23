@@ -340,12 +340,32 @@ public final class Courier extends PathfinderMob {
     double workSpeed(double normal){return normal*Warehouse.travel(home==null?0:home.upgrades);}
     int workTicks(int ticks){return (int)Math.ceil(ticks/Warehouse.rate(home==null?0:home.upgrades));}
     Hall warehouseHall(){return home==null?null:home.hall();}
-    BlockPos exitLanding(int attempt){
-        // Prefer separate lanes for adjacent hooks. Permit a one-block step
-        // down outside, including a path block whose top is below floor Y.
-        var p=home.hall().at(6+((station+attempt)&1),0,-1);
-        var below=p.below();
-        return level().getBlockState(below).getCollisionShape(level(),below).isEmpty()?below:p;
+    // Snapshot openings once per departure. Pathfinding still decides whether
+    // a candidate is reachable. Do not load chunks just to inspect a landing.
+    java.util.List<BlockPos> exitLandings(BlockPos destination){
+        var choices=new java.util.ArrayList<BlockPos>();
+        var world=level();
+        warehouseHall().perimeter((wall,out)->{
+            if(!world.hasChunkAt(wall)||!world.hasChunkAt(out))return;
+            var state=world.getBlockState(wall);
+            if(state.getBlock() instanceof DoorBlock door){
+                if(!state.getValue(DoorBlock.OPEN)&&!door.type().canOpenByHand())return;
+            }else if(!clearExit(wall)||!clearExit(wall.above())||rackBay(wall,world::getBlockState))return;
+            if(!clearExit(out)||!clearExit(out.above()))return;
+            var p=clearExit(out.below())?out.below():out;
+            var floor=world.getBlockState(p.below());
+            if(!floor.getFluidState().isEmpty()||floor.getCollisionShape(world,p.below()).isEmpty()
+                ||barrier(floor)||floor.is(Blocks.MAGMA_BLOCK)||floor.is(Blocks.CACTUS))return;
+            choices.add(p);
+        });
+        var from=blockPosition();
+        choices.sort(java.util.Comparator.comparingDouble(p->
+            Math.sqrt(from.distSqr(p))+Math.sqrt(destination.distSqr(p))));
+        return choices;
+    }
+    private boolean clearExit(BlockPos p){
+        var state=level().getBlockState(p);
+        return state.getFluidState().isEmpty()&&state.getCollisionShape(level(),p).isEmpty();
     }
     int cargoCapacity(){return Cargo.capacity(home.upgrades);}
     Cargo cargo(){return home.crew.cargo[station];}
