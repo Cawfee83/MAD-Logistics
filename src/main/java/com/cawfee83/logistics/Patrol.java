@@ -192,7 +192,8 @@ final class Patrol {
             var pos=post.getBlockPos();
             if(!level.isPositionEntityTicking(pos))continue;
             if(pos.equals(goal))current=post;
-            if(post.pending()&&sees(c,pos))board.spot(pos.asLong());
+            if(!post.pending())continue;
+            if(sees(c,pos))board.spot(pos.asLong());
             if(!retry.containsKey(pos))available.add(post);
         }
         if(busy()&&(current==null||!current.pending()||!board.claim(goal.asLong(),c.getId(),now))){
@@ -444,6 +445,11 @@ final class Patrol {
         if(now<searchAt||budget[0]<=0)return true;
         var path=nav.getPath();
         if(!nav.isDone()&&path!=null&&(path.canReach()||path.getNodeCount()-path.getNextNodeIndex()>6))return true;
+        // Limit speculative wandering across warehouses. Delivery, recall
+        // and active mail paths keep their warehouse-local priority.
+        if(state==WALK&&!com.cawfee83.mad_core.worker.WorkerBudget.patrol((ServerLevel)c.level(),c.getId())){
+            progressAt=Math.min(now,progressAt+1);return true;
+        }
         budget[0]--;
         // Ask for a short partial route toward the real destination. Renew before
         // the last nodes, widening for detours if progress has stalled.

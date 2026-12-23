@@ -2,6 +2,14 @@
 
 ## Resume here
 
+**0.1.66 • Courier and mailbox efficiency.** Neo Testing only. Build Core 0.1.18 first, then Farming 0.7.125, Mining 0.7.36 and Logistics 0.1.66. Local Workshop checkout and installed versions unavailable. No release upload.
+
+Index saved claims by worker position for direct lookup. Check live mailbox identity and loaded state each time. Rebuild on load and changes. Only sort pending mail on patrol. Limit idle wandering searches across warehouses with Core while keeping physical delivery and active recall budgets independent.
+
+Java 21 isolated checks passed for scheduling fairness (120 contenders), separate worlds, mixed worker queues and service order. Mail lookup simulation passed for unload, replacement, reassignment and release. Changed Java files parsed. Full NeoForge build and in-game behavior pending. Move a mailbox between assignments and reload. Verify only the new owner uses it, then repeat the 32 + 64 + 32 delivery.
+
+## Previous checkpoint
+
 **0.1.65 • Multi-stop orders.** Shared Logistics change for Neo Testing. Same module companions as 0.1.64. Local installed JARs unavailable. No release upload.
 
 Reserve useful warehouse stock first. Plan up to four supplier mailboxes against remaining credits, pack and inbox capacity. Prefer larger loads in stacks, then proximity. Skip added sub-stack stops exceeding 48 estimated extra straight-line blocks. Send letters physically, then release the messenger until ready. The board lists matching suppliers. Any free courier can load reserved goods, visit ready stops and deliver once. After 2400 ticks from the last letter, use staged partials and drop missing portions. Replan idle reservations after another 2400 ticks. Player extraction and interrupted travel can still force replanning. Keep ordinary cargo recovery and transient claims on reload.

@@ -11,6 +11,12 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 final class MailDirectory extends SavedData {
     private static final Factory<MailDirectory> FACTORY=new Factory<>(MailDirectory::new,MailDirectory::load);
     private Map<Long,Long> claims=new HashMap<>();
+    // Transient reverse index. Only store positions, never unloaded entities.
+    private final Map<Long,Long> byWorker=new HashMap<>();
+    private void reindex(){
+        byWorker.clear();
+        claims.forEach((box,worker)->byWorker.put(worker,box));
+    }
     private final Map<Long,Mailbox.Post> active=new LinkedHashMap<>();
     final Sightings reports=new Sightings();
     private List<BlockPos> controllers=List.of();
@@ -30,14 +36,10 @@ final class MailDirectory extends SavedData {
         return list;
     }
     Mailbox.Post assigned(BlockPos worker){
-        long key=worker.asLong();
-        for(var entry:active.entrySet()){
-            var post=entry.getValue();
-            if(Objects.equals(claims.get(entry.getKey()),key)&&!post.isRemoved()
-                &&post.getLevel().hasChunkAt(post.getBlockPos())
-                &&post.getLevel().getBlockEntity(post.getBlockPos())==post)return post;
-        }
-        return null;
+        var box=byWorker.get(worker.asLong());
+        var post=box==null?null:active.get(box);
+        return post!=null&&!post.isRemoved()&&post.getLevel().hasChunkAt(post.getBlockPos())
+            &&post.getLevel().getBlockEntity(post.getBlockPos())==post?post:null;
     }
     private long next;
     private boolean warned;
@@ -49,7 +51,7 @@ final class MailDirectory extends SavedData {
         long[] rows=tag.getLongArray("Claims");
         Set<Long> used=new HashSet<>();
         for(int i=0;i+1<rows.length;i+=2)if(used.add(rows[i+1]))d.claims.put(rows[i],rows[i+1]);
-        return d;
+        d.reindex();return d;
     }
     @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider provider){
         long[] rows=new long[claims.size()*2];int i=0;
@@ -59,7 +61,8 @@ final class MailDirectory extends SavedData {
     void join(Mailbox.Post post){active.put(post.getBlockPos().asLong(),post);next=0;}
     void release(BlockPos pos){
         active.remove(pos.asLong());reports.clear(pos.asLong());
-        if(claims.remove(pos.asLong())!=null)setDirty();
+        var owner=claims.remove(pos.asLong());
+        if(owner!=null){byWorker.remove(owner);setDirty();}
         next=0;
     }
     static void tick(LevelTickEvent.Post event){
@@ -106,9 +109,9 @@ final class MailDirectory extends SavedData {
             if(claims.keySet().removeIf(key->{
                 BlockPos pos=BlockPos.of(key);
                 return level.hasChunkAt(pos)&&!(level.getBlockEntity(pos) instanceof Mailbox.Post);
-            }))setDirty();
+            })){reindex();setDirty();}
             var result=MailClaims.resolve(claims,choices);
-            if(!result.equals(claims)){claims=result;setDirty();}
+            if(!result.equals(claims)){claims=result;reindex();setDirty();}
             choices.forEach((key,options)->{
                 var post=active.get(key);
                 post.bindOrders(claims.get(key));
