@@ -78,7 +78,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
                 continue;
             }
             boolean pigment=note.options.size()>1&&sample.getItem() instanceof net.minecraft.world.item.DyeItem;
-            String item=pigment?sample.getHoverName().getString()+" or flowers":compost?note.total+" compost points":note.total+" × "+sample.getHoverName().getString();
+            String item=pigment?sample.getHoverName().getString()+(note.options.size()==2?" or "+note.options.get(1).getHoverName().getString():" or alternatives"):compost?note.total+" compost points":note.total+" × "+sample.getHoverName().getString();
             String amount=note.remaining+(pigment?" batches left":compost?" pts outstanding":" outstanding");
             label(g,fit(item,Math.max(14,240-font.width(amount))),39,y+16,INK);
             label(g,amount,285-font.width(amount),y+16,INK);
@@ -122,7 +122,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             lines.add(Component.literal("Any mix counts toward the total.").withStyle(net.minecraft.ChatFormatting.GRAY));
             return lines;
         }
-        if(pigment)lines.add(Component.literal("Dye OR flowers • Any mix counts").withStyle(net.minecraft.ChatFormatting.AQUA));
+        if(pigment)lines.add(Component.literal("Dye or matching materials • Any mix counts").withStyle(net.minecraft.ChatFormatting.AQUA));
         if(compost)lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
         for(int k=offset;k<Math.min(offset+4,n.options.size());k++)
             lines.add(Component.literal(((compost||pigment)&&k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));

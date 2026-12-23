@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.49 • Pigment labels.** Show the alternative name for a single substitute and list all choices on hover. Farming 0.7.113 sends six more pigment options through the existing mixed-order API. Check green dye or cactus, lime dye or sea pickle and the three blue options.
+
 **0.1.48 • D.Y.E. booth routing.** Avoid idle goals within two cells of a Farming booth. Keep the footprint out of courier paths and finish turns beside glass. Replan stalled deliveries or abandon stalled patrol stops without dropping cargo. Test beside the booth with sheep, then verify an actual mailbox run and warehouse return. Farming remains optional.
 
 **0.1.47 • Dye or flowers.** Use Farming 0.7.88 and Logistics 0.1.47. With a linked D.Y.E. booth, each applicable dye line accepts matching flowers. Large flowers cover two batches. Unlinked remains dye only. Test in Neo Testing with no RS, missing red, no red dye, poppies in warehouse. Check one combined paper, courier delivery, collection, Bo Peep loading and cranking the poppy, and no repeat order. Older Logistics uses exact dye orders. Isolated Java tests passed, live build and trip still pending.
