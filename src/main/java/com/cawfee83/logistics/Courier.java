@@ -339,6 +339,14 @@ public final class Courier extends PathfinderMob {
     boolean onRoster(){return isAlive()&&home!=null&&!home.isRemoved()&&home.crew.workers[station]==this;}
     double workSpeed(double normal){return normal*Warehouse.travel(home==null?0:home.upgrades);}
     int workTicks(int ticks){return (int)Math.ceil(ticks/Warehouse.rate(home==null?0:home.upgrades));}
+    Hall warehouseHall(){return home==null?null:home.hall();}
+    BlockPos exitLanding(int attempt){
+        // Prefer separate lanes for adjacent hooks. Permit a one-block step
+        // down outside, including a path block whose top is below floor Y.
+        var p=home.hall().at(6+((station+attempt)&1),0,-1);
+        var below=p.below();
+        return level().getBlockState(below).getCollisionShape(level(),below).isEmpty()?below:p;
+    }
     int cargoCapacity(){return Cargo.capacity(home.upgrades);}
     Cargo cargo(){return home.crew.cargo[station];}
     int activity(){return home.crew.status[station];}

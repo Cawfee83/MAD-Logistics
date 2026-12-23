@@ -20,6 +20,13 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
     Direction boardFace(){return rotation.rotate(Direction.SOUTH);}
     BlockPos writingSpot(){return board().relative(boardFace()).below();}
     BlockPos board(){return at(5,1,0);}
+    boolean containsFloor(BlockPos p){
+        var a=at(0,0,0);
+        var b=at(13,0,15);
+        return p.getY()>=root.getY()-4&&p.getY()<root.getY()+5
+            &&p.getX()>=Math.min(a.getX(),b.getX())&&p.getX()<=Math.max(a.getX(),b.getX())
+            &&p.getZ()>=Math.min(a.getZ(),b.getZ())&&p.getZ()<=Math.max(a.getZ(),b.getZ());
+    }
     BlockPos power(){return controller().below();}
     BlockPos at(int x,int y,int z){return root.offset(new BlockPos(x-4,y,z).rotate(rotation));}
     List<BlockPos> marks(){return List.of(at(8,0,0),at(4,0,4),at(8,0,4));}

@@ -13,6 +13,8 @@ final class Patrol {
     private static final int IDLE=3,WALK=10,VISIT=11,RUN=12,INSPECT=13,HOME=14,STROLL_HOME=15,SUPPLY=21;
     private int state=IDLE;
     private BlockPos goal,lastCenter;
+    private BlockPos exit;
+    private int exitAttempt;
     private int stopsLeft;
     private long until,searchAt,progressAt;
     private double best;
@@ -25,6 +27,7 @@ final class Patrol {
         c.getNavigation().stop();
         state=phase;
         goal=destination;waitingFor=null;
+        exit=null;exitAttempt=0;
         searchAt=now;
         progressAt=now;
         best=Double.MAX_VALUE;
@@ -338,6 +341,7 @@ final class Patrol {
     private BlockPos waitingFor;
     private boolean waitTurn(Courier c,long now,int[] budget){
         var level=c.level();
+        if(leaving(c,goal))return resume(c,now);
         if(!near(c,goal,4)||!level.hasChunkAt(goal)
             ||!(level.getBlockEntity(goal) instanceof Mailbox.Post post))return resume(c,now);
         var tile=MailboxAccess.front(level,goal);
@@ -383,19 +387,37 @@ final class Patrol {
     private boolean aligning;
     private boolean atMailbox(Courier c){
         front=MailboxAccess.front(c.level(),goal);
+        if(leaving(c,front)){aligning=false;return false;}
         var step=front==null?MailboxAccess.Step.ROUTE:MailboxAccess.align(c,goal,front,Stroll.speed(true));
         aligning=step==MailboxAccess.Step.ALIGNING;
         return step==MailboxAccess.Step.READY;
+    }
+    // A partial path to a distant post can end at a rack against the back
+    // wall. Finish a short, exact route outside the double doors first.
+    private boolean leaving(Courier c,BlockPos destination){
+        if(destination==null)return false;
+        Hall hall=c.warehouseHall();
+        return hall!=null&&hall.containsFloor(c.blockPosition())&&!hall.containsFloor(destination);
     }
     private boolean travel(Courier c,long now,int[] budget){
         var nav=c.getNavigation();
         boolean mail=state==RUN||state==SUPPLY;
         var destination=mail?front:goal;
         if(destination==null)return false;
+        boolean outbound=(mail||state==WALK)&&leaving(c,destination);
+        if(outbound){
+            if(exit==null)exit=c.exitLanding(exitAttempt);
+            destination=exit;
+        }else if(exit!=null){
+            // Release the short path and start a fresh progress clock. The
+            // mailbox and its claim have remained the task goal throughout.
+            exit=null;nav.stop();searchAt=progressAt=motionAt=now;
+            lastMotion=c.position();best=Double.MAX_VALUE;
+        }
         double distance=c.distanceToSqr(Vec3.atBottomCenterOf(destination));
         if(distance+1<best){best=distance;progressAt=now;}
         if(now-progressAt>160&&!headingHome())return false;
-        if(mail&&aligning)return true;
+        if(mail&&aligning&&!outbound)return true;
         if(lastMotion==null||c.position().distanceToSqr(lastMotion)>.09){
             lastMotion=c.position();motionAt=now;
         }else if(now-motionAt>=20){
@@ -418,7 +440,13 @@ final class Patrol {
         // the last nodes, widening for detours if progress has stalled.
         nav.stop();
         int range=now-progressAt>80?40:24;
-        var leg=nav.createPath(destination,mail||state==BOARD?0:1,range);
+        var leg=nav.createPath(destination,outbound||mail||state==BOARD?0:1,outbound?36:range);
+        if(outbound&&(leg==null||!leg.canReach()||leg.getNodeCount()<2)){
+            // Spend at most one search per budget slot, trying the other
+            // lane next. Never walk a partial route into a warehouse corner.
+            exitAttempt++;exit=null;searchAt=now+10;
+            return true;
+        }
         searchAt=now+20;
         if(leg==null||leg.getNodeCount()<2){
             searchAt=now+50;

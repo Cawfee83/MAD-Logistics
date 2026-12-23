@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.57 • Warehouse departure.** Test an order for a mailbox far behind the rear wall, starting near the end rack. Require an exact path to an exterior front door landing before long-distance partial paths. Check both lanes, return, a second delivery and all rotations. Isolated navigation simulation passed. Workshop compile and live test pending.
+
 **0.1.56 • Raised Mining Lodge.** Prefab post coverage now reaches three blocks below Home, one above and four horizontally. Test the lower yard beside the entrance stairs, then confirm assignment and miner access from the loft. Storage and standalone bounds unchanged.
 
 Player-written root papers have a blank key, including after acceptance. Child lines alone do not identify ownership. Leave manual tickets alone through reassignment, settings changes, save/reload and stock changes. Test a manual and automatic bone meal request together, including with Jasper already carrying goods. Check the board, cargo return, mixed lists, a second delivery stop and overlapping couriers. SupplyBook checks live quantities at handoff. Delivered inbox goods stay put.
