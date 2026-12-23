@@ -53,6 +53,52 @@ public final class WorkerMail {
         Arrays.fill(values,1);
         return requestOrder(worker,address,"legacy",choices.getFirst().getCount(),choices,values,new int[values.length],post);
     }
+    // A mine sends the current shortfall after local supplies. Each sample's
+    // count is its credit (one coal can make four torches). Only a physical
+    // visit may add work. Keep the UUID so packed goods remain reservations.
+    public static boolean mineList(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,
+                                   int[] amounts,boolean post){
+        var p=find(worker);
+        if(p==null||!p.getBlockPos().equals(address)||rows.size()!=amounts.length||rows.size()>256)return false;
+        int slot=-1;
+        for(int i=0;i<p.notes.length;i++){
+            if(p.notes[i]!=null&&"mine_supplies".equals(p.notes[i].key)){slot=i;break;}
+            if(slot<0&&!p.drafting[i]&&p.notes[i]==null)slot=i;
+        }
+        if(slot<0)return false;
+        var old=p.notes[slot];
+        OrderNote next=null;
+        for(int i=0;i<amounts.length;i++){
+            var choices=rows.get(i);
+            if(choices.isEmpty()||amounts[i]<=0||choices.stream().anyMatch(ItemStack::isEmpty))return false;
+            var line=new OrderNote(next==null?"mine_supplies":"",amounts[i],choices,
+                choices.stream().mapToInt(ItemStack::getCount).toArray(),new int[choices.size()]);
+            for(var stack:p.in.getItems())if(!stack.isEmpty())line.apply(stack,stack.getCount());
+            if(line.done())continue;
+            if(next==null)next=line;else next.lines.add(line);
+        }
+        if(sameMineOrder(old,next))return false;
+        if(post){
+            if(old==null||next==null)p.write(slot,next);
+            else{
+                next.revision=old.revision+1;
+                p.notes[slot]=next;
+                p.requests.setItem(slot,next.options.getFirst().copy());
+                p.setChanged();p.refresh();
+            }
+        }
+        return true;
+    }
+    static boolean sameMineOrder(OrderNote a,OrderNote b){
+        if(a==null||b==null)return a==b;
+        if(a.lines.size()!=b.lines.size())return false;
+        for(int i=0;i<a.lines.size();i++){
+            var x=a.lines.get(i);var y=b.lines.get(i);
+            if(x.remaining!=y.remaining||!Arrays.equals(x.value,y.value))return false;
+            for(int k=0;k<x.options.size();k++)if(y.index(x.options.get(k))!=k)return false;
+        }
+        return true;
+    }
     /** Exact shopping list: all lines required, quantities independent of stack sizes. */
     public static boolean requestList(BlockEntity worker,BlockPos address,String key,
             List<ItemStack> items,int[] quantities,boolean post){

@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.53 • Mining Lodge integration.** Pair with Mining 0.7.31. No Farming required for mining mail. Standalone Home Zone or compact lodge plus a one-block horizontal border. Test a single mining ticket, partial delivery with cargo already reserved, local surplus, disabled mine and full inbox.
+
 **0.1.52 • Multi-stop delivery.** One owner per ticket. Saved slot masks separate deliveries from return freight. Couriers load more recorded orders while room remains, visit nearest stops, and collect exports at delivery stops plus one claimed nearby export per leg (six blocks extra straight-line travel). Test three six-stack tickets, same-item orders, concurrent couriers, reload, cancellation, recall and blocked inboxes. Farmer sourcing remains separate. Patrol destinations reject elevated or hollow roofs, drops limited to one block, booth entry guarded, stalled navigation avoids a failed step for 60 ticks under the existing shared search budget. Test stairs and dirt paths. No automatic teleport.
 
 **0.1.51 • Courier packs.** Speed levels 0–4 allow 4/6/9/12/18 stacks per courier. Test mixed orders, outbound pickups, view-only slots and removing upgrades in transit. Loaded overflow stays visible and unloads normally.

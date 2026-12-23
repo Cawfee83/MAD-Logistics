@@ -20,11 +20,11 @@ final class FarmSites {
         }catch(ReflectiveOperationException missing){return null;}
     }
     private static final Api API=find();
-    static boolean available(){return API!=null;}
+    private static final String MINE="com.cawfee83.mad_mining.MiningControllerEntity";
     private static final Map<String,Integer> TYPES=Map.of(
         ROOT+"FarmsteadEntity",1, ROOT+"ForestryLodgeEntity",2, ROOT+"FishingLodgeEntity",3,
         ROOT+"HusbandryBlockEntity",0, ROOT+"CottageControllerBlock$Controller",5);
-    static boolean controller(BlockEntity be){return TYPES.containsKey(be.getClass().getName());}
+    static boolean controller(BlockEntity be){return MINE.equals(be.getClass().getName())||API!=null&&TYPES.containsKey(be.getClass().getName());}
     record Site(BlockPos pos,AABB home,AABB work,Object pen,String label){
         boolean covers(BlockPos post){
             Vec3 center=Vec3.atCenterOf(post);
@@ -39,6 +39,13 @@ final class FarmSites {
         return (AABB)API.area.invoke(null,be.getBlockPos(),kind,v);
     }
     static Site read(BlockEntity be)throws ReflectiveOperationException{
+        if(MINE.equals(be.getClass().getName())){
+            if(!(be instanceof com.cawfee83.mad_core.inventory.InventoryHome mine))return null;
+            var home=mine.inventoryHome();
+            // The prefab home ends at its exterior walls. Allow a post just outside.
+            var posts=be.getPersistentData().getBoolean("mad_mining:Headframe")?home.inflate(1,0,1):home;
+            return new Site(be.getBlockPos(),home,posts,null,"Mining Lodge");
+        }
         int kind=TYPES.get(be.getClass().getName());
         var data=be.getPersistentData();
         if(kind==5&&!data.contains("CottageV1"))return null;

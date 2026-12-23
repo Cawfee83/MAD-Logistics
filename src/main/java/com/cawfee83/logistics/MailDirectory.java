@@ -71,9 +71,6 @@ final class MailDirectory extends SavedData {
         next=now+40;
         active.values().removeIf(p->p.isRemoved()||!level.hasChunkAt(p.getBlockPos())||level.getBlockEntity(p.getBlockPos())!=p);
         if(active.isEmpty())return;
-        if(!FarmSites.available()){
-            active.values().forEach(p->p.assignment="Needs MAD Farming 0.7.23 or later");return;
-        }
         var sites=new ArrayList<FarmSites.Site>();
         var visited=new HashSet<Long>();
         try{
@@ -122,7 +119,7 @@ final class MailDirectory extends SavedData {
         }catch(ReflectiveOperationException|RuntimeException ex){
             if(!warned)System.getLogger(Logistics.ID).log(System.Logger.Level.WARNING,"Mailbox zone lookup failed",ex);
             warned=true;
-            active.values().forEach(p->p.assignment="Unable to read Farming zones");
+            active.values().forEach(p->p.assignment="Unable to read worker zones");
         }
     }
 }

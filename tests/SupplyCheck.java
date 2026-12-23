@@ -29,6 +29,14 @@ final class SupplyCheck {
         }
         assert available.need(0)==48&&big.need(0)==1200;
         available.apply(wheat,64);assert available.done();
+        var stone=new ItemStack(Items.COBBLESTONE);
+        var mining=new OrderNote("mine_supplies",128,List.of(stone),new int[]{1},new int[]{0});
+        mining.apply(stone,64);
+        var fresh=new OrderNote("mine_supplies",64,List.of(stone),new int[]{1},new int[]{0});
+        assert WorkerMail.sameMineOrder(mining,fresh);
+        fresh.apply(stone,32);
+        assert !WorkerMail.sameMineOrder(mining,fresh);
+        assert !WorkerMail.sameMineOrder(null,mining)&&WorkerMail.sameMineOrder(null,null);
         var book=new SupplyBook();
         var data=new CompoundTag();
         var orders=new ListTag();
