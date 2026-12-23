@@ -84,11 +84,11 @@ public final class Courier extends PathfinderMob {
     }
     private boolean unsafeDrop(Level level,double dx,double dz,int maxDrop){
         double x=getX()+dx,z=getZ()+dz,y=getY();
-        var probe=new net.minecraft.world.phys.AABB(x-.08,y-maxDrop-.05,z-.08,x+.08,y+.01,z+.08);
+        var probe=new net.minecraft.world.phys.AABB(x-.08,y-maxDrop-.125,z-.08,x+.08,y+.01,z+.08);
         return level.noCollision(this,probe);
     }
 
-    @Override public int getMaxFallDistance(){return 2;}
+    @Override public int getMaxFallDistance(){return 1;}
 
     // The rack model projects one block from its panel into a replaceable chest bay.
     private static boolean rackBay(BlockPos pos,java.util.function.Function<BlockPos,BlockState> read){
@@ -98,10 +98,11 @@ public final class Courier extends PathfinderMob {
         }
         return false;
     }
-    private boolean entersRack(double dx,double dz){
+    private boolean entersObstacle(double dx,double dz){
         var end=BlockPos.containing(getX()+dx,getY(),getZ()+dz);
-        return !end.equals(blockPosition())&&rackBay(end,level()::getBlockState)
-            &&!rackBay(blockPosition(),level()::getBlockState);
+        if(end.equals(blockPosition()))return false;
+        return booth(level().getBlockState(end))&&!booth(level().getBlockState(blockPosition()))
+            ||rackBay(end,level()::getBlockState)&&!rackBay(blockPosition(),level()::getBlockState);
     }
 
     // Path smoothing can cut across an unsupported corner even on a safe path.
@@ -117,9 +118,9 @@ public final class Courier extends PathfinderMob {
             setDeltaMovement(x==0?0:v.x,v.y,z==0?0:v.z);
         }
         // Also guard direct steering and corner cuts. Let a courier already inside exit.
-        if(type==MoverType.SELF&&!level().isClientSide&&entersRack(delta.x,delta.z)){
-            if(!entersRack(delta.x,0))delta=new Vec3(delta.x,delta.y,0);
-            else if(!entersRack(0,delta.z))delta=new Vec3(0,delta.y,delta.z);
+        if(type==MoverType.SELF&&!level().isClientSide&&entersObstacle(delta.x,delta.z)){
+            if(!entersObstacle(delta.x,0))delta=new Vec3(delta.x,delta.y,0);
+            else if(!entersObstacle(0,delta.z))delta=new Vec3(0,delta.y,delta.z);
             else delta=new Vec3(0,delta.y,0);
         }
         super.move(type,delta);
@@ -157,16 +158,36 @@ public final class Courier extends PathfinderMob {
         if(l.getBlockCollisions(this,getBoundingBox().expandTowards(dx,0,dz)).iterator().hasNext())return;
         getMoveControl().setWantedPosition(center.x,center.y,center.z,Math.min(speed,.8));
     }
+    private BlockPos avoidNode;
+    private long avoidUntil;
+    // Change the next search only after actual failure. Never exclude the
+    // current tile or the interaction tile, even in a one-wide aisle.
+    void avoidStalledStep(BlockPos destination,long now){
+        var path=getNavigation().getPath();
+        if(path==null||path.isDone())return;
+        for(int k=path.getNextNodeIndex();k<path.getNodeCount();k++){
+            var node=path.getNodePos(k);
+            if(node.equals(blockPosition()))continue;
+            if(!node.equals(destination)&&node.distSqr(blockPosition())<=5){
+                avoidNode=node;avoidUntil=now+60;
+            }
+            break;
+        }
+    }
     @Override protected PathNavigation createNavigation(Level world){
         return new GroundPathNavigation(this,world){
             @Override protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxNodes){
                 nodeEvaluator=new WalkNodeEvaluator(){
                     @Override public PathType getPathType(PathfindingContext context,int x,int y,int z){
                         var pos=new BlockPos(x,y,z);
+                        if(pos.equals(avoidNode)&&Courier.this.level().getGameTime()<avoidUntil
+                            &&!pos.equals(Courier.this.blockPosition()))return PathType.BLOCKED;
                         if(rackBay(pos,context::getBlockState))return PathType.BLOCKED;
                         // Treat the whole machine as occupied, including open glass and the crank plate.
                         // A courier loaded inside still needs a route back out.
-                        if(booth(context.getBlockState(pos))&&!booth(context.getBlockState(Courier.this.blockPosition())))
+                        if((booth(context.getBlockState(pos))||booth(context.getBlockState(pos.below())))
+                            &&!booth(context.getBlockState(Courier.this.blockPosition()))
+                            &&!booth(context.getBlockState(Courier.this.blockPosition().below())))
                             return PathType.BLOCKED;
                         return super.getPathType(context,x,y,z);
                     }

@@ -38,6 +38,7 @@ final class Crew {
     void load(CompoundTag tag,net.minecraft.core.HolderLookup.Provider provider){
         orders.load(tag);
         for(int i=0;i<4;i++)cargo[i].load(tag,i,provider);
+        orders.restoreSlots(cargo);
         sleepers=tag.getInt("SleepingCrew")&15;
         carried=tag.getInt("WornPacks")&15;
         recalled=tag.getInt("Recalled")&15;

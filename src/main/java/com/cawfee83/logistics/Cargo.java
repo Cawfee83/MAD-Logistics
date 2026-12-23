@@ -69,13 +69,15 @@ final class Cargo {
         return item.getCount()-left;
     }
     boolean pickup(Warehouse.Record home,Mailbox.Post post,ServerLevel level,Cargo[] crew){
-        if(!pack.isEmpty()||post.isRemoved()||level.getBlockEntity(post.getBlockPos())!=post)return false;
+        if(nextSlot(home.upgrades)<0||post.isRemoved()||level.getBlockEntity(post.getBlockPos())!=post)return false;
         var slots=new ArrayList<ItemStack>();
         for(var rack:racks(level,home.hall()))
             for(int i=0;i<rack.chest.getContainerSize();i++)slots.add(rack.chest.getItem(i));
         for(var other:crew)for(var item:other.pack.getItems())if(!item.isEmpty())reserve(slots,item);
-        int next=0;
-        for(int i=0;i<post.out.getContainerSize()&&next<capacity(home.upgrades);i++){
+        boolean collected=false;
+        for(int i=0;i<post.out.getContainerSize();i++){
+            int next=nextSlot(home.upgrades);
+            if(next<0)break;
             var item=post.out.getItem(i);
             if(item.isEmpty()||post.seeds.claimed(level.getGameTime())&&post.seeds.matches(item))continue;
             // Leave a full export intact when only a few items would fit at home.
@@ -84,9 +86,9 @@ final class Cargo {
             int count=reserve(trial,item);
             if(item.getCount()==item.getMaxStackSize()&&count<item.getCount())continue;
             slots=trial;
-            if(count>0)pack.setItem(next++,post.out.removeItem(i,count));
+            if(count>0){pack.setItem(next,post.out.removeItem(i,count));collected=true;}
         }
-        if(pack.isEmpty())return false;
+        if(!collected)return false;
         aisle=null;opening=null;retry=0;
         home.setChanged();
         return true;

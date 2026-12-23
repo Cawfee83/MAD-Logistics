@@ -40,6 +40,55 @@ final class Patrol {
     boolean canAssist(){return state==WALK||state==VISIT||state==STROLL_HOME;}
     boolean availableForOrder(){return state==IDLE;}
     void abortSupply(Courier c,Hall hall,int index,long now){returnHome(c,hall,index,now);}
+    boolean serving(BlockPos pos){return state==SUPPLY&&pos.equals(goal);}
+    private BlockPos pickup;
+    boolean collecting(){return pickup!=null;}
+    void pickupHere(Warehouse.Record home,Courier c,int i,Mailbox.Post post,Sightings board,long now){
+        var bag=home.crew.cargo[i];
+        if(post.out.isEmpty()||bag.nextSlot(home.upgrades)<0)return;
+        long key=post.getBlockPos().asLong();
+        board.spot(key);
+        if(!board.claim(key,c.getId(),now))return;
+        bag.pickup(home,post,(ServerLevel)c.level(),home.crew.cargo);
+        if(post.pending())board.defer(key,c.getId(),now+40);
+        else board.clear(key);
+    }
+    // At most one reported export between delivery stops, including the leg
+    // home. Limit extra travel to six blocks and leave other patrol leases alone.
+    void planPickup(Warehouse.Record home,Courier c,int i,List<Mailbox.Post> sites,Sightings board,
+                    long now,BlockPos from,BlockPos to){
+        if(home.crew.cargo[i].nextSlot(home.upgrades)<0)return;
+        double direct=Math.sqrt(from.distSqr(to));
+        var candidates=new ArrayList<BlockPos>();
+        for(var post:sites){
+            var pos=post.getBlockPos();
+            if(pos.equals(from)||pos.equals(to)||post.out.isEmpty()||!post.pending()
+                ||!board.reported(pos.asLong())||!((ServerLevel)c.level()).isPositionEntityTicking(pos))continue;
+            double remaining=Math.sqrt(pos.distSqr(to));
+            if(remaining<direct&&Math.sqrt(from.distSqr(pos))+remaining<=direct+6)candidates.add(pos);
+        }
+        candidates.sort(Comparator.comparingDouble(pos->from.distSqr(pos)));
+        for(var pos:candidates)if(board.claim(pos.asLong(),c.getId(),now)){
+            pickup=pos;break;
+        }
+    }
+    boolean pickupLeg(Warehouse.Record home,Courier c,int i,List<Mailbox.Post> sites,Sightings board,
+                      int[] budget,boolean working){
+        long now=c.level().getGameTime();
+        long key=pickup.asLong();
+        if(working&&home.crew.cargo[i].nextSlot(home.upgrades)>=0
+            &&((ServerLevel)c.level()).isPositionEntityTicking(pickup)&&board.claim(key,c.getId(),now)){
+            for(var post:sites)if(pickup.equals(post.getBlockPos())&&!post.isRemoved()&&!post.out.isEmpty()){
+                int arrived=supply(c,pickup,now,budget);
+                if(arrived==0)return true;
+                if(arrived>0)pickupHere(home,c,i,post,board,now);
+                break;
+            }
+        }
+        board.defer(key,c.getId(),now+40);
+        pickup=null;
+        return false;
+    }
     int supply(Courier c,BlockPos box,long now,int[] budget){
         if(state!=SUPPLY||!box.equals(goal)){start(c,SUPPLY,box,now);until=0;}
         if(waitTurn(c,now,budget)){until=0;return now-waitingSince>140?-1:0;}
@@ -253,6 +302,13 @@ final class Patrol {
             var floor=level.getBlockState(p.below());
             boolean road=floor.is(net.minecraft.world.level.block.Blocks.DIRT_PATH);
             if(!road&&!floor.isFaceSturdy(level,p.below(),net.minecraft.core.Direction.UP))continue;
+            // The height map also returns rooftops. Keep patrols on supported
+            // ground without restricting actual work routes or warehouse stairs.
+            if(!road){
+                if(p.getY()>center.getY()+1||floor.is(net.minecraft.tags.BlockTags.STAIRS)
+                    ||floor.is(net.minecraft.tags.BlockTags.SLABS))continue;
+                if(level.getBlockState(p.below(2)).isAir()||level.getBlockState(p.below(3)).isAir())continue;
+            }
             if(floor.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
                 ||floor.is(net.minecraft.world.level.block.Blocks.CACTUS)
                 ||floor.is(net.minecraft.tags.BlockTags.LEAVES))continue;
@@ -344,9 +400,13 @@ final class Patrol {
             lastMotion=c.position();motionAt=now;
         }else if(now-motionAt>=20){
             motionAt=now;
-            if(Courier.nearBooth((ServerLevel)c.level(),c.blockPosition(),1)){
+            if(!nav.isDone()&&now>=searchAt&&budget[0]>0){
+                if(state==WALK){
+                    nav.stop();
+                    return false;
+                }
+                c.avoidStalledStep(destination,now);
                 nav.stop();
-                if(state==WALK)return false;
                 searchAt=now;
             }
         }
@@ -360,7 +420,11 @@ final class Patrol {
         int range=now-progressAt>80?40:24;
         var leg=nav.createPath(destination,mail||state==BOARD?0:1,range);
         searchAt=now+20;
-        if(leg==null||leg.getNodeCount()<2){searchAt=now+50;return true;}
+        if(leg==null||leg.getNodeCount()<2){
+            searchAt=now+50;
+            if(state==WALK)return false;
+            return true;
+        }
         for(int i=0;i<leg.getNodeCount();i++){
             if(!((ServerLevel)c.level()).isPositionEntityTicking(leg.getNodePos(i))){
                 searchAt=now+60;

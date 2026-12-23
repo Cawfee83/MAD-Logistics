@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.52 • Multi-stop delivery.** One owner per ticket. Saved slot masks separate deliveries from return freight. Couriers load more recorded orders while room remains, visit nearest stops, and collect exports at delivery stops plus one claimed nearby export per leg (six blocks extra straight-line travel). Test three six-stack tickets, same-item orders, concurrent couriers, reload, cancellation, recall and blocked inboxes. Farmer sourcing remains separate. Patrol destinations reject elevated or hollow roofs, drops limited to one block, booth entry guarded, stalled navigation avoids a failed step for 60 ticks under the existing shared search budget. Test stairs and dirt paths. No automatic teleport.
+
 **0.1.51 • Courier packs.** Speed levels 0–4 allow 4/6/9/12/18 stacks per courier. Test mixed orders, outbound pickups, view-only slots and removing upgrades in transit. Loaded overflow stays visible and unloads normally.
 
 **0.1.50 • Cross-color alternatives.** Match sheep_feed lines by their primary item. A pink substitute for magenta must not create a separate pink request on refresh. Use Farming 0.7.116. Test one delivery, ticket retention and wheat in the same order.
