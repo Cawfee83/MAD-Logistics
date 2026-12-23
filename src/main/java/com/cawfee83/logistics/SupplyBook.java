@@ -24,11 +24,13 @@ final class SupplyBook {
         final int slot;
         int messenger,runner=-1,slots;
         boolean packed;
+        // Extra cargo is optional. Lose permission on edits, release or reload.
+        int bufferSlot=-1,bufferRevision,bufferUnits;
         boolean has(int i){return runner==i;}
         boolean owns(int slot){return (slots&(1<<slot))!=0;}
         void release(int i){
             if(!has(i))return;
-            runner=-1;packed=false;slots=0;
+            runner=-1;packed=false;slots=0;bufferSlot=-1;
         }
         long retry,partialAt;
         BlockPos source;
@@ -601,12 +603,32 @@ final class SupplyBook {
             if(slot>=0){
                 var choice=plan(home,level,p,job,gatheringItem[i]);
                 var want=choice.sample;
-                int limit=want.isEmpty()?0:withdrawable(level,home,job,want,want.getCount());
+                // Only use spare room on the current rack withdrawal. Never enlarge a
+                // ticket, reserve speculative goods or cause another supplier trip.
+                var ticket=p.notes[job.slot];
+                int extra=0;
+                if(!want.isEmpty()&&job.bufferSlot<0&&want.getCount()==ticket.wanted(want)
+                    &&Cargo.count(p.in.getItems(),want)==0){
+                    extra=p.history.bonus(ticket,want,now);
+                    if(extra>0){
+                        var room=new ArrayList<>(p.in.getItems());
+                        var left=balance(home,p,job,room);
+                        int units=want.getCount();
+                        left.apply(want,units);
+                        if(!left.done())extra=0;
+                        else extra=Math.max(0,Cargo.reserve(room,want.copyWithCount(units+extra))-units);
+                    }
+                }
+                int limit=want.isEmpty()?0:withdrawable(level,home,job,want,want.getCount()+extra);
                 int result=limit<=0?-1:bag.fetch(home,level,c,want,limit);
                 gatheringItem[i]=result==0?want:null;
                 if(result==0)return 20;
                 if(result>0){
                     job.slots|=1<<slot;
+                    if(extra>0&&bag.pack.getItem(slot).getCount()>want.getCount()){
+                        job.bufferSlot=slot;job.bufferRevision=ticket.revision;
+                        job.bufferUnits=bag.pack.getItem(slot).getCount()-want.getCount();
+                    }
                     home.setChanged();status(job,p,6);
                     return 20;
                 }
@@ -630,14 +652,19 @@ final class SupplyBook {
             boolean blocked=false;
             if(arrival>0&&post(level,o)==p){
                 var note=p.notes[o.slot];
+                boolean unchanged=note.revision==o.bufferRevision;
                 for(int k=0;k<Cargo.MAX_SLOTS;k++)if(o.owns(k)){
                     var stack=bag.pack.getItem(k);
                     if(stack.isEmpty())continue;
-                    int count=Math.min(stack.getCount(),note.wanted(stack));
+                    int demand=note.wanted(stack);
+                    if(unchanged&&demand>0&&k==o.bufferSlot&&Cargo.count(p.in.getItems(),stack)==0)
+                        demand+=Math.min(o.bufferUnits,p.history.bonus(note,stack,now));
+                    int count=Math.min(stack.getCount(),demand);
                     if(count<=0)continue;
                     int moved=count-p.in.addItem(stack.copyWithCount(count)).getCount();
                     if(moved<count)blocked=true;
                     if(moved>0){
+                        p.history.delivered(note,stack,moved,now);
                         note.apply(stack,moved);
                         p.delivered(note,now);
                         o.partialAt=now+BatchPolicy.WAIT;

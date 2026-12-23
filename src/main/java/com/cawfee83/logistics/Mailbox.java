@@ -100,6 +100,7 @@ final class Mailbox extends Block implements EntityBlock {
         final boolean[] drafting=new boolean[MailSignal.REQUESTS];
         // Suppress repeat tiny shopping trips, including across a save/reload.
         private final java.util.Map<String,Long> refillAfter=new java.util.HashMap<>();
+        final RefillHistory history=new RefillHistory();
         void delivered(OrderNote note,long now){
             if(!note.key.isBlank())refillAfter.put(note.key,now+BatchPolicy.WAIT);
         }
@@ -139,7 +140,7 @@ final class Mailbox extends Block implements EntityBlock {
                 // Accepted orders belong to the original workplace, not its replacement.
                 for(int i=0;i<tickets.length;i++)if(notes[i]!=null&&!notes[i].key.isEmpty())edit(i,ItemStack.EMPTY);
             }
-            refillAfter.clear();
+            refillAfter.clear();history.clear();
             workplace=next;
             setChanged();
         }
@@ -195,7 +196,7 @@ final class Mailbox extends Block implements EntityBlock {
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.loadAdditional(tag,r);
-            refillAfter.clear();
+            refillAfter.clear();history.clear();
             var times=tag.getCompound("SmallRefills");
             for(String key:times.getAllKeys())refillAfter.put(key,times.getLong(key));
             workplace=tag.contains("OrderSite")?tag.getLong("OrderSite"):null;

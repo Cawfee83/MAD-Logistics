@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**0.1.71 • Repeated small refills.** Neo Testing only with Core 0.1.20 and Farming 0.7.130. Automatic worker tickets share a per-mailbox history. After two completed small deliveries of the same need and component-matched source in 12,000 ticks, permit up to 1 then 2 then 3 spare units from the final rack pick. Cap combined units at min(4, stack/8). Never expand paper, supplier stops, manual orders, tools, weighted sources or Keep deficits. History resets on rebind/reload. Unapproved cargo returns normally.
+
+Next, repeat one missing magenta blend ingredient with the same lapis source. Empty the inbox and use up local stock each time. Expect 1, 1, 2 if unreserved stock and space allow. Change ingredient, edit in transit, fill inbox and repeat with a player paper. Java syntax and isolated history tests with stub items passed. Workshop checkHall and live routing pending.
+
+## Feeder checkpoint
+
 **0.1.70 • Feeders.** Neo Testing with Farming 0.7.129 and Core 0.1.20. Courier treats poultry feeders and feeding troughs as obstacles at feet and underneath, including corner steering. Optional registry IDs only. Check a mailbox route around a feeder in both directions and repeat with a dye booth. Java syntax checked, Workshop and live pathing pending.
 
 A one-unit dye ingredient can fill a whole line. BatchPolicy caps the half-stack minimum at remaining physical need. No batching changes. Watch sheep_feed revision and inbox during delivery of a missing blend source.

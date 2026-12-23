@@ -8,8 +8,26 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 
 final class SupplyCheck {
+    private static void checkRefills(){
+        var recent=new RefillHistory();
+        var dye=new ItemStack(Items.MAGENTA_DYE);
+        var lapis=new ItemStack(Items.LAPIS_LAZULI);
+        var need=new OrderNote("sheep_feed",1,List.of(dye,lapis),new int[]{1,1},new int[]{0,0});
+        assert recent.bonus(need,lapis,0)==0;
+        recent.delivered(need,lapis,1,100);
+        assert recent.bonus(need,lapis,2500)==0;
+        recent.delivered(need,lapis,1,2500);
+        assert recent.bonus(need,lapis,4900)==1;
+        assert recent.bonus(need,dye,4900)==0;
+        assert recent.bonus(OrderNote.plain(lapis),lapis,4900)==0;
+        assert RefillHistory.extra(1,1,4)==0&&RefillHistory.extra(16,1,4)==1;
+        assert RefillHistory.extra(64,1,4)==3&&RefillHistory.extra(64,4,4)==0;
+        assert recent.bonus(need,lapis,12101)==0;
+        recent.clear();
+    }
     static void check(){
         var reg=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        checkRefills();
         var carrots=new ItemStack(Items.CARROT);
         var potatoes=new ItemStack(Items.POTATO);
         var wheat=new ItemStack(Items.WHEAT);
