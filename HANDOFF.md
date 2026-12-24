@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**Distinguish courier hook, spawn and bed exit blockers (0.1.76).** Neo Testing with Core 0.1.25. Station labels distinguish missing hooks, unloaded areas, duplicate packs, spawn space, power, bed and exit failures. Check a temporarily occupied bunk. Isolated Java checks passed. Workshop compile and in-game testing pending.
+
 **0.1.75 • Mailbox-aware wandering.** Neo Testing with Core 0.1.24. Shared transient coverage by assigned mailbox across warehouses. New and overdue stops get priority with jitter, varied sight lines, road preference and ordinary wandering. Reservations expire independently of actual mail reports. Isolated coverage, sightings and stroll checks passed. Pending Workshop and in-game check with two couriers and a newly assigned greenhouse post. Verify separate routes and actual lamp visibility before pickup.
 
 **0.1.74 • Share warehouse site checks and crop drops while keeping the basement dry.** Neo Testing, build Core 0.1.24 first. Pending Workshop and in-game checks for preview, placement, crop drops and dismantling on existing farms. Keep deep and flowing water blocked outside purpose-built fishing supports.

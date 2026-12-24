@@ -108,18 +108,18 @@ final class Crew {
                 reset(home,i);
                 continue;
             }
-            if(!hookState.is(STAND.get())&&cargo[i].pack.isEmpty()){status[i]=8;continue;}
+            if(!hookState.is(STAND.get())&&cargo[i].pack.isEmpty()){status[i]=Shift.NO_HOOK;continue;}
             boolean hanging=hookState.is(STAND.get())&&hookState.getValue(Hook.PACKED);
             int action=Shift.next(level.getDayTime(),powered,(recalled&Shift.bit(i))!=0,hanging,away(i));
             if(action==0){retire(i);continue;}
-            if(hanging&&away(i)){status[i]=8;continue;}
+            if(hanging&&away(i)){status[i]=Shift.PACK_CONFLICT;continue;}
             Courier c=workers[i];
             if(c==null||!c.isAlive()){
                 c=COURIER.get().create(level);
-                if(c==null){status[i]=8;continue;}
+                if(c==null){status[i]=Shift.CREATE_FAILED;continue;}
                 c.assign(home,i);
                 c.setPos(Vec3.atBottomCenterOf(feet));
-                if(!level.noCollision(c)||!level.addFreshEntity(c)){status[i]=8;continue;}
+                if(!level.noCollision(c)||!level.addFreshEntity(c)){status[i]=Shift.SPAWN_BLOCKED;continue;}
                 workers[i]=c;
             }
             if(action!=3)c.endIdle();
@@ -128,10 +128,10 @@ final class Crew {
             // Vanilla may stand the courier on the mattress. Use the station's
             // adjacent floor as a stand-up spot before allowing pack pickup.
             if(!c.isSleeping()&&!c.leaveBed(pillow,feet)){
-                status[i]=8;
+                status[i]=Shift.BED_EXIT;
                 continue;
             }
-            status[i]=action;
+            status[i]=action==1&&!powered?Shift.NO_POWER:action;
             int supply=orders.tick(home,level,i,c,action,sites,directory.reports,searches);
             if(supply!=0){
                 for(var post:sites)c.patrol.report(c,post,directory.reports);
@@ -164,7 +164,7 @@ final class Crew {
                     sleepers|=Shift.bit(i);
                     home.setChanged();
                     status[i]=6;
-                }else status[i]=8;
+                }else status[i]=Shift.BED_UNAVAILABLE;
             }else if(action==5)c.relax(pillow,bedOut(hall,i));
             else c.walk(feet,0.8);
         }
