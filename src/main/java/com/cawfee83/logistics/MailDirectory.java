@@ -60,7 +60,7 @@ final class MailDirectory extends SavedData {
     }
     void join(Mailbox.Post post){active.put(post.getBlockPos().asLong(),post);next=0;}
     void release(BlockPos pos){
-        active.remove(pos.asLong());reports.clear(pos.asLong());
+        active.remove(pos.asLong());reports.clear(pos.asLong());reports.coverage.forget(pos.asLong());
         var owner=claims.remove(pos.asLong());
         if(owner!=null){byWorker.remove(owner);setDirty();}
         next=0;
@@ -111,7 +111,13 @@ final class MailDirectory extends SavedData {
                 return level.hasChunkAt(pos)&&!(level.getBlockEntity(pos) instanceof Mailbox.Post);
             })){reindex();setDirty();}
             var result=MailClaims.resolve(claims,choices);
-            if(!result.equals(claims)){claims=result;reindex();setDirty();}
+            if(!result.equals(claims)){
+                result.forEach((box,worker)->{
+                    if(!Objects.equals(worker,claims.get(box)))reports.coverage.forget(box);
+                });
+                claims=result;reindex();setDirty();
+            }
+            reports.coverage.retain(claims.keySet());
             choices.forEach((key,options)->{
                 var post=active.get(key);
                 post.bindOrders(claims.get(key));

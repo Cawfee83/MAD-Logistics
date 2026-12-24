@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.75 • Mailbox-aware wandering.** Neo Testing with Core 0.1.24. Shared transient coverage by assigned mailbox across warehouses. New and overdue stops get priority with jitter, varied sight lines, road preference and ordinary wandering. Reservations expire independently of actual mail reports. Isolated coverage, sightings and stroll checks passed. Pending Workshop and in-game check with two couriers and a newly assigned greenhouse post. Verify separate routes and actual lamp visibility before pickup.
+
 **0.1.74 • Share warehouse site checks and crop drops while keeping the basement dry.** Neo Testing, build Core 0.1.24 first. Pending Workshop and in-game checks for preview, placement, crop drops and dismantling on existing farms. Keep deep and flowing water blocked outside purpose-built fishing supports.
 
 **0.1.73 • Reconcile automatic orders and protect player papers.** Neo Testing with Core 0.1.23, Logistics 0.1.73, Farming 0.7.142 and Mining 0.7.40. WorkerMail installs the Core reviewer. OrderReview handles stock already in the inbox once per paper, weighted options and Keep. Mining and sheep retain specialized row construction with common inbox accounting and guarded revision. Blank root keys and drafts are protected. Partial edits retain tickets, full cancellations invalidate them. Existing courier checks use the revised balance. SupplyCheck adds regression cases.

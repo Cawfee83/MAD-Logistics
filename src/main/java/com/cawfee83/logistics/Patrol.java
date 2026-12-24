@@ -16,6 +16,13 @@ final class Patrol {
     private BlockPos exit;
     private final Deque<BlockPos> exits=new ArrayDeque<>();
     private int stopsLeft;
+    private BlockPos lookout;
+    private Sightings.Coverage coverage;
+    private void finishLookout(Courier c,long now,boolean seen,int delay){
+        if(lookout==null)return;
+        coverage.finish(lookout.asLong(),c.getId(),now,seen,delay);
+        lookout=null;
+    }
     private long until,searchAt,progressAt;
     private double best;
     private Vec3 lastMotion;
@@ -23,6 +30,7 @@ final class Patrol {
     private final Map<BlockPos,Long> retry=new HashMap<>();
 
     private void start(Courier c,int phase,BlockPos destination,long now){
+        finishLookout(c,now,false,0);
         c.endIdle();
         c.getNavigation().stop();
         state=phase;
@@ -171,6 +179,9 @@ final class Patrol {
         var eye=c.getEyePosition();
         var end=Vec3.atCenterOf(lamp);
         if(!Sightings.visible(eye.distanceToSqr(end)))return false;
+        return clearView(c,eye,end,lamp);
+    }
+    private static boolean clearView(Courier c,Vec3 eye,Vec3 end,BlockPos lamp){
         var hit=c.level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,c));
         return hit.getType()==HitResult.Type.MISS||hit.getBlockPos().equals(lamp);
     }
@@ -186,15 +197,27 @@ final class Patrol {
         long now=level.getGameTime();
         var rng=c.getRandom();
         retry.values().removeIf(t->t<=now);
+        coverage=board.coverage;
+        boolean linked=false;
         Mailbox.Post current=null;
         var available=new ArrayList<Mailbox.Post>();
         for(var post:sites){
             var pos=post.getBlockPos();
             if(!level.isPositionEntityTicking(pos))continue;
             if(pos.equals(goal))current=post;
+            if(pos.equals(lookout))linked=true;
             if(!post.pending())continue;
             if(sees(c,pos))board.spot(pos.asLong());
             if(!retry.containsKey(pos))available.add(post);
+        }
+        if(lookout!=null){
+            if(!linked||!coverage.reserve(lookout.asLong(),c.getId(),now)){
+                finishLookout(c,now,false,0);
+                if(!wander(c,hall,sites,centers,crew,now))walkHome(c,hall,index,now);
+            }else if(horizontal(c.blockPosition(),lookout)<=12*12&&sees(c,lookout)){
+                look(c,lookout);
+                finishLookout(c,now,true,400+rng.nextInt(401));
+            }
         }
         if(busy()&&(current==null||!current.pending()||!board.claim(goal.asLong(),c.getId(),now))){
             board.defer(goal.asLong(),c.getId(),now+40);
@@ -212,7 +235,7 @@ final class Patrol {
             }
         }
         if(state==IDLE){
-            if(centers.isEmpty()||now<until){c.idle(hall);return IDLE;}
+            if((centers.isEmpty()&&sites.isEmpty())||now<until){c.idle(hall);return IDLE;}
             if(until==0){
                 until=now+20+index*50+rng.nextInt(80);
                 c.idle(hall);return IDLE;
@@ -232,6 +255,7 @@ final class Patrol {
             walkHome(c,hall,index,now);
         }
         if(state==WALK&&near(c,goal,1.65)){
+            finishLookout(c,now,false,240);
             start(c,VISIT,goal,now);
             until=now+70+rng.nextInt(131);
         }
@@ -279,26 +303,49 @@ final class Patrol {
             }
         }
         if(!travel(c,now,budget)&&!headingHome()){
+            finishLookout(c,now,false,300);
             retry.put(goal,now+600);
             if(busy())board.defer(goal.asLong(),c.getId(),now+200);
             if(state!=WALK||stopsLeft<=0||!wander(c,hall,sites,centers,crew,now))walkHome(c,hall,index,now);
         }
         return state;
     }
-    // Sample surface points around controller positions, never a mailbox approach.
-    // Bound the work per decision and let the regular route budget handle pathfinding.
+    // Vary the route and the observation point. Never consult mailbox contents here.
     private boolean wander(Courier c,Hall hall,List<Mailbox.Post> sites,List<BlockPos> centers,Courier[] crew,long now){
-        if(centers.isEmpty())return false;
+        var level=(ServerLevel)c.level();
+        var rng=c.getRandom();
+        BlockPos target=null;
+        long best=-1;
+        for(var post:sites){
+            var pos=post.getBlockPos();
+            if(!level.isPositionEntityTicking(pos))continue;
+            long score=coverage.priority(pos.asLong(),now,rng.nextInt(401));
+            if(score>best){target=pos;best=score;}
+        }
+        // Sometimes take an ordinary stroll between checks, never skip the first check.
+        if(target!=null&&(goal==null||centers.isEmpty()||rng.nextInt(4)!=0)
+                &&coverage.reserve(target.asLong(),c.getId(),now)){
+            if(sample(c,hall,sites,centers,crew,now,target,16)){
+                lookout=target;
+                return true;
+            }
+            coverage.finish(target.asLong(),c.getId(),now,false,240);
+            return !centers.isEmpty()&&sample(c,hall,sites,centers,crew,now,null,8);
+        }
+        return !centers.isEmpty()&&sample(c,hall,sites,centers,crew,now,null,24);
+    }
+    private boolean sample(Courier c,Hall hall,List<Mailbox.Post> sites,List<BlockPos> centers,Courier[] crew,long now,BlockPos target,int attempts){
         var level=(ServerLevel)c.level();
         var rng=c.getRandom();
         BlockPos chosen=null,anchor=null;
         double bestScore=-1;
-        int first=rng.nextInt(centers.size());
-        for(int i=0;i<24;i++){
-            var center=centers.get((first+i)%centers.size());
-            if(i<12&&centers.size()>1&&center.equals(lastCenter))continue;
-            double theta=rng.nextDouble()*Math.PI*2;
-            int radius=9+rng.nextInt(i%3==0?22:10);
+        int first=target==null?rng.nextInt(centers.size()):0;
+        double angle=rng.nextDouble()*Math.PI*2;
+        for(int i=0;i<attempts;i++){
+            var center=target!=null?target:centers.get((first+i)%centers.size());
+            if(target==null&&i<12&&centers.size()>1&&center.equals(lastCenter))continue;
+            double theta=target==null?rng.nextDouble()*Math.PI*2:angle+i*2.399963;
+            int radius=target==null?9+rng.nextInt(i%3==0?22:10):4+rng.nextInt(7);
             var column=center.offset((int)Math.round(Math.cos(theta)*radius),0,(int)Math.round(Math.sin(theta)*radius));
             if(!level.isPositionEntityTicking(column)||!level.hasChunkAt(column))continue;
             var p=level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,column);
@@ -322,7 +369,16 @@ final class Patrol {
             for(var post:sites)postGap=Math.min(postGap,horizontal(p,post.getBlockPos()));
             for(var other:crew)if(other!=null&&other!=c&&other.isAlive()&&other.patrol.goal!=null)
                 crewGap=Math.min(crewGap,horizontal(p,other.patrol.goal));
-            if(!Stroll.space(hall.controller().distSqr(p),horizontal(p,c.blockPosition()),postGap,crewGap))continue;
+            if(target==null){
+                if(!Stroll.space(hall.controller().distSqr(p),horizontal(p,c.blockPosition()),postGap,crewGap))continue;
+            }else{
+                if(!Sightings.inRange(hall.controller().distSqr(p))||hall.containsFloor(p)
+                    ||postGap<9||crewGap<25||horizontal(p,c.blockPosition())<9)continue;
+                if(!level.hasChunkAt(new BlockPos(p.getX(),p.getY(),target.getZ()))
+                    ||!level.hasChunkAt(new BlockPos(target.getX(),p.getY(),p.getZ())))continue;
+                var lamp=target.above();
+                if(!clearView(c,Vec3.atBottomCenterOf(p).add(0,c.getEyeHeight(),0),Vec3.atCenterOf(lamp),lamp))continue;
+            }
             if(Courier.nearBooth(level,p,2))continue;
             double score=rng.nextDouble()+(road?2:0)+(center.equals(lastCenter)?0:1)
                 +(radius<=18?.35:0)-Math.abs(p.getY()-center.getY())*.15;
