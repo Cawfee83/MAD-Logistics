@@ -218,6 +218,9 @@ public final class WorkerMail {
         p.setChanged();p.refresh();
     }
     public static void trimFarmer(BlockEntity worker,net.minecraft.world.item.Item seed,int seeds,int meal){
+        trimFarmerBeds(worker,java.util.Map.of(seed,seeds),meal);
+    }
+    public static void trimFarmerBeds(BlockEntity worker,java.util.Map<net.minecraft.world.item.Item,Integer> deficits,int meal){
         var p=find(worker);
         if(p==null)return;
         for(int slot=0;slot<p.notes.length;slot++){
@@ -227,7 +230,7 @@ public final class WorkerMail {
             boolean changed=false;
             for(var line:old.lines){
                 var item=line.options.getFirst().getItem();
-                int cap=item==Items.BONE_MEAL?meal:item==seed?seeds:0;
+                int cap=item==Items.BONE_MEAL?meal:deficits.getOrDefault(item,0);
                 for(var stack:p.in.getItems())if(stack.is(item))cap=Math.max(0,cap-stack.getCount());
                 int left=Math.clamp(cap,0,line.remaining);
                 if(left!=line.remaining)changed=true;

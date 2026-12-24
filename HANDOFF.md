@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**0.1.72 • Greenhouse seed rows.** Neo Testing with Core 0.1.22 and Farming 0.7.140. WorkerMail.trimFarmerBeds accepts independent deficits per seed and one shared bone meal deficit. Preserve single-seed trimFarmer for older Farming. Reuse the farmer note, incoming credit and revision path. Build defaults to the Core 0.1.22 jar.
+
+Java syntax and isolated two-seed trimming, partial fulfillment, obsolete line removal and manual-note protection passed. No Gradle/Workshop run here. Test changing just one crop during an open two-bed request.
+
+## Prior tests
+
 **0.1.71 • Repeated small refills.** Neo Testing only with Core 0.1.20 and Farming 0.7.130. Automatic worker tickets share a per-mailbox history. After two completed small deliveries of the same need and component-matched source in 12,000 ticks, permit up to 1 then 2 then 3 spare units from the final rack pick. Cap combined units at min(4, stack/8). Never expand paper, supplier stops, manual orders, tools, weighted sources or Keep deficits. History resets on rebind/reload. Unapproved cargo returns normally.
 
 Next, repeat one missing magenta blend ingredient with the same lapis source. Empty the inbox and use up local stock each time. Expect 1, 1, 2 if unreserved stock and space allow. Change ingredient, edit in transit, fill inbox and repeat with a player paper. Java syntax and isolated history tests with stub items passed. Workshop checkHall and live routing pending.
