@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.107'
 }
-version = '0.1.72'
+version = '0.1.73'
 group = 'com.cawfee83.logistics'
 base { archivesName = 'mad_logistics' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -25,10 +25,10 @@ tasks.register('checkHall', JavaExec) {
 check.dependsOn checkHall
 
 // Build MAD-Core first. Override the sibling location with -PmadCoreJar=...
-def coreJar = providers.gradleProperty('madCoreJar').getOrElse('../MAD-Core/build/libs/mad_core-0.1.22.jar')
+def coreJar = providers.gradleProperty('madCoreJar').getOrElse('../MAD-Core/build/libs/mad_core-0.1.23.jar')
 dependencies { compileOnly files(coreJar) }
 tasks.named('compileJava') {
     doFirst {
-        if (!file(coreJar).isFile()) throw new GradleException("Build MAD-Core 0.1.22 first or set -PmadCoreJar=<path>. Missing " + coreJar)
+        if (!file(coreJar).isFile()) throw new GradleException("Build MAD-Core 0.1.23 first or set -PmadCoreJar=<path>. Missing " + coreJar)
     }
 }

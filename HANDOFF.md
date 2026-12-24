@@ -2,6 +2,10 @@
 
 ## Resume here
 
+**0.1.73 • Reconcile automatic orders and protect player papers.** Neo Testing with Core 0.1.23, Logistics 0.1.73, Farming 0.7.142 and Mining 0.7.40. WorkerMail installs the Core reviewer. OrderReview handles stock already in the inbox once per paper, weighted options and Keep. Mining and sheep retain specialized row construction with common inbox accounting and guarded revision. Blank root keys and drafts are protected. Partial edits retain tickets, full cancellations invalidate them. Existing courier checks use the revised balance. SupplyCheck adds regression cases.
+
+Java 21 syntax and isolated review checks with stand-ins passed. Gradle, Workshop and live gameplay unverified. Post identical manual and worker requests. Restock the worker during a multi-stop pickup and verify only the automatic balance shrinks and extra cargo returns.
+
 **0.1.72 • Greenhouse seed rows.** Neo Testing with Core 0.1.22 and Farming 0.7.140. WorkerMail.trimFarmerBeds accepts independent deficits per seed and one shared bone meal deficit. Preserve single-seed trimFarmer for older Farming. Reuse the farmer note, incoming credit and revision path. Build defaults to the Core 0.1.22 jar.
 
 Java syntax and isolated two-seed trimming, partial fulfillment, obsolete line removal and manual-note protection passed. No Gradle/Workshop run here. Test changing just one crop during an open two-bed request.

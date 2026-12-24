@@ -54,13 +54,13 @@ final class OrderNote {
     void apply(ItemStack item,int count){
         for(var line:lines){
             int i=line.index(item);
-            if(i>=0){line.accept(i,count);revision++;return;}
+            if(i>=0&&line.remaining>0){line.accept(i,count);revision++;return;}
         }
     }
     int wanted(ItemStack item){
         for(var line:lines){
             int i=line.index(item);
-            if(i>=0)return line.need(i);
+            if(i>=0&&line.remaining>0)return line.need(i);
         }
         return 0;
     }

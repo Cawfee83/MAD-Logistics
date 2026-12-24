@@ -9,10 +9,10 @@ final class MailSignal {
         return desired>remaining||desired==0||(phase==3&&locked&&alternatives);
     }
     static int units(int left,int value,int keep){
-        return left<=0?0:(int)Math.min(Integer.MAX_VALUE,(long)keep+Math.ceilDiv(left,value));
+        return com.cawfee83.mad_core.logistics.WorkerDemand.units(left,value,keep);
     }
     static int credit(int left,int count,int value,int keep){
-        return (int)Math.min(left,(long)Math.max(0,count-keep)*value);
+        return com.cawfee83.mad_core.logistics.WorkerDemand.credit(left,count,value,keep);
     }
     static boolean letter(boolean incoming){return incoming;}
 }

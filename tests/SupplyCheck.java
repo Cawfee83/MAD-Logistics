@@ -25,7 +25,51 @@ final class SupplyCheck {
         assert recent.bonus(need,lapis,12101)==0;
         recent.clear();
     }
+    private static void checkReview(){
+        var wheat=new ItemStack(Items.WHEAT);
+        var carrots=new ItemStack(Items.CARROT);
+        var potatoes=new ItemStack(Items.POTATO);
+        var manual=OrderNote.plain(wheat.copyWithCount(32));
+        manual.add(carrots,12);
+        var empty=new OrderReview(List.of());
+        assert empty.reduce(manual,"farmer",false,i->0,null)==manual;
+        assert empty.reduce(manual,"",false,i->0,null)==manual;
+        assert manual.wanted(wheat)==32&&manual.wanted(carrots)==12;
+        var paper=new OrderNote("farmer",32,List.of(wheat),new int[]{1},new int[]{0});
+        paper.add(carrots,64);
+        paper.apply(wheat,8);
+        assert empty.reduce(paper,"farmer",true,i->0,null)==paper;
+        assert empty.reduce(paper,"other",false,i->0,null)==paper;
+        assert empty.reduce(paper,"farmer",false,i->0,null)==null;
+        var reduced=new OrderReview(List.of(wheat.copyWithCount(4))).reduce(paper,"farmer",false,
+            i->i==Items.WHEAT?16:128,null);
+        assert reduced.remaining==12&&reduced.total==20&&reduced.wanted(carrots)==64;
+        // Both runners may leave with old quantities. Each handoff sees the live balance.
+        var packed=reduced.snapshot();
+        int firstDrop=Math.min(8,packed.wanted(wheat));
+        packed.apply(wheat,firstDrop);
+        int otherDrop=Math.min(16,packed.wanted(wheat));
+        packed.apply(wheat,otherDrop);
+        assert firstDrop==8&&otherDrop==4&&packed.wanted(wheat)==0&&packed.wanted(carrots)==64;
+        assert manual.wanted(wheat)==32;
+        var second=empty.reduce(reduced,"farmer",false,i->i==Items.CARROT?8:0,null);
+        assert second.key.equals("farmer")&&second.lines.size()==1&&second.wanted(carrots)==8;
+        var weighted=new OrderNote("compost",48,List.of(carrots,potatoes),new int[]{4,3},new int[]{0,1});
+        var rest=new OrderReview(List.of(potatoes.copyWithCount(5))).reduce(weighted,"compost",false,i->24,i->1);
+        assert rest.remaining==12&&rest.wanted(potatoes)==4;
+        var shared=new OrderNote("mine_supplies",1,List.of(wheat,potatoes),new int[]{1,1},new int[2]);
+        shared.lines.add(new OrderNote("",1,List.of(carrots,potatoes),new int[]{1,1},new int[2]));
+        var single=new OrderReview(List.of(potatoes)).reduce(shared,"mine_supplies",false,i->1,null);
+        assert single!=null&&single.wanted(carrots)==1&&single.wanted(wheat)==0;
+        shared.apply(potatoes,1);
+        assert shared.wanted(potatoes)==1;
+        shared.apply(potatoes,1);
+        assert shared.done();
+        assert com.cawfee83.mad_core.logistics.WorkerDemand.missing(64,8,52)==20;
+        assert com.cawfee83.mad_core.logistics.WorkerDemand.missing(0,8,0)==0;
+    }
     static void check(){
+        checkReview();
         var reg=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         checkRefills();
         var carrots=new ItemStack(Items.CARROT);
@@ -51,10 +95,10 @@ final class SupplyCheck {
         var mining=new OrderNote("mine_supplies",128,List.of(stone),new int[]{1},new int[]{0});
         mining.apply(stone,64);
         var fresh=new OrderNote("mine_supplies",64,List.of(stone),new int[]{1},new int[]{0});
-        assert WorkerMail.sameMineOrder(mining,fresh);
+        assert WorkerMail.sameOrder(mining,fresh);
         fresh.apply(stone,32);
-        assert !WorkerMail.sameMineOrder(mining,fresh);
-        assert !WorkerMail.sameMineOrder(null,mining)&&WorkerMail.sameMineOrder(null,null);
+        assert !WorkerMail.sameOrder(mining,fresh);
+        assert !WorkerMail.sameOrder(null,mining)&&WorkerMail.sameOrder(null,null);
         var book=new SupplyBook();
         var data=new CompoundTag();
         var orders=new ListTag();
