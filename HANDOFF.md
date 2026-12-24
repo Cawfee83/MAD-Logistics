@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.77 • Coop roof shortcut.** Neo Testing only. Couriers skip hay and barrel patrol targets and refuse uphill path steps onto either across all jobs. Level and downhill steps remain available. Stalled couriers on raised wood or supplies outside the warehouse can spend one route search on a reachable lower landing, at most once per ten seconds. No teleport. Isolated StrollCheck and Java syntax parse passed. Workshop compile and in-game test pending. Check the coop stack from both sides with an active delivery and a courier starting on the awning.
+
 **Distinguish courier hook, spawn and bed exit blockers (0.1.76).** Neo Testing with Core 0.1.25. Station labels distinguish missing hooks, unloaded areas, duplicate packs, spawn space, power, bed and exit failures. Check a temporarily occupied bunk. Isolated Java checks passed. Workshop compile and in-game testing pending.
 
 **0.1.75 • Mailbox-aware wandering.** Neo Testing with Core 0.1.24. Shared transient coverage by assigned mailbox across warehouses. New and overdue stops get priority with jitter, varied sight lines, road preference and ordinary wandering. Reservations expire independently of actual mail reports. Isolated coverage, sightings and stroll checks passed. Pending Workshop and in-game check with two couriers and a newly assigned greenhouse post. Verify separate routes and actual lamp visibility before pickup.

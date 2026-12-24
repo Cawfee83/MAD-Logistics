@@ -174,6 +174,9 @@ public final class Courier extends PathfinderMob {
         }
         return false;
     }
+    static boolean stackedSupply(BlockState floor){
+        return floor.is(Blocks.HAY_BLOCK)||floor.is(Blocks.BARREL);
+    }
     private boolean entersObstacle(double dx,double dz){
         var end=BlockPos.containing(getX()+dx,getY(),getZ()+dz);
         if(end.equals(blockPosition()))return false;
@@ -275,6 +278,21 @@ public final class Courier extends PathfinderMob {
         return new GroundPathNavigation(this,world){
             @Override protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxNodes){
                 nodeEvaluator=new WalkNodeEvaluator(){
+                    // Filter edges, not nodes. A stranded courier can descend the same stack.
+                    @Override public int getNeighbors(net.minecraft.world.level.pathfinder.Node[] out,
+                                                      net.minecraft.world.level.pathfinder.Node from){
+                        int count=super.getNeighbors(out,from), kept=0;
+                        for(int i=0;i<count;i++){
+                            var next=out[i];
+                            if(next.y>from.y){
+                                var floor=new BlockPos(next.x,next.y-1,next.z);
+                                if(!world.hasChunkAt(floor)||!Stroll.canStep(from.y,next.y,
+                                    stackedSupply(world.getBlockState(floor))))continue;
+                            }
+                            out[kept++]=next;
+                        }
+                        return kept;
+                    }
                     @Override public PathType getPathType(PathfindingContext context,int x,int y,int z){
                         var pos=new BlockPos(x,y,z);
                         if(pos.equals(avoidNode)&&Courier.this.level().getGameTime()<avoidUntil

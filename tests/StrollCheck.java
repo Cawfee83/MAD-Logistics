@@ -2,6 +2,10 @@ package com.cawfee83.logistics;
 
 public class StrollCheck {
     public static void main(String[] args){
+        assert !Stroll.canStep(64,65,true);
+        assert Stroll.canStep(66,65,true);
+        assert Stroll.canStep(65,65,true);
+        assert Stroll.canStep(64,65,false);
         assert Stroll.speed(false)==.68&&Stroll.speed(true)==1.28;
         assert Stroll.space(256,81,36,49);
         assert !Stroll.space(255,81,36,49);

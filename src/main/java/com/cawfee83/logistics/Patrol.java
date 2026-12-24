@@ -23,7 +23,7 @@ final class Patrol {
         coverage.finish(lookout.asLong(),c.getId(),now,seen,delay);
         lookout=null;
     }
-    private long until,searchAt,progressAt;
+    private long until,searchAt,progressAt,nextDescent;
     private double best;
     private Vec3 lastMotion;
     private long motionAt;
@@ -351,6 +351,7 @@ final class Patrol {
             var p=level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,column);
             if(Math.abs(p.getY()-center.getY())>5||retry.containsKey(p))continue;
             var floor=level.getBlockState(p.below());
+            if(Courier.stackedSupply(floor))continue;
             boolean road=floor.is(net.minecraft.world.level.block.Blocks.DIRT_PATH);
             if(!road&&!floor.isFaceSturdy(level,p.below(),net.minecraft.core.Direction.UP))continue;
             // The height map also returns rooftops. Keep patrols on supported
@@ -456,6 +457,39 @@ final class Patrol {
         Hall hall=c.warehouseHall();
         return hall!=null&&hall.containsFloor(c.blockPosition())&&!hall.containsFloor(destination);
     }
+    private boolean raisedDeck(Courier c,BlockPos destination){
+        if(!c.onGround()||c.getY()<destination.getY()+1.5)return false;
+        var hall=c.warehouseHall();
+        if(hall!=null&&hall.containsFloor(c.blockPosition()))return false;
+        var floor=c.level().getBlockState(BlockPos.containing(c.getX(),c.getY()-.05,c.getZ()));
+        return Courier.stackedSupply(floor)||floor.is(net.minecraft.tags.BlockTags.PLANKS)
+            ||floor.is(net.minecraft.tags.BlockTags.SLABS)||floor.is(net.minecraft.tags.BlockTags.STAIRS);
+    }
+
+    private boolean descend(Courier c){
+        var level=c.level();
+        var ground=new java.util.HashSet<BlockPos>();
+        for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++){
+            var column=c.blockPosition().offset(x,0,z);
+            if(!level.hasChunkAt(column))continue;
+            var p=level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,column);
+            if(p.getY()>c.getY()-1.5||p.getY()<c.getY()-6)continue;
+            var floor=level.getBlockState(p.below());
+            if(!floor.is(net.minecraft.tags.BlockTags.DIRT)&&!floor.is(net.minecraft.world.level.block.Blocks.DIRT_PATH)
+                &&!floor.is(net.minecraft.world.level.block.Blocks.GRAVEL)
+                &&!floor.is(net.minecraft.world.level.block.Blocks.COBBLESTONE))continue;
+            if(level.isEmptyBlock(p)&&level.isEmptyBlock(p.above()))ground.add(p);
+        }
+        if(ground.isEmpty())return false;
+        var nav=c.getNavigation();
+        var path=nav.createPath(ground,0);
+        if(path==null||!path.canReach()||path.getNodeCount()<2
+            ||!ground.contains(path.getNodePos(path.getNodeCount()-1)))return false;
+        for(int i=1;i<path.getNodeCount();i++)
+            if(path.getNode(i-1).y-path.getNode(i).y>c.getMaxFallDistance())return false;
+        return nav.moveTo(path,Stroll.speed(false));
+    }
+
     private boolean travel(Courier c,long now,int[] budget){
         var nav=c.getNavigation();
         boolean mail=state==RUN||state==SUPPLY;
@@ -510,6 +544,16 @@ final class Patrol {
         // Ask for a short partial route toward the real destination. Renew before
         // the last nodes, widening for detours if progress has stalled.
         nav.stop();
+        // Spend this search slot on a safe way down. Keep the real job and its claim.
+        if(now>=nextDescent&&now-progressAt>=60&&raisedDeck(c,destination)){
+            nextDescent=now+200;
+            searchAt=now+10;
+            if(descend(c)){
+                motionAt=progressAt=now;
+                best=Double.MAX_VALUE;
+            }
+            return true;
+        }
         int range=now-progressAt>80?40:24;
         var leg=nav.createPath(destination,outbound||mail||state==BOARD?0:1,outbound?36:range);
         if(outbound&&(leg==null||!leg.canReach()||leg.getNodeCount()<2)){
