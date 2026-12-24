@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**0.1.74 • Share warehouse site checks and crop drops while keeping the basement dry.** Neo Testing, build Core 0.1.24 first. Pending Workshop and in-game checks for preview, placement, crop drops and dismantling on existing farms. Keep deep and flowing water blocked outside purpose-built fishing supports.
+
 **0.1.73 • Reconcile automatic orders and protect player papers.** Neo Testing with Core 0.1.23, Logistics 0.1.73, Farming 0.7.142 and Mining 0.7.40. WorkerMail installs the Core reviewer. OrderReview handles stock already in the inbox once per paper, weighted options and Keep. Mining and sheep retain specialized row construction with common inbox accounting and guarded revision. Blank root keys and drafts are protected. Partial edits retain tickets, full cancellations invalidate them. Existing courier checks use the revised balance. SupplyCheck adds regression cases.
 
 Java 21 syntax and isolated review checks with stand-ins passed. Gradle, Workshop and live gameplay unverified. Post identical manual and worker requests. Restock the worker during a multi-stop pickup and verify only the automatic balance shrinks and extra cargo returns.

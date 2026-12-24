@@ -50,7 +50,7 @@ public final class Blueprint {
             }
             var state=level.getBlockState(p);
             if(p.equals(hall.power())&&state.is(Blocks.REDSTONE_BLOCK))continue;
-            if(!Warehouse.clear(state,p.getY()-hall.root().getY())||level.getBlockEntity(p)!=null)blocked.add(p);
+            if(!Warehouse.clear(level,p,state,p.getY()-hall.root().getY())||level.getBlockEntity(p)!=null)blocked.add(p);
         }
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){

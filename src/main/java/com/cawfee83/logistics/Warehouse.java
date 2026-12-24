@@ -1,4 +1,5 @@
 package com.cawfee83.logistics;
+import com.cawfee83.mad_core.construction.PrefabTerrain;
 
 import java.util.*;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -144,21 +145,9 @@ final class Warehouse extends Block implements EntityBlock {
         @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
         void sync(){setChanged();level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
     }
-    static boolean terrain(BlockState s){
-        return s.is(DIRT)||s.is(GRASS_BLOCK)||s.is(STONE)||s.is(GRAVEL)||s.is(SAND)
-            ||s.is(ANDESITE)||s.is(DIORITE)||s.is(GRANITE)||s.is(COARSE_DIRT)||s.is(DEEPSLATE);
-    }
-    static boolean vegetation(BlockState s){
-        if(s.hasBlockEntity()||!s.getFluidState().isEmpty()||s.getBlock() instanceof CropBlock
-            ||s.is(net.minecraft.tags.BlockTags.CROPS))return false;
-        return s.is(Blocks.SNOW)||s.is(Blocks.SHORT_GRASS)||s.is(Blocks.TALL_GRASS)
-            ||s.is(Blocks.FERN)||s.is(Blocks.LARGE_FERN)||s.is(Blocks.DEAD_BUSH)
-            ||s.is(Blocks.PINK_PETALS)||s.is(Blocks.VINE)||s.is(Blocks.MOSS_CARPET)
-            ||s.getBlock() instanceof FlowerBlock||s.is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)
-            ||s.is(net.minecraft.tags.BlockTags.TALL_FLOWERS);
-    }
-    static boolean clear(BlockState s,int dy){
-        return s.isAir()||vegetation(s)||dy<0&&terrain(s);
+    static boolean clear(Level level,BlockPos p,BlockState s,int dy){
+        // Dry excavation extends through the cellar. Only the surface can contain water.
+        return (dy==-1||s.getFluidState().isEmpty())&&PrefabTerrain.terrain(level,p,s,dy<0)>=0;
     }
     static String dismantleIssue(BlockState current,BlockState expected){
         // Missing parts have nothing to harvest. Still reject replacements and player storage.
@@ -222,9 +211,9 @@ final class Warehouse extends Block implements EntityBlock {
                 if(issue!=null)return issue+" at "+p.toShortString();
                 if(l.getBlockEntity(p)!=null&&!current.is(CYAN_BED))return "Remove equipment at "+p.toShortString();
             }else{
-                if(!marks.contains(p)&&(!clear(current,p.getY()-h.root().getY())||l.getBlockEntity(p)!=null))
+                if(!marks.contains(p)&&(!clear(l,p,current,p.getY()-h.root().getY())||l.getBlockEntity(p)!=null))
                     return "Obstructed at "+p.toShortString();
-                if(!checkOnly&&!current.isAir()){
+                if(!checkOnly&&!current.isAir()&&!PrefabTerrain.fieldCrop(current)){
                     var entry=NbtUtils.writeBlockState(current);
                     entry.putLong("At",p.asLong());saved.add(entry);
                 }
@@ -278,6 +267,7 @@ final class Warehouse extends Block implements EntityBlock {
             }
         }
         if(checkOnly)return null;
+        var drops=PrefabTerrain.prepare(l,player,before.keySet(),undo);
         var sourceState=data.saveWithoutMetadata(l.registryAccess());
         if(undo)data.crew.clear();
         // Suppress shape updates until both halves of each bed and door exist.
@@ -330,6 +320,7 @@ final class Warehouse extends Block implements EntityBlock {
         if(undo)HallProtection.get(l).remove(source);
         else HallProtection.get(l).index(h,false);
         result.sync();
+        drops.run();
         return undo?(result.refund?"Hall dismantled • Collect materials at original controller":"Hall dismantled"):"Distribution Hall • Place double chests facing the aisle";
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
