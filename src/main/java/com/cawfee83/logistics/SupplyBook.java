@@ -38,6 +38,7 @@ final class SupplyBook {
         boolean posted;
         // Logical allocation only. Never serialize copies of real goods.
         List<ItemStack> held=List.of();
+        ItemStack combined=ItemStack.EMPTY;
         int revision,expected;
         final List<Stop> stops=new ArrayList<>();
         long deadline;
@@ -134,7 +135,7 @@ final class SupplyBook {
                 var stack=pack.getItem(k);
                 if(stack.isEmpty())continue;
                 if(space!=null)Cargo.reserve(space,stack);
-                if(other==o)left.apply(stack,stack.getCount());
+                if(other==o&&o.combined.isEmpty())left.apply(stack,stack.getCount());
             }
         }
         return left;
@@ -170,8 +171,8 @@ final class SupplyBook {
         for(var other:orders)if(other!=owner&&other.joined())n+=Cargo.count(other.held,item);
         return n;
     }
-    private record Plan(ItemStack sample,int failure,ItemStack fallback,List<ItemStack> hold){
-        Plan(ItemStack sample,int failure,ItemStack fallback){this(sample,failure,fallback,List.of());}
+    private record Plan(ItemStack sample,int failure,ItemStack fallback,List<ItemStack> hold,List<ItemStack> fragments){
+        Plan(ItemStack sample,int failure,ItemStack fallback){this(sample,failure,fallback,List.of(),List.of());}
         Plan(ItemStack sample,int failure){this(sample,failure,ItemStack.EMPTY);}
     }
     private static int target(OrderNote left,ItemStack item){
@@ -229,13 +230,13 @@ final class SupplyBook {
                 }
             }
             if(!left.done()&&pack.stream().anyMatch(s->s.isEmpty()||s.getCount()<s.getMaxStackSize()))
-                return new Plan(choice,3,ItemStack.EMPTY,pack.stream().filter(s->!s.isEmpty()).toList());
+                return new Plan(choice,3,ItemStack.EMPTY,pack.stream().filter(s->!s.isEmpty()).toList(),List.of());
         }
         ItemStack fallback=ItemStack.EMPTY;
         if(choice.isEmpty()&&BatchPolicy.allowSmall(left.key.isBlank(),level.getGameTime(),o.partialAt))
             for(var item:held)if(fallback.isEmpty()||BatchPolicy.better(item.getCount(),item.getMaxStackSize(),0,
                 fallback.getCount(),fallback.getMaxStackSize(),0))fallback=item;
-        return new Plan(choice,3,fallback);
+        return new Plan(choice,3,fallback,List.of(),held);
     }
     private static Mailbox.Post post(ServerLevel level,Order o){
         return level.hasChunkAt(o.box)&&level.getBlockEntity(o.box) instanceof Mailbox.Post p
@@ -283,7 +284,7 @@ final class SupplyBook {
         for(var stop:o.stops)release(o,stop.site);
         o.stops.clear();o.deadline=0;
         o.source=null;o.posted=false;o.visiting=-1;
-        o.held=List.of();o.expected=0;
+        o.combined=ItemStack.EMPTY;o.held=List.of();o.expected=0;
     }
     // Until dispatch no courier owns this load. Keep usable portions
     // when a producer disappears or cannot finish by the deadline.
@@ -300,6 +301,7 @@ final class SupplyBook {
                 stop.units=site.seeds.waiting(site);
                 if(stop.units>=stop.minimum){site.seeds.reserveStack(site.seeds.sample());continue;}
             }
+            if(!o.combined.isEmpty()){clearSource(o);o.nextSupplier=now+400;return false;}
             release(o,site);it.remove();
         }
         if(!o.joined()){clearSource(o);o.nextSupplier=now+400;return false;}
@@ -308,6 +310,66 @@ final class SupplyBook {
     private static Mailbox.Post supplier(Order o,List<Mailbox.Post> sites,long now){
         for(var site:sites)if(site.getBlockPos().equals(o.source)&&site.seeds.owns(o.id,now))return site;
         return null;
+    }
+    private record Offer(Mailbox.Post site,int waiting,int units){}
+    private static Offer offer(Mailbox.Post candidate,OrderNote left,ItemStack sample,boolean producer,int limit){
+        int size=sample.getMaxStackSize();
+        int waiting=0;
+        for(var stack:candidate.out.getItems())
+            if(ItemStack.isSameItemSameComponents(stack,sample))waiting+=stack.getCount();
+        // A few matching items in the producer's outbox can
+        // accompany a letter for the balance from local storage.
+        int offer=Math.min(waiting,limit);
+        if(offer<limit
+            &&producer&&candidate.seeds.offers(left,sample)){
+            int freeSlots=0;
+            for(var stack:candidate.out.getItems())if(stack.isEmpty())freeSlots++;
+            offer+=Math.min(freeSlots*size,Math.min(limit-offer,candidate.seeds.quantity(sample.getItem())));
+        }
+        return new Offer(candidate,waiting,offer);
+    }
+    // Plan the whole load before claiming any source. Applying a share to the
+    // raw deficit here could close a one-item shortage before the next stop.
+    private static boolean combine(Order o,Mailbox.Post p,ServerLevel level,List<Mailbox.Post> sites,
+            long now,OrderNote left,List<ItemStack> space,List<ItemStack> fragments){
+        for(var line:left.lines)if(line.remaining>0)for(var sample:line.options){
+            int floor=left.minimum(sample);
+            if(floor<=1)continue;
+            int room=Cargo.reserve(new ArrayList<>(space),sample.copyWithCount(left.portion(sample)));
+            if(room<floor)continue;
+            int rack=0;
+            for(var part:fragments)if(ItemStack.isSameItemSameComponents(part,sample)){
+                rack=part.getCount();break;
+            }
+            var offers=new ArrayList<Offer>();
+            for(var site:sites){
+                if(site==p||site.isRemoved()||site.seeds.claimed(now)
+                    ||!level.isPositionEntityTicking(site.getBlockPos()))continue;
+                var supply=offer(site,left,sample,site.seeds.available(now),room);
+                if(supply.units>0)offers.add(supply);
+            }
+            offers.sort(Comparator.comparingInt(Offer::units).reversed()
+                .thenComparingDouble(a->a.site.getBlockPos().distSqr(o.box)));
+            if(offers.isEmpty()||rack==0&&offers.getFirst().units>=floor)continue;
+            int[] available=new int[1+Math.min(MAX_SUPPLIERS,offers.size())];
+            available[0]=rack;
+            for(int k=1;k<available.length;k++)available[k]=offers.get(k-1).units;
+            int[] shares=BatchPolicy.combine(sample.getMaxStackSize(),left.batch(sample),room,available);
+            if(shares.length==0)continue;
+            o.combined=sample.copyWithCount(Arrays.stream(shares).sum());
+            if(shares[0]>0)o.held=List.of(sample.copyWithCount(shares[0]));
+            for(int k=1;k<shares.length&&shares[k]>0;k++){
+                var supply=offers.get(k-1);
+                var site=supply.site;
+                int units=shares[k];
+                boolean ready=supply.waiting>=units;
+                site.seeds.claim(o.id,units,now,o.box,o.slot,sample.getItem(),units);
+                if(ready){site.seeds.reserveStack(sample);site.refresh();}
+                o.stops.add(new Stop(site,units,ready,units));
+            }
+            return true;
+        }
+        return false;
     }
     private boolean dispatch(Warehouse.Record home,ServerLevel level,Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i,Plan rack){
         var note=p.notes[o.slot];
@@ -323,7 +385,8 @@ final class SupplyBook {
             left.apply(stack,stack.getCount());
             Cargo.reserve(space,stack);Cargo.reserve(pack,stack);
         }
-        while(o.stops.size()<MAX_SUPPLIERS&&!left.done()){
+        boolean split=rack.hold.isEmpty()&&combine(o,p,level,sites,now,left,space,rack.fragments);
+        while(!split&&o.stops.size()<MAX_SUPPLIERS&&!left.done()){
             Mailbox.Post src=null;
             ItemStack selected=ItemStack.EMPTY;
             int need=0;
@@ -341,20 +404,8 @@ final class SupplyBook {
                     if(wanted<=0)continue;
                     int size=sample.getMaxStackSize();
                     int minimum=target(left,sample);
-                    int waiting=0;
-                    for(var stack:candidate.out.getItems())
-                        if(ItemStack.isSameItemSameComponents(stack,sample))waiting+=stack.getCount();
-                    // A few matching items in the producer's outbox can
-                    // accompany a letter for the balance from local storage.
-                    int capacity=Cargo.capacity(home.upgrades)*size;
-                    int limit=Math.min(wanted,capacity);
-                    int offer=Math.min(waiting,limit);
-                    if(offer<limit
-                        &&producer&&candidate.seeds.offers(left,sample)){
-                        int freeSlots=0;
-                        for(var stack:candidate.out.getItems())if(stack.isEmpty())freeSlots++;
-                        offer+=Math.min(freeSlots*size,Math.min(limit-offer,candidate.seeds.quantity(sample.getItem())));
-                    }
+                    var supply=offer(candidate,left,sample,producer,Math.min(wanted,Cargo.capacity(home.upgrades)*size));
+                    int waiting=supply.waiting,offer=supply.units;
                     if(offer<=0)continue;
                     int room=Cargo.reserve(new ArrayList<>(space),sample.copyWithCount(offer));
                     if(room>0)room=Cargo.reserve(new ArrayList<>(pack),sample.copyWithCount(room));
@@ -385,7 +436,8 @@ final class SupplyBook {
             Cargo.reserve(pack,selected.copyWithCount(need));
         }
         if(!o.joined())return false;
-        o.held=rack.hold;o.revision=note.revision;
+        if(!split)o.held=rack.hold;
+        o.revision=note.revision;
         o.aim(home.getBlockPos());
         o.deadline=now+BatchPolicy.WAIT;
         o.visiting=o.posted?-1:i;
@@ -529,7 +581,7 @@ final class SupplyBook {
         }
         // Stock can span several double chests. Do not credit a single
         // fragment as a complete small request or send it out by itself.
-        if(!job.packed&&job.visiting<0){
+        if(!job.packed&&job.visiting<0&&job.combined.isEmpty()){
             var paper=p.notes[job.slot];
             for(int k=0;k<Cargo.MAX_SLOTS;k++)if(job.owns(k)){
                 var fragment=bag.pack.getItem(k);
@@ -578,8 +630,19 @@ final class SupplyBook {
             p.phase(job.slot,job.posted?9:7);
             if(arrival==0)return 21;
             var sample=src==null?ItemStack.EMPTY:src.seeds.sample();
-            var wanted=arrival<0?ItemStack.EMPTY:plan(home,level,p,job,sample).sample;
-            if(arrival<0||wanted.isEmpty()||job.expected<p.notes[job.slot].minimum(sample))return replan(home,job,p,c,i,now);
+            if(arrival<0)return replan(home,job,p,c,i,now);
+            ItemStack wanted;
+            if(!job.combined.isEmpty()){
+                wanted=job.combined;
+                if(!ItemStack.isSameItemSameComponents(wanted,sample)
+                    ||p.notes[job.slot].batch(sample)<wanted.getCount()
+                    ||Cargo.reserve(new ArrayList<>(p.in.getItems()),wanted)<wanted.getCount())
+                    return replan(home,job,p,c,i,now);
+            }else{
+                wanted=plan(home,level,p,job,sample).sample;
+                if(wanted.isEmpty()||job.expected<p.notes[job.slot].minimum(sample))
+                    return replan(home,job,p,c,i,now);
+            }
             if(!job.posted){
                 src.seeds.post(now);
                 for(var stop:job.stops)if(stop.site==src)stop.sent=true;
@@ -613,6 +676,14 @@ final class SupplyBook {
             job.stops.removeIf(stop->stop.site==src);
             if(job.joined())job.aim(c.blockPosition());
             else{
+                if(!job.combined.isEmpty()){
+                    int loaded=0;
+                    for(int k=0;k<Cargo.MAX_SLOTS;k++)if(job.owns(k)){
+                        var stack=bag.pack.getItem(k);
+                        if(ItemStack.isSameItemSameComponents(stack,job.combined))loaded+=stack.getCount();
+                    }
+                    if(loaded<job.combined.getCount())return replan(home,job,p,c,i,now);
+                }
                 clearSource(job);job.packed=job.slots!=0;status(job,p,6);
             }
             home.setChanged();return 21;

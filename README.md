@@ -1,10 +1,10 @@
-# MAD: Logistics 0.1.79 • First public beta
+# MAD: Logistics 0.1.80 • First public beta
 
 Minecraft 1.21.1 • NeoForge • Java 21
 
 Build a warehouse and put couriers to work. They collect requests from Village Mailboxes, check warehouse stock first and can collect surplus from other workers. Watch the request board as couriers combine stops and carry supplies back to the workers who need them. Automatic orders adjust when needs change. Your handwritten requests stay put.
 
-Automatic deliveries require at least half a stack of the chosen item, even for a small shortage. Couriers wait if stock or inbox space is insufficient. Tools travel individually and handwritten orders keep the quantity you choose.
+Automatic deliveries require at least half a stack of the chosen item, even for a small shortage. Couriers can combine warehouse stock with surplus from up to four workers in one delivery. For example, 20 wheat seeds from storage and 12 from a farmer make one batch of 32. Couriers wait if stock or inbox space is insufficient. Tools travel individually and handwritten orders keep the quantity you choose.
 
 Requires MAD: Core. Use 0.1.27 with this release on both client and server. MAD: Farming and MAD: Mining add worker requests. No Refined Storage network is needed.
 

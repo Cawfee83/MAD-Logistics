@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**0.1.79 • Neo Testing.** A chicken keeper received one seed. All automatic buildings share a strict minimum per physical option (32/64, 8/16, 1/1). No timeout, spare pack or tiny final balance exception. A stackable alternative to a tool uses its own stack size. Keep handwritten papers exact. The raw deficit stays separate for live review, Keep, mixed recipes and cancellation. Recheck room on arrival and return excess via existing cargo handling. Applies to racks, tagged worker supplies and legacy active notes. No changes to surplus exports or crafting. Use Core 0.1.27, Farming 0.7.158 and Mining 0.7.47. Java 21 policy tests and isolated order and handoff tests with stand-ins passed. Workshop build and live test pending. Test one missing seed with only 31 available and no other supplier, then add one and expect a batch of 32. Check manual paper for one seed remains exact.
+**0.1.80 • Neo Testing.** Apply the half-stack minimum to the delivery across all automated buildings. Reserve matching rack fragments and up to four supplier shares together before sending a courier. Release the route on failure and return physical cargo normally. Keep 32/64 and 8/16 strict even after timeout, tools single and player papers exact. Core 0.1.27, Farming 0.7.158 and Mining 0.7.47 unchanged. Isolated Java 21 checks with stand-ins passed for split routes, missing stock, inbox capacity and delivery. Workshop build and live test pending. Test a chicken keeper with 20 warehouse seeds and 11 surplus at the farmer, then add one surplus seed and expect a single delivery of 32.
 
 ### Earlier build
 

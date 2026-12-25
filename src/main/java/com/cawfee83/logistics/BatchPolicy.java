@@ -24,6 +24,20 @@ final class BatchPolicy {
         if(count<need&&need-count<floor&&need>=2*floor)return need-floor;
         return count;
     }
+    // One physical stack. Sources are ordered warehouse first, then largest surplus.
+    static int[] combine(int stack,int need,int room,int... available){
+        int limit=Math.min(stack,room);
+        int total=0;
+        for(int n:available)total+=Math.min(limit-total,Math.max(0,n));
+        int remaining=fit(stack,need,total,false);
+        if(remaining<=0)return new int[0];
+        int[] shares=new int[available.length];
+        for(int i=0;i<shares.length;i++){
+            shares[i]=Math.min(remaining,Math.max(0,available[i]));
+            remaining-=shares[i];
+        }
+        return shares;
+    }
     static boolean allowSmall(boolean manual,long now,long deadline){
         return manual;
     }

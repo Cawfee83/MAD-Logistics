@@ -9,6 +9,11 @@ import net.minecraft.nbt.*;
 
 final class SupplyCheck {
     private static void checkAutomaticBatches(){
+        assert java.util.Arrays.equals(BatchPolicy.combine(64,32,64,20,12),new int[]{20,12});
+        assert BatchPolicy.combine(64,32,64,20,11).length==0;
+        assert BatchPolicy.combine(64,32,31,20,12).length==0;
+        assert java.util.Arrays.equals(BatchPolicy.combine(64,32,64,0,14,12,10),new int[]{0,14,12,6});
+        assert java.util.Arrays.equals(BatchPolicy.combine(16,8,16,3,10),new int[]{3,5});
         var seed=new ItemStack(Items.WHEAT_SEEDS);
         var wheat=new ItemStack(Items.WHEAT);
         var egg=new ItemStack(Items.EGG);
