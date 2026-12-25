@@ -40,10 +40,13 @@ final class HallConstruction extends ConstructionMenu {
             (id, inv, user) -> new HallConstruction(id, inv, site), Component.literal("Distribution Hall • Construction")));
     }
     static void registerSites(){
+        ShoppingList.register("Warehouse",HALL,b->b instanceof Warehouse.Record h&&!h.built&&h.planned!=null&&!h.refund
+            ?ShoppingList.remaining(h.kit):null);
         Survey.register(b->b instanceof Warehouse.Record h&&!h.built&&(h.planned!=null||h.refund),(p,b)->new Project(p,(Warehouse.Record)b));
     }
     private static final class Project implements Site {
         final Survey survey;
+        public String projectName(){return "Warehouse";}
         public Survey survey(){return survey;}
         final ServerPlayer player;
         final Warehouse.Record data;

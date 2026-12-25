@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**Project shopping lists • Neo Testing.** Build Core 0.1.29 first, then Farming 0.7.160, Mining 0.7.49 and Logistics 0.1.82. The kit paper button issues or refreshes one list in the player's inventory per project. Includes all eight Farming designs, the lodge, warehouse and elevator crate. Inventory checks use each recipe's predicates. The list retains its last site balance while away. Loaded sites refresh or invalidate carried lists every ten ticks. Right-click or drop discards the list. Keep new kits registered on both sides.
+
+Java parsing and isolated list checks with stand-ins passed for mixed stacks, full inventories, repeated clicks, deposits, unloads, replacement and completion. Workshop build and live testing pending. Test two half-supplied kits, then deposit mixed wood, reposition and refresh. Verify the second list survives completing the first and that dropping a list leaves no item.
+
+### Previous build
+
 **Construction sites • Neo Testing.** Build Core 0.1.28 first, then Farming 0.7.159, Mining 0.7.48 and Logistics 0.1.81 together. Accept a plan up to 16 blocks from its foundation despite obstructions. The owner's visible site shows blockers and a footprint after acceptance. Check entities at Build. Reposition keeps actual contributions and Esc leaves the previous plan in place. No Cancel button. Withdraw by stack, half or Shift-click a row. Only sneak-use an empty pending controller to pick it up. Existing standalone and completed building controls stay separate. The D.Y.E. machine has no corner kit.
 
 Java source parsing and isolated stack transfer checks with stand-ins passed. Workshop compilation and in-game testing pending. In Survival save over a buried block, load mixed wood, toggle outlines, reposition, then check pickup refusal before emptying the kit and recovering the controller once.
