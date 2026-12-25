@@ -54,7 +54,7 @@ public final class Placement {
             var source=session.barn;
             var l=p.serverLevel();
             var root=source.getBlockPos();
-            if(source.refund||source.revision!=session.revision||!source.allowed(p)||!p.isCreative()||source.built||!l.mayInteract(p,root)||!p.isAlive()||p.isSpectator()||source.getLevel()!=l||source.isRemoved()||!l.hasChunkAt(root)
+            if(source.refund||source.revision!=session.revision||!source.allowed(p)||!p.mayBuild()||source.built||!l.mayInteract(p,root)||!p.isAlive()||p.isSpectator()||source.getLevel()!=l||source.isRemoved()||!l.hasChunkAt(root)
                 ||l.getBlockEntity(root)!=source||p.distanceToSqr(Vec3.atCenterOf(root))>64*64
                 ||l.getGameTime()>session.expires
                 ||delta.distSqr(BlockPos.ZERO)>32*32||!p.getMainHandItem().isEmpty()){

@@ -48,7 +48,7 @@ final class HallConstruction extends ConstructionMenu {
         public boolean valid(Player p) {
             var l = player.serverLevel();
             var pos = data.getBlockPos();
-            return p == player && p.isAlive() && p.isCreative() && !data.isRemoved() && data.getLevel() == l
+            return p == player && p.isAlive() && p.mayBuild() && !p.isSpectator() && !data.isRemoved() && data.getLevel() == l
                 && l.hasChunkAt(pos) && l.getBlockEntity(pos) == data && l.mayInteract(p, pos)
                 && p.distanceToSqr(Vec3.atCenterOf(pos)) <= 4096 && !data.built && revision == data.revision
                 && data.allowed(p) && (data.planned != null || data.refund);

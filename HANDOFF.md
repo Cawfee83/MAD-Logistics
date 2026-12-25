@@ -2,6 +2,10 @@
 
 ## Resume here
 
+**MAD: Logistics 0.1.78 • First public beta • Release candidate.** See RELEASE_NOTES.md. Workshop set: Core 0.1.26 first, Mining 0.7.44, Farming 0.7.156, Logistics 0.1.78. Added the controller recipe, enabled Survival planning and kit access, and made unbuilt controllers recoverable. Verify owner restrictions, partial kit cancellation and full teardown refunds before upload. Local installed versions unavailable. Full Workshop build and game tests pending. No upload.
+
+### Previous development notes
+
 **0.1.77 • Coop roof shortcut.** Neo Testing only. Couriers skip hay and barrel patrol targets and refuse uphill path steps onto either across all jobs. Level and downhill steps remain available. Stalled couriers on raised wood or supplies outside the warehouse can spend one route search on a reachable lower landing, at most once per ten seconds. No teleport. Isolated StrollCheck and Java syntax parse passed. Workshop compile and in-game test pending. Check the coop stack from both sides with an active delivery and a courier starting on the awning.
 
 **Distinguish courier hook, spawn and bed exit blockers (0.1.76).** Neo Testing with Core 0.1.25. Station labels distinguish missing hooks, unloaded areas, duplicate packs, spawn space, power, bed and exit failures. Check a temporarily occupied bunk. Isolated Java checks passed. Workshop compile and in-game testing pending.

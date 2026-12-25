@@ -3,11 +3,11 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="mad_logistics"
-version="0.1.77"
+version="0.1.78"
 displayName="MAD: Logistics"
 
 authors="Cawfee83"
-description='''Warehouse storage and courier equipment.'''
+description='''Build a warehouse and send couriers to deliver supplies through Village Mailboxes.'''
 [[dependencies.mad_logistics]]
 modId="neoforge"
 type="required"

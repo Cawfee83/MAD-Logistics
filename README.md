@@ -1,17 +1,20 @@
-# MAD-Logistics
-MAD: Logistics — Warehouse management, physical item transportation, and courier-driven automation for Minecraft. Part of Modular Automated Design (MAD).
+# MAD: Logistics 0.1.78 • First public beta
 
+Minecraft 1.21.1 • NeoForge • Java 21
 
-## Warehouse preview · 0.1.2
+Build a warehouse and put couriers to work. They collect requests from Village Mailboxes, check warehouse stock first and can collect surplus from other workers. Watch the request board as couriers combine stops and carry supplies back to the workers who need them. Automatic orders adjust when needs change. Your handwritten requests stay put.
 
-The Distribution Hall includes eight four-tier racks for 32 player-supplied double chests, a storage display and four basement backpack stations. Courier residents, deliveries and Refined Storage integration are planned.
+Requires MAD: Core. Use 0.1.26 with this release on both client and server. MAD: Farming and MAD: Mining add worker requests. No Refined Storage network is needed.
 
-Requires Minecraft 1.21.1, NeoForge 21.1.x and MAD Core 0.1.5 or later in the 0.1 series. MAD Farming is optional.
+## Your first delivery
 
-## Try the hall
+1. Craft a Warehouse Controller with a Corner Foundation, a comparator and a hopper in any arrangement. Place the controller and three more Corner Foundations at the corners of a 5×5 square.
+2. Sneak and right-click the controller with an empty hand. Position the preview and press Enter. Supply 48 logs, 96 planks, 64 cobblestone, 16 glass, 8 iron ingots and 12 wool in the construction kit.
+3. Put a redstone block under the finished controller. Place double chests facing the rack aisles. Check the courier station for a backpack.
+4. Place a Village Mailbox in a powered worker’s Home zone with room in front. Stock the warehouse with something the worker needs. During work hours, watch for the blue pickup flame and check the request board.
 
-In Creative, choose a flat test site with a 14 × 17 footprint and five layers of ordinary ground. Place a Warehouse Controller and three MAD Core corner foundations at the corners of a 5 × 5 square. Sneak and right-click the controller with an empty hand to preview, then use the arrows and Page Up or Page Down to move. Hold Shift for five-block steps. Use R or Shift+R to turn, H to toggle the roof, - or = to adjust opacity and Home to reset the offset. Enter builds and Esc cancels. Place a redstone block directly under the final controller to light it. Place double chests facing the aisle. Right-click the controller to inspect the racks.
+To dismantle, unload cargo, remove player storage and follow the controller prompts. Sneak and right-click twice, then collect materials at the original controller.
 
-## Build
+## Development
 
-Use JDK 21. Run `.\gradlew.bat clean build` on Windows or `./gradlew clean build` on Linux and macOS. The build runs the four-orientation hall checks and writes the mod to `build/libs/`. See [HANDOFF.md](HANDOFF.md) for the development checkpoint.
+Build MAD-Core first. Run `gradlew.bat clean build` with JDK 21. The build includes `checkHall`. See [HANDOFF.md](HANDOFF.md) for pending verification.

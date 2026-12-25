@@ -28,7 +28,7 @@ import static net.minecraft.world.level.block.Blocks.*;
 
 final class Warehouse extends Block implements EntityBlock {
     Warehouse(){
-        super(Properties.ofFullCopy(IRON_BLOCK).pushReaction(PushReaction.BLOCK).strength(-1,3600000)
+        super(Properties.ofFullCopy(IRON_BLOCK).pushReaction(PushReaction.BLOCK).strength(3.5F,3600000).noLootTable()
             .lightLevel(s->s.getValue(BlockStateProperties.LIT)?7:0));
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.LIT,false));
     }
@@ -164,9 +164,9 @@ final class Warehouse extends Block implements EntityBlock {
         return null;
     }
     @Override public BlockState playerWillDestroy(Level level,BlockPos pos,BlockState state,Player player){
-        if(!level.isClientSide&&level.getBlockEntity(pos) instanceof Record data&&!data.built&&data.planned!=null){
+        if(!level.isClientSide&&level.getBlockEntity(pos) instanceof Record data&&!data.built&&!data.refund&&data.allowed(player)){
             data.kit.drain(stack->popResource(level,pos,stack));
-            popResource(level,pos,new ItemStack(KIT.get()));
+            if(!player.getAbilities().instabuild)popResource(level,pos,new ItemStack(KIT.get()));
         }
         return super.playerWillDestroy(level,pos,state,player);
     }
@@ -326,13 +326,14 @@ final class Warehouse extends Block implements EntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
         if(p instanceof ServerPlayer sp&&l.getBlockEntity(pos) instanceof Record data){
             String msg;
-            if(!data.built&&p.isCreative()&&(data.planned!=null||data.refund)){
+            boolean canBuild=p.mayBuild()&&!p.isSpectator()&&p.isAlive()&&l.mayInteract(p,pos);
+            if(!data.built&&canBuild&&(data.planned!=null||data.refund)){
                 if(data.allowed(p))HallConstruction.open(sp,data);
                 else p.displayClientMessage(Component.literal("Only the builder can manage this plan"),true);
                 return InteractionResult.SUCCESS;
             }
-            if(!p.isShiftKeyDown()||!p.isCreative()){
-                if(!data.built)msg="Creative • Place three Corner Foundations in a 5×5 square and sneak + right-click";
+            if(!p.isShiftKeyDown()||!canBuild){
+                if(!data.built)msg="Place three Corner Foundations in a 5×5 square and sneak + right-click";
                 else{
                     sp.openMenu(new SimpleMenuProvider((id,inv,user)->new WarehouseMenu(id,inv,data),
                         Component.literal("Warehouse Controller")),buf->buf.writeBlockPos(pos));
@@ -340,7 +341,8 @@ final class Warehouse extends Block implements EntityBlock {
                 }
             }else if(data.built&&data.owner!=null&&!data.owner.equals(p.getUUID())&&!p.hasPermissions(2))msg="Only the builder can dismantle";
             else if(!data.built){
-                if(Hall.find(l,pos)==null)msg="Use three MAD Corner Foundations in a 5×5 square";
+                if(!data.allowed(p))msg="Only the builder can manage this plan";
+                else if(Hall.find(l,pos)==null)msg="Use three MAD Corner Foundations in a 5×5 square";
                 else{Placement.open(sp,data);return InteractionResult.SUCCESS;}
             }else if(data.until>l.getGameTime()){
                 data.until=0;msg=change(sp,data,data.hall(),data.initial(),false);

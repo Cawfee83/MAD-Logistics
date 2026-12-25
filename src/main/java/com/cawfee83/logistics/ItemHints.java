@@ -27,7 +27,7 @@ final class ItemHints {
                 tip.add(Component.translatableWithFallback("tooltip.mad_logistics.warehouse_controller.action",
                     "5×5 square · Controller + 3 Corner Foundations").withStyle(ChatFormatting.AQUA));
                 tip.add(Component.translatableWithFallback("tooltip.mad_logistics.warehouse_controller.detail",
-                    "Creative only · Sneak + right-click to preview.").withStyle(ChatFormatting.GRAY));
+                    "Sneak + right-click with an empty hand to preview.").withStyle(ChatFormatting.GRAY));
             }
             case "mailbox" -> {
                 tip.add(Component.translatableWithFallback("tooltip.mad_logistics.mailbox.action",

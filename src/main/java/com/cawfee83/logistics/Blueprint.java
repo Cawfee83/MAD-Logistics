@@ -56,7 +56,7 @@ public final class Blueprint {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(token==null)return;
         var mc=Minecraft.getInstance();
-        if(mc.level!=level||mc.player==null||!mc.player.isAlive()||!mc.player.isCreative()||++ticks>=12000
+        if(mc.level!=level||mc.player==null||!mc.player.isAlive()||!mc.player.mayBuild()||mc.player.isSpectator()||++ticks>=12000
             ||mc.player.distanceToSqr(Vec3.atCenterOf(initial.root()))>4096
             ||!level.getBlockState(initial.root()).is(Logistics.CONTROL.get())){close();return;}
         if(ticks%10==0)scan();
