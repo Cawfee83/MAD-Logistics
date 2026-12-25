@@ -1,5 +1,7 @@
 package com.cawfee83.logistics;
 
+import static com.cawfee83.mad_core.construction.Survey.PLACEMENT_LIMIT_SQR;
+
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -57,7 +59,7 @@ public final class Placement {
             if(source.refund||source.revision!=session.revision||!source.allowed(p)||!p.mayBuild()||source.built||!l.mayInteract(p,root)||!p.isAlive()||p.isSpectator()||source.getLevel()!=l||source.isRemoved()||!l.hasChunkAt(root)
                 ||l.getBlockEntity(root)!=source||p.distanceToSqr(Vec3.atCenterOf(root))>64*64
                 ||l.getGameTime()>session.expires
-                ||delta.distSqr(BlockPos.ZERO)>16*16||!p.getMainHandItem().isEmpty()){
+                ||delta.distSqr(BlockPos.ZERO)>PLACEMENT_LIMIT_SQR||!p.getMainHandItem().isEmpty()){
                 p.displayClientMessage(Component.literal("Check access, empty your hand and reopen the preview."),true);
                 return;
             }

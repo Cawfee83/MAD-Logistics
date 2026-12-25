@@ -1,5 +1,8 @@
 package com.cawfee83.logistics;
 
+import static com.cawfee83.mad_core.construction.Survey.PLACEMENT_RADIUS;
+import static com.cawfee83.mad_core.construction.Survey.PLACEMENT_LIMIT_SQR;
+
 import com.mojang.blaze3d.vertex.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -34,10 +37,10 @@ public final class Blueprint {
         if(source==null)return;
         initial=source;level=mc.level;token=id;cut=false;ticks=nextConfirm=0;
         com.cawfee83.mad_core.construction.SiteOverlay.preview(p,true);
-        refresh(saved==null||saved.root().distSqr(p)>256?initial:saved);
+        refresh(saved==null||saved.root().distSqr(p)>PLACEMENT_LIMIT_SQR?initial:saved);
     }
     private static void refresh(Hall next){
-        if(next.root().distSqr(initial.root())>256)return;
+        if(next.root().distSqr(initial.root())>PLACEMENT_LIMIT_SQR)return;
         hall=next;cells=hall.plan();
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
@@ -89,7 +92,7 @@ public final class Blueprint {
         var g=event.getGuiGraphics();
         String[] lines={"Distribution Hall   "+hall.rotation().rotate(Direction.NORTH).getName(),
             "14×17  •  Basement 5 deep","XYZ  "+hall.root().subtract(initial.root()).toShortString()+"  Home Reset",
-            "Range 16 • Check site after saving",
+            "Range "+PLACEMENT_RADIUS+" • Check site after saving",
             "Arrows  Move  •  ↑ "+mc.player.getDirection().getName(),"Num +/- or PgUp/Dn  Height","Shift  5 blocks",
             "R/Shift+R Turn  H "+(cut?"Roof on":"Roof off"),"- / =  Opacity  "+opacity+"%","Enter  Save plan    Esc  Back"};
         g.pose().pushPose();

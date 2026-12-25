@@ -92,6 +92,7 @@ final class HallConstruction extends ConstructionMenu {
                         if(p.equals(hall.power())&&state.is(Blocks.REDSTONE_BLOCK))continue;
                         if(!Warehouse.clear(level,p,state,p.getY()-hall.root().getY())||level.getBlockEntity(p)!=null)survey.blocked.add(p);
                     }
+                    survey.suggest(cells,hall.root().getY()-1,marks);
                 }
                 cached = initial == null ? Status.FOUNDATION :
                     survey.blocked.isEmpty() && Warehouse.change(player, data, data.planned, initial, true) == null ? Status.CLEAR : Status.BLOCKED;

@@ -2,6 +2,14 @@
 
 ## Resume here
 
+**Neo Testing • support guides and placement range.** Build Core 0.1.35 first, then Farming 0.7.161, Mining 0.7.50 and Logistics 0.1.83. Update both sides. The site packet changed. Use the shared 32-block radius for movement, saved plans and server acceptance. After saving, the kit shows a suggested count and an independent Supports toggle. Cyan columns scan down at most 16 blocks from foundation cells (Warehouse basement included, Fishing Lodge only below the eight planned pile ends). No changes to construction costs, terrain or existing required support checks.
+
+**Checks.** Java syntax parsed. Isolated stub checks passed for terrain, shrinking gaps, depth cap, basement and fishing pile ends. No full NeoForge build or in-game report yet.
+
+**Next.** In Workshop test saving and reopening at 32 blocks, rejection at 33, both overlay toggles, partial fill and a rotated Fishing Lodge in deep water.
+
+### Previous build
+
 **Project shopping lists • Neo Testing.** Build Core 0.1.29 first, then Farming 0.7.160, Mining 0.7.49 and Logistics 0.1.82. The kit paper button issues or refreshes one list in the player's inventory per project. Includes all eight Farming designs, the lodge, warehouse and elevator crate. Inventory checks use each recipe's predicates. The list retains its last site balance while away. Loaded sites refresh or invalidate carried lists every ten ticks. Right-click or drop discards the list. Keep new kits registered on both sides.
 
 Java parsing and isolated list checks with stand-ins passed for mixed stacks, full inventories, repeated clicks, deposits, unloads, replacement and completion. Workshop build and live testing pending. Test two half-supplied kits, then deposit mixed wood, reposition and refresh. Verify the second list survives completing the first and that dropping a list leaves no item.
