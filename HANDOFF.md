@@ -2,6 +2,10 @@
 
 ## Resume here
 
+**0.1.78 • Build alignment.** Default sibling Core build is now 0.1.27. No courier or runtime dependency change. Mining 0.7.46 and Farming 0.7.158 move workers away from mailbox stops. Confirm pickup of the existing Mining Lodge request during work hours. Workshop testing pending.
+
+### Earlier candidate
+
 **MAD: Logistics 0.1.78 • First public beta • Release candidate.** See RELEASE_NOTES.md. Workshop set: Core 0.1.26 first, Mining 0.7.44, Farming 0.7.156, Logistics 0.1.78. Added the controller recipe, enabled Survival planning and kit access, and made unbuilt controllers recoverable. Verify owner restrictions, partial kit cancellation and full teardown refunds before upload. Local installed versions unavailable. Full Workshop build and game tests pending. No upload.
 
 ### Previous development notes
