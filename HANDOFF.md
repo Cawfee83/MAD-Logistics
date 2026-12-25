@@ -2,13 +2,13 @@
 
 ## Resume here
 
-**Testing 0.1.85 • Craft the warehouse controller with a repeater**
+**Testing 0.1.86 • Handle bracket selection in warehouse previews**
 
-Updated warehouse controller and crafting guide. Courier routing unchanged.
+Warehouse reports one design on either bracket. Core supplies the shared kit HUD editor. Build with Core 0.1.38.
 
-**Checks.** Java 21 syntax parse across the workspace and all ten controller recipe substitutions passed. No Gradle build or in-game verification of this revision here.
+**Checks.** Java 21 syntax parse passed. Isolated layout tests covered dragging, pinning, reset, serialization and scaling. No NeoForge build or in-game test here.
 
-**Next.** Craft the controller using a repeater, corner foundation and hopper.
+**Next.** Try both brackets and open HUD Position from the warehouse kit.
 
 ### Prior release notes
 

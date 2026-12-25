@@ -75,6 +75,7 @@ public final class Blueprint {
             case GLFW_KEY_ESCAPE->close();
             case GLFW_KEY_R->refresh(new Hall(hall.root(),Rotation.values()[(hall.rotation().ordinal()+(shift?3:1))%4]));
             case GLFW_KEY_HOME->refresh(new Hall(initial.root(),hall.rotation()));
+            case GLFW_KEY_LEFT_BRACKET,GLFW_KEY_RIGHT_BRACKET->mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("One prefab available for this controller"),true);
             case GLFW_KEY_H->cut=!cut;
             case GLFW_KEY_MINUS->opacity=Math.max(15,opacity-10);
             case GLFW_KEY_EQUAL->opacity=Math.min(95,opacity+10);
