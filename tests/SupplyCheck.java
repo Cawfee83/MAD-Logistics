@@ -8,6 +8,33 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 
 final class SupplyCheck {
+    private static void checkAutomaticBatches(){
+        var seed=new ItemStack(Items.WHEAT_SEEDS);
+        var wheat=new ItemStack(Items.WHEAT);
+        var egg=new ItemStack(Items.EGG);
+        var pick=new ItemStack(Items.IRON_PICKAXE);
+        var iron=new ItemStack(Items.IRON_INGOT);
+        var planks=new ItemStack(Items.OAK_PLANKS);
+        var stick=new ItemStack(Items.STICK);
+        for(String key:List.of("chicken_feed","cow_feed","pig_feed","sheep_feed","farmer","mine_supplies","compost")){
+            var note=new OrderNote(key,1,List.of(seed),new int[]{1},new int[]{0});
+            assert note.wanted(seed)==1&&note.batch(seed)==32;
+            assert note.add(wheat,1)&&note.snapshot().batch(wheat)==32;
+            note.apply(seed,32);
+            assert note.batch(seed)==0&&note.batch(wheat)==32;
+            note.apply(wheat,32);
+            assert note.done();
+        }
+        var compost=new OrderNote("compost",1,List.of(egg,wheat),new int[]{2,4},new int[]{0,0});
+        assert compost.batch(egg)==8&&compost.batch(wheat)==32;
+        compost.apply(egg,8);
+        assert compost.done()&&compost.batch(wheat)==0;
+        var tools=new OrderNote("mine_supplies",3,List.of(pick,iron),new int[]{3,1},new int[]{0,0});
+        assert tools.batch(pick)==1&&tools.batch(iron)==32;
+        var wood=new OrderNote("mine_supplies",64,List.of(stick,planks),new int[]{1,2},new int[]{0,0});
+        assert wood.batch(stick)==64&&wood.batch(planks)==32;
+        assert OrderNote.plain(seed).batch(seed)==1;
+    }
     private static void checkRefills(){
         var recent=new RefillHistory();
         var dye=new ItemStack(Items.MAGENTA_DYE);
@@ -72,6 +99,7 @@ final class SupplyCheck {
         checkReview();
         var reg=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         checkRefills();
+        checkAutomaticBatches();
         var carrots=new ItemStack(Items.CARROT);
         var potatoes=new ItemStack(Items.POTATO);
         var wheat=new ItemStack(Items.WHEAT);

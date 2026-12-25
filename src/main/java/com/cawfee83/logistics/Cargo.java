@@ -155,14 +155,21 @@ final class Cargo {
     }
     // Recheck the source after walking and after the chest animation.
     int fetch(Warehouse.Record home,ServerLevel level,Courier c,ItemStack want,int limit){
+        return fetchInto(home,level,c,want,limit,nextSlot(home.upgrades));
+    }
+    // Continue a split batch in the same owned slot after walking to another rack.
+    int fetchInto(Warehouse.Record home,ServerLevel level,Courier c,ItemStack want,int limit,int slot){
+        if(slot<0||slot>=capacity(home.upgrades)||limit<=0)return -1;
+        var existing=pack.getItem(slot);
+        if(!existing.isEmpty()&&!ItemStack.isSameItemSameComponents(existing,want))return -1;
+        limit=Math.min(limit,want.getMaxStackSize()-existing.getCount());
+        if(limit<=0)return -1;
         long now=level.getGameTime();
         if(aisle!=null&&now<recheck&&!c.walk(aisle,c.workSpeed(1.2)))return 0;
         var rack=source(level,home.hall(),want);
         if(rack==null){aisle=null;opening=null;return -1;}
         if(!ready(home,level,c,rack,now))return 0;
-        int slot=nextSlot(home.upgrades);
-        if(slot<0)return -1;
-        limit=Math.min(limit,want.getMaxStackSize());
+
         int count=0;
         for(var half:racks(level,home.hall())){
             if(!half.pair.equals(rack.pair))continue;
@@ -171,7 +178,7 @@ final class Cargo {
                 if(stack.isEmpty()||!ItemStack.isSameItemSameComponents(stack,want))continue;
                 var removed=half.chest.removeItem(i,limit-count);
                 if(removed.isEmpty())continue;
-                if(count==0)pack.setItem(slot,removed);
+                if(pack.getItem(slot).isEmpty())pack.setItem(slot,removed);
                 else pack.getItem(slot).grow(removed.getCount());
                 count+=removed.getCount();
                 half.chest.setChanged();

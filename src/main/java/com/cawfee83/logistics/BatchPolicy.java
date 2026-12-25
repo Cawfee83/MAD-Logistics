@@ -1,17 +1,31 @@
 package com.cawfee83.logistics;
 
-/** Thresholds apply to physical units after converting alternative credits.
- * Never inflate a shortage to meet a threshold. */
+/** Apply after converting alternatives to physical items. The paper keeps
+ * its actual deficit so a fulfilled or cancelled need stays closed. */
 final class BatchPolicy {
     static final long WAIT=2400; // two minutes of server ticks
-    // A deadline unlocks the last two choices. It never lowers the
-    // threshold used for comparing a rack with a better supplier.
-    static int target(int stack,int need,boolean tool){
-        if(need<=0)return 0;
-        return tool?1:Math.min(need,(stack+1)/2);
+    static int target(int stack,int need,boolean exact){
+        return need<=0?0:exact?1:Math.max(1,(stack+1)/2);
+    }
+    static int quantity(int stack,int need,boolean exact){
+        return Math.max(need,target(stack,need,exact));
+    }
+    // Split 65 items as 33 + 32 instead of 64 followed by another 32.
+    static int portion(int stack,int need,boolean exact){
+        int n=quantity(stack,need,exact);
+        int floor=target(stack,need,exact);
+        if(n>stack&&n-stack<floor&&n>=2*floor)return n-floor;
+        return Math.min(stack,n);
+    }
+    static int fit(int stack,int need,int room,boolean exact){
+        int floor=target(stack,need,exact);
+        int count=Math.min(room,quantity(stack,need,exact));
+        if(count<floor)return 0;
+        if(count<need&&need-count<floor&&need>=2*floor)return need-floor;
+        return count;
     }
     static boolean allowSmall(boolean manual,long now,long deadline){
-        return manual||now>=deadline;
+        return manual;
     }
     static int priority(boolean rack,int units,int target,boolean allowSmall){
         if(units<=0||target<=0)return 0;

@@ -36,11 +36,17 @@ final class OrderNote {
         lines.add(new OrderNote("",count,List.of(item),new int[]{1},new int[]{0}));
         return true;
     }
-    boolean exact(ItemStack sample){
-        if(key.isBlank())return true;
-        for(var line:lines)if(line.index(sample)>=0)
-            return line.options.stream().anyMatch(s->s.getMaxStackSize()==1);
-        return false;
+    // Use the root's ownership for every child row, and the actual option's
+    // stack size. A pickaxe alternative must not exempt a stack of ingots.
+    boolean exact(ItemStack sample){return key.isBlank()||sample.getMaxStackSize()==1;}
+    int minimum(ItemStack sample){
+        return BatchPolicy.target(sample.getMaxStackSize(),wanted(sample),exact(sample));
+    }
+    int batch(ItemStack sample){
+        return BatchPolicy.quantity(sample.getMaxStackSize(),wanted(sample),exact(sample));
+    }
+    int portion(ItemStack sample){
+        return BatchPolicy.portion(sample.getMaxStackSize(),wanted(sample),exact(sample));
     }
     boolean smallRefill(){
         if(key.isBlank())return false;

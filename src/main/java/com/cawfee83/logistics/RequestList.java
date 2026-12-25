@@ -61,12 +61,24 @@ final class RequestList {
         if(index<0||index>=rows.size())return ItemStack.EMPTY;
         var row=rows.get(index);
         var line=row.line();
+        int packed=row.packed(),reserved=row.reserved();
         CompoundTag t;
         if(line==null)t=new CompoundTag();
         else{
             // Serialize just this line. The first line of a shopping list owns its siblings.
-            var single=new OrderNote(line.key,line.total,line.options,line.value,line.keep);
-            single.remaining=line.remaining;
+            int amount=line.remaining;
+            // Keep weighted credits intact. For ordinary rows show the actual
+            // dispatch quantity, including children on an automatic paper.
+            if(!row.manual()&&Arrays.stream(line.value).allMatch(v->v==1)
+                &&Arrays.stream(line.keep).allMatch(v->v==0)
+                &&line.options.stream().allMatch(s->s.getMaxStackSize()==line.options.getFirst().getMaxStackSize()))
+                amount=BatchPolicy.quantity(line.options.getFirst().getMaxStackSize(),amount,false);
+            var single=new OrderNote(line.key,line.total-line.remaining+amount,line.options,line.value,line.keep);
+            single.remaining=amount;
+            if(amount!=line.remaining){
+                if(packed==line.remaining)packed=amount;
+                if(reserved==line.remaining)reserved=amount;
+            }
             t=single.save(level.registryAccess());
         }
         t.putLong("Box",row.box().asLong());
@@ -76,8 +88,8 @@ final class RequestList {
         t.putString("Crew",row.people());
         t.putString("Supplier",row.supplier());
         t.putInt("Phase",row.phase());
-        t.putInt("Packed",row.packed());
-        t.putInt("Reserved",row.reserved());
+        t.putInt("Packed",packed);
+        t.putInt("Reserved",reserved);
         var stack=new ItemStack(Items.PAPER);
         stack.set(DataComponents.CUSTOM_DATA,CustomData.of(t));
         return stack;

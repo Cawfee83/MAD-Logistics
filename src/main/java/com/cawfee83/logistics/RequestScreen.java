@@ -44,6 +44,9 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         if(notes[i]==null)return "Mailbox";
         return (tag.getBoolean("Manual")?"Player order for ":"Requested by ")+tag.getString("Site");
     }
+    private static int quantity(OrderNote row,int k,boolean manual){
+        return BatchPolicy.quantity(row.options.get(k).getMaxStackSize(),row.need(k),manual);
+    }
     private void requests(GuiGraphics g){
         if(menu.papers()==0){
             g.drawCenteredString(font,"No active requests",150,104,GREEN);
@@ -80,7 +83,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             boolean pigment=note.options.size()>1&&sample.getItem() instanceof net.minecraft.world.item.DyeItem;
             boolean choices=!compost&&!pigment&&note.options.size()>1;
             String item=pigment?sample.getHoverName().getString()+(note.options.size()==2?" or "+note.options.get(1).getHoverName().getString():" or alternatives")
-                :compost?note.total+" compost points":choices?note.need(0)+" × "+sample.getHoverName().getString()+" or alternatives"
+                :compost?note.total+" compost points":choices?quantity(note,0,t.getBoolean("Manual"))+" × "+sample.getHoverName().getString()+" or alternatives"
                 :note.total+" × "+sample.getHoverName().getString();
             String amount=choices?"":note.remaining+(pigment?" batches left":compost?" pts outstanding":" outstanding");
             label(g,fit(item,Math.max(14,240-font.width(amount))),39,y+16,INK);
@@ -135,7 +138,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         if(pigment)lines.add(Component.literal("Choose from the listed dye or mixing supplies").withStyle(net.minecraft.ChatFormatting.AQUA));
         if(compost)lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
         for(int k=offset;k<Math.min(offset+4,n.options.size());k++)
-            lines.add(Component.literal((k>0?"or ":"")+n.need(k)+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
+            lines.add(Component.literal((k>0?"or ":"")+quantity(n,k,t.getBoolean("Manual"))+" × ").append(n.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(n.options.size()>4)lines.add(Component.literal("Scroll for more • "+(offset/4+1)+"/"+((n.options.size()+3)/4)).withStyle(net.minecraft.ChatFormatting.AQUA));
         return lines;
     }

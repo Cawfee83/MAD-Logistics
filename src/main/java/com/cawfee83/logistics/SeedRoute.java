@@ -112,7 +112,7 @@ public final class SeedRoute {
             ||!r.ticket.equals(target.tickets[r.line])||target.notes[r.line]==null){
             r.release();p.refresh();return 0;
         }
-        r.count=Math.min(r.count,target.notes[r.line].wanted(new ItemStack(r.product)));
+        r.count=Math.min(r.count,target.notes[r.line].batch(new ItemStack(r.product)));
         if(r.count<=0){r.release();p.refresh();return 0;}
         int waiting=r.waiting(p);
         for(int i=0;i<p.out.getContainerSize();i++)if(p.out.getItem(i).isEmpty()){
