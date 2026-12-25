@@ -124,6 +124,7 @@ final class Warehouse extends Block implements EntityBlock {
                 tag.putLong("HallSite",planned.root().asLong());
                 tag.putInt("HallTurn",planned.rotation().ordinal());
             }
+            if(refund)tag.putBoolean("HallRefund",true);
             if(!kit.empty())tag.put("HallKit",kit.save(r));
             if(owner!=null)tag.putUUID("Builder",owner);
         }
@@ -136,7 +137,7 @@ final class Warehouse extends Block implements EntityBlock {
             initialRotation=tag.getInt("InitialRotation")&3;
             planned=!built&&tag.contains("HallSite")?new Hall(BlockPos.of(tag.getLong("HallSite")),Rotation.values()[tag.getInt("HallTurn")&3]):null;
             kit.load(tag.getList("HallKit",Tag.TAG_COMPOUND),r);
-            refund=!built&&planned==null&&!kit.empty();
+            refund=!built&&planned==null&&(!kit.empty()||tag.getBoolean("HallRefund"));
             owner=tag.hasUUID("Builder")?tag.getUUID("Builder"):null;
         }
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
@@ -171,7 +172,7 @@ final class Warehouse extends Block implements EntityBlock {
         return super.playerWillDestroy(level,pos,state,player);
     }
     static String change(ServerPlayer player,Record data,Hall h,Hall initial,boolean checkOnly){
-        if(!data.built&&(data.planned==null||!data.planned.equals(h)||data.refund||!checkOnly&&!data.kit.complete()))
+        if(!data.built&&(data.planned==null||!data.planned.equals(h)||data.refund||!checkOnly&&!player.isCreative()&&!data.kit.complete()))
             return "Finish the construction kit first";
         var l=player.serverLevel();
         var plan=data.built&&!data.raisedStairs?h.legacyPlacement(initial):h.placement(initial);var marks=initial.marks();
@@ -240,7 +241,7 @@ final class Warehouse extends Block implements EntityBlock {
         if(source.equals(destination))plan.put(source,before.get(source));
         else {var tail=plan.remove(source);plan.put(source,tail);}
         for(var e:plan.entrySet()){
-            if(!e.getValue().isAir()&&!before.get(e.getKey()).equals(e.getValue())
+            if(!checkOnly&&!e.getValue().isAir()&&!before.get(e.getKey()).equals(e.getValue())
                 &&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(e.getKey()),entity->!undo||!Arrays.asList(data.crew.workers).contains(entity)).isEmpty())
                 return "Move clear of "+e.getKey().toShortString();
         }
@@ -328,7 +329,7 @@ final class Warehouse extends Block implements EntityBlock {
             String msg;
             boolean canBuild=p.mayBuild()&&!p.isSpectator()&&p.isAlive()&&l.mayInteract(p,pos);
             if(!data.built&&canBuild&&(data.planned!=null||data.refund)){
-                if(data.allowed(p))HallConstruction.open(sp,data);
+                if(data.allowed(p))HallConstruction.interact(sp,data);
                 else p.displayClientMessage(Component.literal("Only the builder can manage this plan"),true);
                 return InteractionResult.SUCCESS;
             }

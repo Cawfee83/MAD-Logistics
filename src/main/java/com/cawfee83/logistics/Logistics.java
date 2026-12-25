@@ -61,7 +61,8 @@ public final class Logistics {
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mad_core","corner_foundation")));
                 o.accept(KIT.get());o.accept(PACK.get());o.accept(MAIL_ITEM.get());}).build());
     }
-    public Logistics(IEventBus bus){
+    public Logistics(IEventBus bus) {
+        HallConstruction.registerSites();
         com.cawfee83.mad_core.logistics.WorkerOrders.install(WorkerMail::review);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ItemHints::append);
         bus.addListener(Placement::register);

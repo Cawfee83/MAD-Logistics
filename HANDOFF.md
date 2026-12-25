@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**Construction sites • Neo Testing.** Build Core 0.1.28 first, then Farming 0.7.159, Mining 0.7.48 and Logistics 0.1.81 together. Accept a plan up to 16 blocks from its foundation despite obstructions. The owner's visible site shows blockers and a footprint after acceptance. Check entities at Build. Reposition keeps actual contributions and Esc leaves the previous plan in place. No Cancel button. Withdraw by stack, half or Shift-click a row. Only sneak-use an empty pending controller to pick it up. Existing standalone and completed building controls stay separate. The D.Y.E. machine has no corner kit.
+
+Java source parsing and isolated stack transfer checks with stand-ins passed. Workshop compilation and in-game testing pending. In Survival save over a buried block, load mixed wood, toggle outlines, reposition, then check pickup refusal before emptying the kit and recovering the controller once.
+
+### Earlier testing
+
 **0.1.80 • Neo Testing.** Apply the half-stack minimum to the delivery across all automated buildings. Reserve matching rack fragments and up to four supplier shares together before sending a courier. Release the route on failure and return physical cargo normally. Keep 32/64 and 8/16 strict even after timeout, tools single and player papers exact. Core 0.1.27, Farming 0.7.158 and Mining 0.7.47 unchanged. Isolated Java 21 checks with stand-ins passed for split routes, missing stock, inbox capacity and delivery. Workshop build and live test pending. Test a chicken keeper with 20 warehouse seeds and 11 surplus at the farmer, then add one surplus seed and expect a single delivery of 32.
 
 ### Earlier build

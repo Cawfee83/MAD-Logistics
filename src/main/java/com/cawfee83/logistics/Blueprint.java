@@ -23,10 +23,9 @@ public final class Blueprint {
     private static UUID token;
     private static Hall initial,hall;
     private static Map<BlockPos,BlockState> cells=Map.of();
-    private static final List<BlockPos> blocked=new ArrayList<>();
     private static int opacity=55,ticks,nextConfirm;
     private static boolean cut;
-    private static void close(){token=null;level=null;cells=Map.of();blocked.clear();}
+    private static void close(){if(initial!=null)com.cawfee83.mad_core.construction.SiteOverlay.preview(initial.root(),false);token=null;level=null;cells=Map.of();}
     static void receive(UUID id,BlockPos p,boolean done,Hall saved){
         if(done){if(id.equals(token))close();return;}
         var mc=Minecraft.getInstance();
@@ -34,24 +33,12 @@ public final class Blueprint {
         var source=Hall.find(mc.level,p);
         if(source==null)return;
         initial=source;level=mc.level;token=id;cut=false;ticks=nextConfirm=0;
-        refresh(saved==null?initial:saved);
+        com.cawfee83.mad_core.construction.SiteOverlay.preview(p,true);
+        refresh(saved==null||saved.root().distSqr(p)>256?initial:saved);
     }
     private static void refresh(Hall next){
-        if(next.root().distSqr(initial.root())>1024)return;
-        hall=next;cells=hall.plan();scan();
-    }
-    private static void scan(){
-        blocked.clear();
-        var marks=initial.marks();
-        for(var p:cells.keySet()){
-            if(p.equals(initial.root())||marks.contains(p))continue;
-            if(!level.hasChunkAt(p)||level.isOutsideBuildHeight(p)||!level.getWorldBorder().isWithinBounds(p)){
-                blocked.add(p);continue;
-            }
-            var state=level.getBlockState(p);
-            if(p.equals(hall.power())&&state.is(Blocks.REDSTONE_BLOCK))continue;
-            if(!Warehouse.clear(level,p,state,p.getY()-hall.root().getY())||level.getBlockEntity(p)!=null)blocked.add(p);
-        }
+        if(next.root().distSqr(initial.root())>256)return;
+        hall=next;cells=hall.plan();
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(token==null)return;
@@ -59,7 +46,6 @@ public final class Blueprint {
         if(mc.level!=level||mc.player==null||!mc.player.isAlive()||!mc.player.mayBuild()||mc.player.isSpectator()||++ticks>=12000
             ||mc.player.distanceToSqr(Vec3.atCenterOf(initial.root()))>4096
             ||!level.getBlockState(initial.root()).is(Logistics.CONTROL.get())){close();return;}
-        if(ticks%10==0)scan();
     }
     @SubscribeEvent public static void pause(ScreenEvent.Opening event){
         if(token!=null&&event.getNewScreen() instanceof net.minecraft.client.gui.screens.PauseScreen){
@@ -103,7 +89,7 @@ public final class Blueprint {
         var g=event.getGuiGraphics();
         String[] lines={"Distribution Hall   "+hall.rotation().rotate(Direction.NORTH).getName(),
             "14×17  •  Basement 5 deep","XYZ  "+hall.root().subtract(initial.root()).toShortString()+"  Home Reset",
-            blocked.isEmpty()?"Clear footprint":"Blocked "+blocked.size()+" • "+blocked.getFirst().toShortString(),
+            "Range 16 • Check site after saving",
             "Arrows  Move  •  ↑ "+mc.player.getDirection().getName(),"Num +/- or PgUp/Dn  Height","Shift  5 blocks",
             "R/Shift+R Turn  H "+(cut?"Roof on":"Roof off"),"- / =  Opacity  "+opacity+"%","Enter  Save plan    Esc  Back"};
         g.pose().pushPose();
@@ -111,7 +97,7 @@ public final class Blueprint {
         g.pose().scale(scale,scale,1);
         outline(g,6,6,198,110,8,EDGE,BACK);rounded(g,10,20,190,82,5,PANEL);
         for(int i=0;i<lines.length;i++)g.drawString(mc.font,lines[i],13,11+i*10,
-            i==0||i==9?GOLD:i==3?(blocked.isEmpty()?GREEN:RED):i==2?MUTED:TEXT,false);
+            i==0||i==9?GOLD:i==2?MUTED:TEXT,false);
         g.pose().popPose();
     }
     @SubscribeEvent public static void render(RenderLevelStageEvent event){
@@ -133,7 +119,6 @@ public final class Blueprint {
         }
         buffers.endBatch(type);
         var lines=buffers.getBuffer(RenderType.lines());
-        for(var p:blocked)LevelRenderer.renderLineBox(pose,lines,new AABB(p).inflate(.015),1,.1f,.1f,1);
         LevelRenderer.renderLineBox(pose,lines,new AABB(hall.controller()).inflate(.02),.1f,.95f,1,1);
         pose.popPose();buffers.endBatch(RenderType.lines());
     }
