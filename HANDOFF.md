@@ -2,6 +2,16 @@
 
 ## Resume here
 
+**Testing 0.1.85 • Craft the warehouse controller with a repeater**
+
+Updated warehouse controller and crafting guide. Courier routing unchanged.
+
+**Checks.** Java 21 syntax parse across the workspace and all ten controller recipe substitutions passed. No Gradle build or in-game verification of this revision here.
+
+**Next.** Craft the controller using a repeater, corner foundation and hopper.
+
+### Prior release notes
+
 **CurseForge preparation • NeoForge 1.21.1.** See RELEASE_NOTES.md. Core 0.1.36, Farming 0.7.162, Mining 0.7.51 and Logistics 0.1.84 (first public beta). Code snapshot 60fbd0cd63 on `main`. Utilities unchanged. No upload or publication.
 
 **In game.** Player confirmed cyan guides through water, stopping above a tunnel and returning after a block was removed. Exact installed builds unverified.
