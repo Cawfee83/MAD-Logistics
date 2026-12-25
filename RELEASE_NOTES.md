@@ -1,18 +1,16 @@
-# MAD: Logistics 0.1.80 • First public beta
+# MAD: Logistics 0.1.84
 
 Minecraft 1.21.1 • NeoForge • Java 21
 
-Build a warehouse and put couriers to work. They collect requests from Village Mailboxes, check warehouse stock first and can collect surplus from other workers. Watch the request board as couriers combine stops and carry supplies back to the workers who need them. Automatic orders adjust when needs change. Your handwritten requests stay put.
+**Requires MAD: Core 0.1.36 or newer in the 0.1.x series on both client and server.**
 
-Automatic deliveries require at least half a stack of the chosen item, even for a small shortage. Couriers can combine warehouse stock with surplus from up to four workers in one delivery. For example, 20 wheat seeds from storage and 12 from a farmer make one batch of 32. Couriers wait if stock or inbox space is insufficient. Tools travel individually and handwritten orders keep the quantity you choose.
+**First public beta**
 
-Requires MAD: Core. Use 0.1.27 with this release on both client and server. MAD: Farming and MAD: Mining add worker requests. No Refined Storage network is needed.
+Build a warehouse and watch couriers deliver supplies between your MAD workplaces. Place Village Mailboxes in workers’ Home zones, stock the warehouse racks and follow each order on the Request Board.
 
-## Your first delivery
+- Couriers check the warehouse first and can collect surplus from multiple workers on the same trip.
+- Automatic deliveries need at least half a stack of the chosen supply. For example, 20 wheat seeds from the warehouse and 12 from a farmer make one delivery of 32. Tools travel individually.
+- Worker orders adjust when needs change. Handwritten requests keep the quantity you choose.
+- Move the warehouse preview up to 32 blocks, print a shopping list and check the suggested supports under the basement. Dismantling returns your kit and foundations directly to you.
 
-1. Craft a Warehouse Controller with a Corner Foundation, a comparator and a hopper in any arrangement. Place the controller and three more Corner Foundations at the corners of a 5×5 square.
-2. Sneak and right-click the controller with an empty hand. Position the preview and press Enter. Supply 48 logs, 96 planks, 64 cobblestone, 16 glass, 8 iron ingots and 12 wool in the construction kit.
-3. Put a redstone block under the finished controller. Place double chests facing the rack aisles. Check the courier station for a backpack.
-4. Place a Village Mailbox in a powered worker’s Home zone with room in front. Stock the warehouse with something the worker needs. During work hours, watch for the blue pickup flame and check the request board.
-
-To dismantle, unload cargo, remove player storage and follow the controller prompts. Sneak and right-click twice, then collect materials at the original controller.
+MAD: Farming and MAD: Mining add worker requests. Couriers work without Refined Storage.

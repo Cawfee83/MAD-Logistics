@@ -2,6 +2,16 @@
 
 ## Resume here
 
+**CurseForge preparation • NeoForge 1.21.1.** See RELEASE_NOTES.md. Core 0.1.36, Farming 0.7.162, Mining 0.7.51 and Logistics 0.1.84 (first public beta). Code snapshot 60fbd0cd63 on `main`. Utilities unchanged. No upload or publication.
+
+**In game.** Player confirmed cyan guides through water, stopping above a tunnel and returning after a block was removed. Exact installed builds unverified.
+
+**Checks.** Gradle versions and dependency declarations reviewed. No compiled release files or live end-to-end refund and delivery verification here.
+
+**Next.** Build the four together in Workshop for Neo Testing and Release. Verify two remote teardowns leave a third kit intact and a courier combines 20 warehouse seeds with 12 farm seeds before publishing Core first.
+
+### Previous candidate
+
 **Neo Testing • direct prefab refunds.** Build Core 0.1.36 first, Farming 0.7.162, Logistics 0.1.84 and Mining 0.7.51. On successful dismantle, return one controller, three corners and deposited stacks directly to the player with vanilla inventory overflow handling. No replacement controller or corner writes at the staging square. Existing terrain records still apply to the footprint. Old Warehouse marker entries are excluded from restoration. Preserve pending kit pickup rules.
 
 **Checks.** Java syntax parsed. Isolated kit test with stub inventory passed in both teardown orders with different capacities, mixed variants and an empty creative kit. Source checks passed. No full NeoForge build or in-game results yet.

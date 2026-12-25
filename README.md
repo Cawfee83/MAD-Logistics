@@ -1,4 +1,4 @@
-# MAD: Logistics 0.1.80 • First public beta
+# MAD: Logistics 0.1.84 • First public beta
 
 Minecraft 1.21.1 • NeoForge • Java 21
 
@@ -6,7 +6,7 @@ Build a warehouse and put couriers to work. They collect requests from Village M
 
 Automatic deliveries require at least half a stack of the chosen item, even for a small shortage. Couriers can combine warehouse stock with surplus from up to four workers in one delivery. For example, 20 wheat seeds from storage and 12 from a farmer make one batch of 32. Couriers wait if stock or inbox space is insufficient. Tools travel individually and handwritten orders keep the quantity you choose.
 
-Requires MAD: Core. Use 0.1.27 with this release on both client and server. MAD: Farming and MAD: Mining add worker requests. No Refined Storage network is needed.
+Requires MAD: Core. Use 0.1.36 with this release on both client and server. MAD: Farming and MAD: Mining add worker requests. No Refined Storage network is needed.
 
 ## Your first delivery
 
@@ -15,7 +15,7 @@ Requires MAD: Core. Use 0.1.27 with this release on both client and server. MAD:
 3. Put a redstone block under the finished controller. Place double chests facing the rack aisles. Check the courier station for a backpack.
 4. Place a Village Mailbox in a powered worker’s Home zone with room in front. Stock the warehouse with something the worker needs. During work hours, watch for the blue pickup flame and check the request board.
 
-To dismantle, unload cargo, remove player storage and follow the controller prompts. Sneak and right-click twice, then collect materials at the original controller.
+To dismantle, unload cargo, remove player storage and follow the controller prompts. Sneak and right-click twice. The controller, three Corner Foundations and deposited materials return to you. Overflow drops nearby.
 
 ## Development
 
