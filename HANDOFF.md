@@ -2,6 +2,14 @@
 
 ## Resume here
 
+**Neo Testing • direct prefab refunds.** Build Core 0.1.36 first, Farming 0.7.162, Logistics 0.1.84 and Mining 0.7.51. On successful dismantle, return one controller, three corners and deposited stacks directly to the player with vanilla inventory overflow handling. No replacement controller or corner writes at the staging square. Existing terrain records still apply to the footprint. Old Warehouse marker entries are excluded from restoration. Preserve pending kit pickup rules.
+
+**Checks.** Java syntax parsed. Isolated kit test with stub inventory passed in both teardown orders with different capacities, mixed variants and an empty creative kit. Source checks passed. No full NeoForge build or in-game results yet.
+
+**Next.** Reuse a 5×5 square for two remote builds. Place a third partial kit there. Dismantle the first two in reverse with a full inventory. Check overflow, original ground, upgrades, unchanged third kit and no second refund. Repeat on existing saves including Warehouse and the Fishing Lodge.
+
+### Previous build
+
 **Neo Testing • support guides and placement range.** Build Core 0.1.35 first, then Farming 0.7.161, Mining 0.7.50 and Logistics 0.1.83. Update both sides. The site packet changed. Use the shared 32-block radius for movement, saved plans and server acceptance. After saving, the kit shows a suggested count and an independent Supports toggle. Cyan columns scan down at most 16 blocks from foundation cells (Warehouse basement included, Fishing Lodge only below the eight planned pile ends). No changes to construction costs, terrain or existing required support checks.
 
 **Checks.** Java syntax parsed. Isolated stub checks passed for terrain, shrinking gaps, depth cap, basement and fishing pile ends. No full NeoForge build or in-game report yet.

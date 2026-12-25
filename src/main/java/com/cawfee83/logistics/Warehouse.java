@@ -175,7 +175,9 @@ final class Warehouse extends Block implements EntityBlock {
         if(!data.built&&(data.planned==null||!data.planned.equals(h)||data.refund||!checkOnly&&!player.isCreative()&&!data.kit.complete()))
             return "Finish the construction kit first";
         var l=player.serverLevel();
-        var plan=data.built&&!data.raisedStairs?h.legacyPlacement(initial):h.placement(initial);var marks=initial.marks();
+        // On teardown enumerate only the actual hall, never the remote staging square.
+        var plan=data.built?(data.raisedStairs?h.plan():h.legacyPlacement(h)):h.placement(initial);
+        var marks=initial.marks();
         var before=new LinkedHashMap<BlockPos,BlockState>();
         var saved=new ListTag();
         boolean undo=data.built;
@@ -183,7 +185,9 @@ final class Warehouse extends Block implements EntityBlock {
         if(undo&&!data.crew.prepareRemoval(data))return "Couriers recalled • wait for packs, remove extras and retry";
         var protection=undo?HallProtection.get(l):null;
         BlockPos source=data.getBlockPos();
-        BlockPos destination=undo?initial.root():h.controller();
+        BlockPos destination=h.controller();
+        if(data.isRemoved()||l.getBlockEntity(source)!=data||!plan.containsKey(source)||undo&&!source.equals(destination))
+            return "Check the warehouse controller";
         if(!l.mayInteract(player,source))return "No access to controller";
         for(var e:plan.entrySet()){
             var p=e.getKey();
@@ -196,8 +200,6 @@ final class Warehouse extends Block implements EntityBlock {
                 continue;
             }
             if(p.equals(h.power())&&current.is(REDSTONE_BLOCK)){
-                if(undo&&(p.equals(destination)||marks.contains(p)))
-                    return "Remove the redstone block before restoring the foundations";
                 if(!undo&&!checkOnly){
                     var entry=NbtUtils.writeBlockState(current);
                     entry.putLong("At",p.asLong());saved.add(entry);
@@ -227,6 +229,8 @@ final class Warehouse extends Block implements EntityBlock {
             plan.replaceAll((p,s)->AIR.defaultBlockState());
             for(int i=0;i<data.original.size();i++){
                 var t=data.original.getCompound(i);var p=BlockPos.of(t.getLong("At"));
+                // Old journals include the three temporary foundations. They are refunded as items.
+                if(marks.contains(p))continue;
                 if(!plan.containsKey(p))return "Invalid foundation record";
                 plan.put(p,NbtUtils.readBlockState(l.registryAccess().lookupOrThrow(Registries.BLOCK),t));
             }
@@ -237,8 +241,8 @@ final class Warehouse extends Block implements EntityBlock {
         if(!undo)plan.put(h.power(),AIR.defaultBlockState());
         if(before.get(h.power()).is(REDSTONE_BLOCK))plan.put(h.power(),before.get(h.power()));
         // Create the replacement before touching the source so rollback preserves its journal.
-        plan.put(destination,CONTROL.get().defaultBlockState());
-        if(source.equals(destination))plan.put(source,before.get(source));
+        if(!undo)plan.put(destination,CONTROL.get().defaultBlockState());
+        if(!undo&&source.equals(destination))plan.put(source,before.get(source));
         else {var tail=plan.remove(source);plan.put(source,tail);}
         for(var e:plan.entrySet()){
             if(!checkOnly&&!e.getValue().isAir()&&!before.get(e.getKey()).equals(e.getValue())
@@ -270,7 +274,11 @@ final class Warehouse extends Block implements EntityBlock {
         if(checkOnly)return null;
         var drops=PrefabTerrain.prepare(l,player,before.keySet(),undo);
         var sourceState=data.saveWithoutMetadata(l.registryAccess());
-        if(undo)data.crew.clear();
+        int upgrades=data.upgrades;
+        if(undo){
+            data.crew.clear();
+            data.upgrades=0; // onRemove must not also drop the refunded upgrades
+        }
         // Suppress shape updates until both halves of each bed and door exist.
         int flags=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS;
         var touched=new ArrayList<BlockPos>();
@@ -286,43 +294,44 @@ final class Warehouse extends Block implements EntityBlock {
             var p=e.getKey();
             if(before.get(p).equals(e.getValue()))continue;
             touched.add(p);
-            if(!l.setBlock(p,e.getValue(),flags)||p.equals(destination)&&!(l.getBlockEntity(p) instanceof Record)){
+            if(!l.setBlock(p,e.getValue(),flags)||!undo&&p.equals(destination)&&!(l.getBlockEntity(p) instanceof Record)){
                 rollback.run();
                 return "Placement failed at "+p.toShortString();
             }
         }
-        Record result=(Record)l.getBlockEntity(destination);
-        if(!undo){
-            for(var sign:signs){
-                var frame=new ItemFrame(l,sign.pos(),h.rotation().rotate(Direction.NORTH));
-                frame.setInvulnerable(true);
-                frame.setItem(new ItemStack(sign.icon()),false);
-                if(!frame.survives()||!l.addFreshEntity(frame)){
-                    rollback.run();
-                    return "Could not hang frame at "+sign.pos().toShortString();
-                }
-                added.add(frame);
-            }
-            for(int i=0;i<signs.size();i++)result.getPersistentData().putUUID(signs.get(i).key(),added.get(i).getUUID());
-        }else{
+        if(undo){
             originals.forEach(ItemFrame::discard);
-            for(var sign:signs)result.getPersistentData().remove(sign.key());
+            protection.remove(source);
+            data.kit.refundBuilding(player.getInventory(),new ItemStack(KIT.get()));
+            if(upgrades>0)player.getInventory().placeItemBackInInventory(new ItemStack(speedItem(),upgrades));
+            drops.run();
+            return "Hall dismantled • Kit and foundations returned";
         }
-        if(undo&&result.upgrades>0){popResource(l,destination,new ItemStack(speedItem(),result.upgrades));result.upgrades=0;}
-        result.rearRail=!undo&&h.rearRail();
-        result.raisedController=!undo&&h.raisedController();result.raisedStairs=!undo;result.original=saved;result.built=!undo;result.until=0;
-        result.facing=h.rotation().ordinal();result.origin=undo?null:initial.root();
+        Record result=(Record)l.getBlockEntity(destination);
+        for(var sign:signs){
+            var frame=new ItemFrame(l,sign.pos(),h.rotation().rotate(Direction.NORTH));
+            frame.setInvulnerable(true);
+            frame.setItem(new ItemStack(sign.icon()),false);
+            if(!frame.survives()||!l.addFreshEntity(frame)){
+                rollback.run();
+                return "Could not hang frame at "+sign.pos().toShortString();
+            }
+            added.add(frame);
+        }
+        for(int i=0;i<signs.size();i++)result.getPersistentData().putUUID(signs.get(i).key(),added.get(i).getUUID());
+        result.rearRail=h.rearRail();
+        result.raisedController=h.raisedController();result.raisedStairs=true;result.original=saved;result.built=true;result.until=0;
+        result.facing=h.rotation().ordinal();result.origin=initial.root();
         result.initialRotation=initial.rotation().ordinal();
         result.kit=data.kit;
         result.planned=null;
         result.revision++;
-        result.refund=undo&&!result.kit.empty();
-        result.owner=undo?(result.refund?data.owner:null):player.getUUID();
-        if(undo)HallProtection.get(l).remove(source);
-        else HallProtection.get(l).index(h,false);
+        result.refund=false;
+        result.owner=player.getUUID();
+        HallProtection.get(l).index(h,false);
         result.sync();
         drops.run();
-        return undo?(result.refund?"Hall dismantled • Collect materials at original controller":"Hall dismantled"):"Distribution Hall • Place double chests facing the aisle";
+        return "Distribution Hall • Place double chests facing the aisle";
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
         if(p instanceof ServerPlayer sp&&l.getBlockEntity(pos) instanceof Record data){
