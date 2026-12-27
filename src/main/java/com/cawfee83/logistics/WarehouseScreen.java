@@ -77,7 +77,8 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
     private void label(GuiGraphics g,String s,int x,int y,int color){g.drawString(font,s,x,y,color,false);}
     @Override protected void renderLabels(GuiGraphics g,int x,int y){
         int n=menu.value(8),mask=menu.value(9);
-        Dashboard.heading(g,font,Dashboard.Icon.CRATE,title.getString(),menu.value(10)!=0,300);
+        boolean on=menu.value(10)!=0;
+        Dashboard.heading(g,font,Dashboard.Icon.CRATE,title.getString(),on,300);
         Dashboard.footer(g,font,196,"Couriers "+Integer.bitCount(mask)+" / 4","Speed: "+Math.round(Warehouse.rate(menu.value(15))*100)+"%");
         if(page==3){
             int count=menu.value(15);

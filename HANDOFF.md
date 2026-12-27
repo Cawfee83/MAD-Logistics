@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.96 • Restore the warehouse power flag used by the heading and Upgrades hint. Rebuild Logistics before continuing Workshop.
+
+## Previous checkpoint
+
 Testing 0.1.95 • Use Core dashboard in warehouse and summarize courier staffing on Overview. Java syntax verified. Run Workshop and check in game.
 
 ## Previous checkpoint
