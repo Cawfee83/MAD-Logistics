@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.92 • Product-aware supplier selection including outgoing boxes. Ordinary warehouse pickups preserved. Exact compost batches. Pair with Farming 0.7.188 and Mining 0.7.59. Isolated checks passed, Gradle blocked by unavailable ModDev 2.0.107.
+
+## Previous checkpoint
+
 Testing 0.1.91 • Courier route audit. One persisted UUID per paper, exclusive runner and pending-report lock. Only signed requests appear on the board. Take letters at supplier and delivery stops, one bounded return pickup, finish packed routes at dusk, salvage usable batches after supplier failure. Check four couriers, blocked supplier and full inbox in game. Java parsing, isolated ticket/receipt and Sightings checks passed. Gradle check blocked by missing ModDev 2.0.107.
 
 ## Previous checkpoint

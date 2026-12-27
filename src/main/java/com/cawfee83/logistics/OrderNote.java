@@ -38,7 +38,7 @@ final class OrderNote {
     }
     // Use the root's ownership for every child row, and the actual option's
     // stack size. A pickaxe alternative must not exempt a stack of ingots.
-    boolean exact(ItemStack sample){return key.isBlank()||sample.getMaxStackSize()==1;}
+    boolean exact(ItemStack sample){return key.isBlank()||key.equals("compost")||sample.getMaxStackSize()==1;}
     int minimum(ItemStack sample){
         return BatchPolicy.target(sample.getMaxStackSize(),wanted(sample),exact(sample));
     }

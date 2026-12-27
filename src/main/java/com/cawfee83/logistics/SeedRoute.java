@@ -16,6 +16,7 @@ public final class SeedRoute {
         surplus=java.util.Map.copyOf(stock);
         advertised=now+400;
     }
+    boolean allowsExport(Item item){return surplus!=null&&surplus.containsKey(item);}
     int quantity(Item item){return surplus==null?64:surplus.getOrDefault(item,0);}
     private Item crop=Items.WHEAT_SEEDS;
     ItemStack sample(){return reserved.isEmpty()?new ItemStack(product):reserved.copy();}
@@ -47,6 +48,7 @@ public final class SeedRoute {
         Item next=planting.getItem();
         if(next!=Items.WHEAT_SEEDS&&next!=Items.BEETROOT_SEEDS&&next!=Items.POTATO&&next!=Items.CARROT)return ItemStack.EMPTY;
         if(p.seeds.crop!=next){p.seeds.release();p.seeds.crop=next;p.refresh();}
+        p.seeds.advertised=worker.getLevel().getGameTime()+400;
         return letter(worker,address);
     }
     private Item product=Items.WHEAT_SEEDS;
@@ -104,7 +106,7 @@ public final class SeedRoute {
         long now=worker.getLevel().getGameTime();
         if(r.reservedOutbox())return 0;
         if(!worker.getBlockPos().equals(r.farm)){r.release();r.farm=worker.getBlockPos();r.surplus=null;}
-        if(r.surplus==null)r.advertised=now+400;
+
         if(!r.claimed(now)||!r.posted)return 0;
         var level=worker.getLevel();
         if(!level.hasChunkAt(r.destination))return 0;

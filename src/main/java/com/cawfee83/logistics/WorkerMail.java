@@ -40,6 +40,17 @@ public final class WorkerMail {
             ||level.getBlockEntity(worker.getBlockPos())!=worker)return null;
         return MailDirectory.get(level).assigned(worker.getBlockPos());
     }
+    // Evaluate the producer's policy synchronously. Never retain a controller
+    // reference or callback. Zero marks an allowed export already in transit.
+    public static void advertiseProducts(BlockEntity worker,BlockPos address,Map<net.minecraft.world.item.Item,Integer> stock,
+            java.util.function.Predicate<net.minecraft.world.item.Item> product){
+        var post=find(worker);
+        if(post==null||!post.getBlockPos().equals(address))return;
+        var allowed=new java.util.HashMap<>(stock);
+        for(var stack:post.out.getItems())if(!stack.isEmpty()&&product.test(stack.getItem()))
+            allowed.putIfAbsent(stack.getItem(),0);
+        advertiseSurplus(worker,address,allowed);
+    }
     public static void advertiseSurplus(BlockEntity worker,BlockPos address,Map<net.minecraft.world.item.Item,Integer> stock){
         var post=find(worker);
         if(post==null||!post.getBlockPos().equals(address))return;

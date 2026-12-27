@@ -388,10 +388,13 @@ final class SupplyBook {
     }
     private record Offer(Mailbox.Post site,int waiting,int units){}
     private static Offer offer(Mailbox.Post candidate,OrderNote left,ItemStack sample,boolean producer,int limit){
+        // A manual export still travels to the warehouse, but never turns
+        // an ingredient consumer into a direct supplier for that ingredient.
+        if(!producer)return new Offer(candidate,0,0);
         int size=sample.getMaxStackSize();
         int waiting=0;
         for(var stack:candidate.out.getItems())
-            if(ItemStack.isSameItemSameComponents(stack,sample))waiting+=stack.getCount();
+            if(candidate.seeds.allowsExport(sample.getItem())&&ItemStack.isSameItemSameComponents(stack,sample))waiting+=stack.getCount();
         // A few matching items in the producer's outbox can
         // accompany a letter for the balance from local storage.
         int offer=Math.min(waiting,limit);
