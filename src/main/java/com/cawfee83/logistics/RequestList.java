@@ -15,15 +15,17 @@ final class RequestList {
     private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people,String supplier,int reserved,boolean manual){}
     private final List<Row> rows=new ArrayList<>();
     private int papers;
+    private final Set<BlockPos> recorded=new HashSet<>();
+    private static boolean onWall(Row row){return !row.manual()&&row.phase()>=2;}
 
     void read(Warehouse.Record home,ServerLevel level){
-        rows.clear();
+        rows.clear();recorded.clear();
         papers=0;
         home.crew.orders.describe(this,home,level);
         for(var p:MailDirectory.get(level).workplaces(home.getBlockPos())){
             for(int i=0;i<p.notes.length;i++)if(p.ready(i))add(p,i,null,"");
         }
-        rows.sort(Comparator.comparing(Row::box).thenComparingInt(Row::slot));
+        rows.sort(Comparator.comparing(Row::box).thenComparingInt(r->onWall(r)?0:1).thenComparingInt(Row::slot));
     }
     void unavailable(BlockPos pos,int slot){
         papers++;
@@ -35,7 +37,8 @@ final class RequestList {
     void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,List<Mailbox.Post> suppliers,List<ItemStack> holds){
         var note=p.notes[slot];
         if(note==null||note.done())return;
-        papers++;
+        // In-flight reservations retain separate identities behind one wall list.
+        if(note.key.isBlank()||p.phases[slot]<2||recorded.add(p.getBlockPos()))papers++;
         String name=p.assignment;
         String prefix="Assigned to • ";
         if(name.startsWith(prefix))name=name.substring(prefix.length());

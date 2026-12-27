@@ -533,6 +533,35 @@ final class SupplyBook {
         return 0; // normal crew routine returns any real cargo to storage
     }
     // Zero lets the normal crew routine run, including returning any cancelled cargo.
+    // Only the courier's board interaction can combine submitted lists.
+    // Keep a separate delivery ticket if another runner has already committed goods.
+    private void recordPapers(ServerLevel level,int courier){
+        for(var it=orders.iterator();it.hasNext();){
+            var arriving=it.next();
+            if(arriving.messenger!=courier)continue;
+            arriving.messenger=-1;
+            var box=post(level,arriving);
+            if(box==null)continue;
+            box.phase(arriving.slot,2);
+            var extra=box.notes[arriving.slot];
+            if(extra==null||extra.key.isBlank()||box.drafting[arriving.slot])continue;
+            for(var existing:orders){
+                if(existing==arriving||existing.messenger>=0||existing.runner>=0||existing.joined()
+                    ||!existing.held.isEmpty()||!existing.combined.isEmpty()||!existing.box.equals(arriving.box)
+                    ||!existing.id.equals(box.tickets[existing.slot])||box.drafting[existing.slot])continue;
+                var list=box.notes[existing.slot];
+                if(list==null||!list.key.equals(extra.key)||list.lines.size()+extra.lines.size()>256)continue;
+                list.lines.addAll(extra.snapshot().lines);
+                list.revision++;
+                existing.retry=existing.nextSupplier=0;
+                box.write(arriving.slot,null);
+                box.phase(existing.slot,2);
+                it.remove();
+                box.refresh();
+                break;
+            }
+        }
+    }
     int tick(Warehouse.Record home,ServerLevel level,int i,Courier c,int action,List<Mailbox.Post> sites,Sightings board,int[] budget){
         if(c.patrol.collecting()){
             if(c.patrol.pickupLeg(home,c,i,sites,board,budget,action==3))return 21;
@@ -549,11 +578,7 @@ final class SupplyBook {
             for(var other:home.crew.workers)if(other!=null&&other!=c&&other.isAlive()&&other.writing())occupied=true;
             int visit=c.patrol.record(c,home.hall(),i,board,budget,occupied);
             if(visit!=0)return visit;
-            for(var o:orders)if(o.messenger==i){
-                o.messenger=-1;
-                var box=post(level,o);
-                if(box!=null)box.phase(o.slot,2);
-            }
+            recordPapers(level,i);
             home.setChanged();
             RequestBoard.refresh(level,home);
         }else c.patrol.stopWriting(c,home.hall(),i,now);

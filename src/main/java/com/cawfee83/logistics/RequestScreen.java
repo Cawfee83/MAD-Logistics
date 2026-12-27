@@ -50,7 +50,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
     private void requests(GuiGraphics g){
         if(menu.papers()==0){
             g.drawCenteredString(font,"No active requests",150,104,GREEN);
-            g.drawCenteredString(font,"New papers appear here automatically.",150,121,MUTED);
+            g.drawCenteredString(font,"Couriers bring shopping lists here.",150,121,MUTED);
         }
         for(int i=0;i<RequestList.SIZE;i++){
             refreshRow(i);
@@ -96,7 +96,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             label(g,fit(progress+(crew.isBlank()?"":"   • Courier "+crew),246),39,y+28,SECONDARY);
             bar(g,39,y+39,245,2,(double)(note.total-note.remaining)/note.total,0xff3f8663);
         }
-        label(g,menu.papers()+" active paper"+(menu.papers()==1?"":"s")+"   •   Hover for details",10,201,GOLD);
+        label(g,menu.papers()+" active list"+(menu.papers()==1?"":"s")+"   •   Hover for details",10,201,GOLD);
         g.drawCenteredString(font,(menu.page()+1)+"/"+menu.pages(),252,200,TEXT);
     }
     private int hit(double x,double y){

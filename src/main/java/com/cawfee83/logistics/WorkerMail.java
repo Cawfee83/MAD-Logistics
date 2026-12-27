@@ -89,6 +89,7 @@ public final class WorkerMail {
     // A mine sends the current shortfall after local supplies. Each sample's
     // count is its credit (one coal can make four torches). Only a physical
     // visit may add work. Keep the UUID so packed goods remain reservations.
+    public static boolean separatePapers(){return true;}
     public static boolean mineList(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,
                                    int[] amounts,boolean post){
         return updateMine(worker,address,rows,amounts,post,false);
@@ -99,39 +100,71 @@ public final class WorkerMail {
     private static boolean updateMine(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts,boolean post,boolean trim){
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address)||rows.size()!=amounts.length||rows.size()>256)return false;
-        int slot=-1;
-        for(int i=0;i<p.notes.length;i++){
-            if(p.notes[i]!=null&&"mine_supplies".equals(p.notes[i].key)){slot=i;break;}
-            if(slot<0&&!p.drafting[i]&&p.notes[i]==null)slot=i;
-        }
-        if(slot<0)return false;
-        var old=p.notes[slot];
-        OrderNote next=null;
+        var papers=new Papers(p,"mine_supplies");
         var inbox=new OrderReview(p.in.getItems());
         for(int i=0;i<amounts.length;i++){
             var choices=rows.get(i);
             if(choices.isEmpty()||amounts[i]<=0||choices.stream().anyMatch(ItemStack::isEmpty))return false;
-            var line=new OrderNote(next==null?"mine_supplies":"",amounts[i],choices,
+            int slot=papers.slot(choices.getFirst());
+            if(trim!=(slot>=0))continue;
+            var line=new OrderNote("mine_supplies",amounts[i],choices,
                 choices.stream().mapToInt(ItemStack::getCount).toArray(),new int[choices.size()]);
             int cap=Integer.MAX_VALUE;
             if(trim){
-                if(old==null)return false;
-                OrderNote prior=null;
-                for(var row:old.lines)if(row.index(choices.getFirst())==0){prior=row;break;}
-                if(prior==null||prior.remaining==0)continue;
+                var prior=papers.prior(slot,choices.getFirst());
                 cap=(int)Math.min(Integer.MAX_VALUE,(long)prior.need(0)*line.value[0]);
             }
             int live=inbox.apply(line.remaining,line.options,line.value,line.keep);
             line.remaining=WorkerDemand.remaining(cap,live,!trim);
             if(line.done())continue;
-            if(next==null)next=line;else next.lines.add(line);
+            papers.add(slot,line);
         }
-        if((old==null&&p.defer(next))||sameOrder(old,next))return false;
-        if(trim||post){
-            if(old==null)p.write(slot,next);
-            else revise(p,slot,"mine_supplies",next);
+        return trim?papers.trim():papers.submit(post);
+    }
+    // Each slot is a separate trip. Existing papers may shrink, but new lines
+    // only go onto an unused paper when the worker is physically at the box.
+    private static final class Papers {
+        final Mailbox.Post box;
+        final String key;
+        final OrderNote[] retained;
+        int free=-1;
+        OrderNote fresh;
+        Papers(Mailbox.Post box,String key){
+            this.box=box;this.key=key;
+            retained=new OrderNote[box.notes.length];
+            for(int i=0;i<box.notes.length;i++)if(!box.drafting[i]&&box.notes[i]==null){free=i;break;}
         }
-        return true;
+        boolean owns(int i){
+            return !box.drafting[i]&&box.notes[i]!=null&&key.equals(box.notes[i].key);
+        }
+        int slot(ItemStack sample){
+            for(int i=0;i<box.notes.length;i++)if(owns(i)&&prior(i,sample)!=null)return i;
+            return -1;
+        }
+        OrderNote prior(int slot,ItemStack sample){
+            if(slot>=0)for(var line:box.notes[slot].lines)
+                if(line.remaining>0&&line.index(sample)==0)return line;
+            return null;
+        }
+        void add(int slot,OrderNote line){
+            if(slot<0){
+                if(fresh==null)fresh=line;else fresh.lines.add(line);
+            }else if(retained[slot]==null)retained[slot]=line;
+            else retained[slot].lines.add(line);
+        }
+        boolean trim(){
+            boolean changed=false;
+            for(int i=0;i<retained.length;i++)if(owns(i)&&!sameOrder(box.notes[i],retained[i])){
+                revise(box,i,key,retained[i]);changed=true;
+                if(free<0&&box.notes[i]==null)free=i;
+            }
+            return changed;
+        }
+        boolean submit(boolean post){
+            if(free<0||fresh==null||box.defer(fresh))return false;
+            if(post)box.write(free,fresh);
+            return true;
+        }
     }
     static boolean sameOrder(OrderNote a,OrderNote b){
         if(a==null||b==null)return a==b;
@@ -149,17 +182,15 @@ public final class WorkerMail {
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address)||key.isBlank()||items.isEmpty()
             ||items.size()!=quantities.length||items.getFirst().isEmpty()||quantities[0]<=0)return false;
-        int slot=-1;
-        for(int i=0;i<p.notes.length;i++){
-            if(p.notes[i]==null){if(slot<0&&!p.drafting[i])slot=i;}
-            else if(p.notes[i].key.equals(key))return false;
+        var papers=new Papers(p,key);
+        for(int i=0;i<items.size();i++){
+            var item=items.get(i);
+            if(item.isEmpty()||quantities[i]<=0)return false;
+            if(papers.slot(item)>=0)continue;
+            if(papers.fresh==null)papers.fresh=new OrderNote(key,quantities[i],List.of(item),new int[]{1},new int[]{0});
+            else if(!papers.fresh.add(item,quantities[i]))return false;
         }
-        if(slot<0)return false;
-        var note=new OrderNote(key,quantities[0],List.of(items.getFirst()),new int[]{1},new int[]{0});
-        for(int j=1;j<items.size();j++)if(!note.add(items.get(j),quantities[j]))return false;
-        if(p.defer(note))return false;
-        if(post)p.write(slot,note);
-        return true;
+        return papers.submit(post);
     }
     /** A stable need key identifies one of four independent notes, not an item variant. */
     public static boolean requestOrder(BlockEntity worker,BlockPos address,String key,int total,
@@ -282,23 +313,14 @@ public final class WorkerMail {
                                        List<List<ItemStack>> flowers,int[] dyeKeep,boolean post){
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address)||dyes.length!=16||flowers.size()!=16||dyeKeep.length!=16)return false;
-        int slot=-1;
-        for(int i=0;i<p.notes.length;i++){
-            if(p.notes[i]!=null&&"sheep_feed".equals(p.notes[i].key)){slot=i;break;}
-            if(slot<0&&!p.drafting[i]&&p.notes[i]==null)slot=i;
-        }
-        if(slot<0)return false;
-        var old=p.notes[slot];
-        OrderNote next=null;
-        boolean additions=false,changed=false;
-        int retained=0;
+        var papers=new Papers(p,"sheep_feed");
         var inbox=new OrderReview(p.in.getItems());
         // Wheat is always first when present, so existing farmer dispatch still works.
         for(int i=-1;i<16;i++){
             var item=i<0?Items.WHEAT:DyeItem.byColor(DyeColor.byId(i));
             var sample=new ItemStack(item);
-            OrderNote prior=null;
-            if(old!=null)for(var line:old.lines)if(line.index(sample)==0){prior=line;break;}
+            int slot=papers.slot(sample);
+            var prior=papers.prior(slot,sample);
             int left=prior==null?0:prior.remaining;
             int want=i<0?(left>0?wheat:order):dyes[i];
             if(want<=0&&left==0)continue;
@@ -315,31 +337,15 @@ public final class WorkerMail {
             }
             for(int k=1;k<values.length;k++)values[k]=options.get(k).getCount();
             want=inbox.apply(want,options,values,keep);
-            if(prior!=null&&want>0){
-                boolean different=prior.options.size()!=options.size()||!Arrays.equals(prior.keep,keep)
-                    ||!Arrays.equals(prior.value,values);
-                for(int k=0;!different&&k<options.size();k++)different=prior.index(options.get(k))!=k;
-                if(different)changed=true;
-            }
-            if(i<0&&left>0)want=Math.min(left,want);
-            if(want>left){
-                additions=true;
-                want=WorkerDemand.remaining(left,want,post);
-            }
-            if(want!=left)changed=true;
+            if(prior!=null)want=Math.min(left,want);
             if(want<=0)continue;
-            retained++;
             int credit=prior==null?0:Math.min(Integer.MAX_VALUE-want,prior.total-left);
-            var row=new OrderNote(next==null?"sheep_feed":"",want+credit,options,values,keep);
+            var row=new OrderNote("sheep_feed",want+credit,options,values,keep);
             row.remaining=want;
-            if(next==null)next=row;else next.lines.add(row);
+            papers.add(slot,row);
         }
-        if(old==null&&p.defer(next))return false;
-        if(changed||old!=null&&retained!=old.lines.size()){
-            if(old==null){if(post&&next!=null)p.write(slot,next);}
-            else revise(p,slot,"sheep_feed",next);
-        }
-        return additions;
+        papers.trim();
+        return papers.submit(post);
     }
     public static void trimSheepWheat(BlockEntity worker,int deficit){
         trimSeeds(worker,"sheep_feed",net.minecraft.world.item.Items.WHEAT,deficit);
@@ -352,7 +358,7 @@ public final class WorkerMail {
     }
     private static void trimSeeds(BlockEntity worker,String key,net.minecraft.world.item.Item seed,int deficit){
         review(worker,key,item->item==seed?Math.max(0,deficit):
-            item==Items.BONE_MEAL||key.equals("sheep_feed")?-1:0,null);
+            item==Items.BONE_MEAL||key.equals("sheep_feed")||key.equals("cow_feed")?-1:0,null);
     }
     public static boolean waiting(BlockEntity worker){
         var p=find(worker);

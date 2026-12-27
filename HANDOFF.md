@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.89 • Separate shopping lists per visit, skip outstanding lines. Merge idle tickets for the same worker on courier board arrival. Preserve in-flight reservations under a grouped wall listing. Preview and delivery retain distinct phases. Isolated Java routing tests passed. Next verify two couriers delivering to one site in game.
+
+## Previous checkpoint
+
 Testing 0.1.88 • WorkerMail.warehouseStock returns loaded rack totals for the nearest warehouse within 256 blocks, checking owner and excluding both halves of locally linked chests. Optional integration for Farming 0.7.183. Test rack transfers and unloaded chunks.
 
 ## Previous checkpoint
