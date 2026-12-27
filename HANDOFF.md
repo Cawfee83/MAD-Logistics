@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.95 • Use Core dashboard in warehouse and summarize courier staffing on Overview. Java syntax verified. Run Workshop and check in game.
+
+## Previous checkpoint
+
 Testing 0.1.94 • Update legacy SupplyCheck expectations for DeliveryReports, RackLoad and RackCredits. Verify nonempty reports and rack credits through reload and courier retirement. Isolated persistence section passed with stubs, full checkHall still requires Workshop.
 
 ## Previous checkpoint

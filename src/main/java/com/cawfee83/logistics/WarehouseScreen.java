@@ -1,4 +1,5 @@
 package com.cawfee83.logistics;
+import com.cawfee83.mad_core.client.Dashboard;
 import com.cawfee83.mad_core.client.WorkerCard;
 import com.cawfee83.mad_core.client.WorkerPortrait.Look;
 
@@ -16,8 +17,10 @@ import static com.cawfee83.logistics.WarehouseStyle.*;
 @EventBusSubscriber(modid=Logistics.ID,value=Dist.CLIENT)
 public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu>{
     private int page;
+    private final Button[] tabs=new Button[4];
     private Button remove;
     private void updateRemoval(){
+        for(int i=0;i<tabs.length;i++)if(tabs[i]!=null)tabs[i].active=i!=page;
         if(remove!=null){remove.visible=page==3;remove.active=remove.visible&&menu.value(15)>0;}
     }
     @Override protected void containerTick(){super.containerTick();updateRemoval();}
@@ -34,22 +37,11 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         String[] names={"Overview","Storage","Couriers","Upgrades"};
         for(int i=0;i<4;i++){
             int tab=i;
-            addRenderableWidget(new Button(leftPos+8+i*72,topPos+23,68,18,Component.literal(names[i]),b->{page=tab;updateRemoval();},supplier->supplier.get()){
-                @Override protected void renderWidget(GuiGraphics g,int x,int y,float t){
-                    boolean selected=page==tab;
-                    outline(g,getX(),getY(),68,18,4,selected||isHovered()?GOLD:LINE,selected?0xff57422e:CARD);
-                    g.drawCenteredString(WarehouseScreen.this.font,getMessage(),getX()+34,getY()+5,selected?GOLD:TEXT);
-                }
-            });
+            tabs[i]=addRenderableWidget(Dashboard.tab(leftPos,topPos,i,4,names[i],()->{page=tab;updateRemoval();}));
         }
-        remove=addRenderableWidget(new Button(leftPos+80,topPos+169,140,18,Component.literal("Remove Speed Upgrade"),b->{
+        remove=addRenderableWidget(new Dashboard.Key(leftPos+80,topPos+169,140,18,"Remove Speed Upgrade",Dashboard.Icon.GEAR,false,()->{
             if(minecraft!=null&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,0);
-        },supplier->supplier.get()){
-            @Override protected void renderWidget(GuiGraphics g,int x,int y,float t){
-                outline(g,getX(),getY(),140,18,4,active&&isHovered()?GOLD:LINE,CARD);
-                g.drawCenteredString(WarehouseScreen.this.font,getMessage(),getX()+70,getY()+5,active?TEXT:MUTED);
-            }
-        });
+        }));
         updateRemoval();
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
@@ -75,8 +67,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             Component.literal("Level "+(dx/30+1)+" • "+Cargo.capacity(dx/30+1)+" slots per courier").withStyle(net.minecraft.ChatFormatting.GRAY)),x,y);
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
-        outline(g,leftPos,topPos,imageWidth,imageHeight,8,EDGE,BACK);
-        rounded(g,leftPos+5,topPos+47,290,145,6,PANEL);
+        Dashboard.frame(g,leftPos,topPos,imageWidth,imageHeight);
     }
     private static final Look[] CREW={Look.PIP,Look.HAZEL,Look.JASPER,Look.CLOVER};
     private void courier(GuiGraphics g,int i,int x,int y,int w,int h,boolean full){
@@ -86,9 +77,8 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
     private void label(GuiGraphics g,String s,int x,int y,int color){g.drawString(font,s,x,y,color,false);}
     @Override protected void renderLabels(GuiGraphics g,int x,int y){
         int n=menu.value(8),mask=menu.value(9);
-        label(g,title.getString(),10,9,GOLD);
-        boolean on=menu.value(10)!=0; String status=on?"ONLINE":"OFFLINE";
-        label(g,status,290-font.width(status),9,on?GREEN:RED);
+        Dashboard.heading(g,font,Dashboard.Icon.CRATE,title.getString(),menu.value(10)!=0,300);
+        Dashboard.footer(g,font,196,"Couriers "+Integer.bitCount(mask)+" / 4","Speed: "+Math.round(Warehouse.rate(menu.value(15))*100)+"%");
         if(page==3){
             int count=menu.value(15);
             label(g,"Courier Movement",12,58,TEXT);
@@ -118,11 +108,8 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             label(g,Integer.bitCount(mask)+" / 4",236,118,GREEN);
             if(mask==0)label(g,"Place paired chests facing the aisle.",14,157,MUTED);
             else {
-                int slot=0;
-                for(int i=0;i<4;i++)if((mask & (1<<i))!=0){
-                    courier(g,i,10+141*(slot%2),132+30*(slot/2),139,28,true);
-                    slot++;
-                }
+                Dashboard.segments(g,14,140,Integer.bitCount(mask),4,19);
+                label(g,"See Couriers for current assignments.",14,166,MUTED);
             }
         }else if(page==1){
             for(int i=0;i<8;i++){
@@ -137,6 +124,6 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             }
             label(g,"Empty hand on hook to recall or remove pack.",14,171,MUTED);
         }
-        label(g,page==1?"Green = installed     Racks 1–4 on the left":"Village patrol • Supply deliveries",10,201,GOLD);
+        if(page==1)label(g,"Green = installed     Racks 1–4 on the left",10,181,GOLD);
     }
 }
