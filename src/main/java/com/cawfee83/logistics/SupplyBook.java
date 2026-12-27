@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Paper orders refer to a specific posting, never merely to an item or an address. */
 final class SupplyBook {
-    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way","Taking letter","Waiting for supplier","Collecting supplies"};
+    static final String[] LABEL={"Awaiting pickup","Collected","At warehouse","Waiting for stock","Incoming full","Gathering supplies","On the way","Taking letter","Waiting for supplier","Collecting supplies","Awaiting report"};
     private static final int MAX_SUPPLIERS=4;
     private static final class Stop {
         final Mailbox.Post site;
@@ -25,12 +25,39 @@ final class SupplyBook {
         final BlockPos box;
         final int slot;
         int messenger,runner=-1,slots;
-        boolean packed;
+        boolean packed,rackLoad;
+        // Wall credits only. The live paper stays open until physical receipt.
+        int[] credits=new int[0];
+        OrderNote wall(OrderNote live){
+            var view=live.snapshot();
+            for(int n=0;n<Math.min(credits.length,view.lines.size());n++){
+                var line=view.lines.get(n);
+                line.remaining=Math.max(0,line.remaining-credits[n]);
+            }
+            return view;
+        }
+        void checkout(OrderNote live,OrderNote left){
+            credits=new int[live.lines.size()];
+            for(int n=0;n<credits.length;n++)
+                credits[n]=live.lines.get(n).remaining-left.lines.get(n).remaining;
+            rackLoad=false;
+        }
+        static boolean needsReport(OrderNote view,OrderNote live){
+            boolean due=false;
+            for(int n=0;n<view.lines.size();n++){
+                var line=view.lines.get(n);
+                int remaining=live.lines.get(n).remaining;
+                // Release any unaccepted rack quantity immediately.
+                if(line.remaining>remaining)due=true;
+                else line.remaining=remaining;
+            }
+            return due;
+        }
         boolean has(int i){return runner==i;}
         boolean owns(int slot){return (slots&(1<<slot))!=0;}
         void release(int i){
             if(!has(i))return;
-            runner=-1;packed=false;slots=0;
+            runner=-1;packed=false;slots=0;rackLoad=false;credits=new int[0];
         }
         long retry,partialAt;
         BlockPos source;
@@ -61,6 +88,8 @@ final class SupplyBook {
             if(joined())t.putBoolean("Replan",true);
             if(runner>=0){
                 t.putInt("CargoSlots",slots);
+                t.putBoolean("RackLoad",rackLoad);
+                t.putIntArray("RackCredits",credits);
                 if(packed)t.putInt("Away",1<<runner);
             }
             return t;
@@ -68,12 +97,35 @@ final class SupplyBook {
     }
     private final ItemStack[] gatheringItem=new ItemStack[4];
     private final List<Order> orders=new ArrayList<>();
+    // The live ticket tracks what can still ship. The board keeps its
+    // previous balance until the courier signs off at the warehouse.
+    private final Map<UUID,CompoundTag> reports=new LinkedHashMap<>();
+    private void delivered(Order o,int runner,Mailbox.Post box,CompoundTag before){
+        before.putUUID("Ticket",o.id);
+        before.putInt("Courier",runner);
+        before.putLong("Destination",o.box.asLong());
+        before.putInt("Slot",o.slot);
+        before.putString("Assignment",box.assignment);
+        reports.putIfAbsent(o.id,before);
+    }
+    private boolean reporting(int runner){
+        return reports.values().stream().anyMatch(r->r.getInt("Courier")==runner||r.getInt("Courier")<0);
+    }
     void save(CompoundTag t){
+        var pending=new ListTag();
+        for(var report:reports.values())pending.add(report.copy());
+        t.put("DeliveryReports",pending);
         var list=new ListTag();
         for(var o:orders)list.add(o.save());
         t.put("SupplyOrders",list);
     }
     void load(CompoundTag t){
+        reports.clear();
+        var pending=t.getList("DeliveryReports",Tag.TAG_COMPOUND);
+        for(int i=0;i<pending.size();i++){
+            var row=pending.getCompound(i);
+            if(row.hasUUID("Ticket"))reports.put(row.getUUID("Ticket"),row.copy());
+        }
         orders.clear();Arrays.fill(gatheringItem,null);
         var list=t.getList("SupplyOrders",Tag.TAG_COMPOUND);
         for(int i=0;i<list.size();i++){
@@ -92,6 +144,8 @@ final class SupplyBook {
                 // any former helper put their physical goods back on the racks.
                 o.runner=Integer.numberOfTrailingZeros(away!=0?away:runners);
                 o.packed=away!=0;
+                o.rackLoad=row.getBoolean("RackLoad");
+                o.credits=row.getIntArray("RackCredits");
                 o.slots=row.contains("CargoSlots")?row.getInt("CargoSlots")&((1<<Cargo.MAX_SLOTS)-1):-1;
             }
             orders.add(o);
@@ -140,14 +194,23 @@ final class SupplyBook {
         }
         return left;
     }
-    boolean recorded(){return orders.stream().anyMatch(o->o.messenger<0);}
+    boolean recorded(){return !reports.isEmpty()||orders.stream().anyMatch(o->o.messenger<0);}
     void describe(RequestList list,Warehouse.Record home,ServerLevel level){
+        for(var report:reports.values()){
+            var original=OrderNote.load(report,level.registryAccess());
+            if(original!=null)list.awaiting(report,original);
+        }
         for(var o:orders){
+            if(reports.containsKey(o.id))continue;
             if(!level.hasChunkAt(o.box)){list.unavailable(o.box,o.slot);continue;}
             var p=post(level,o);
             if(p==null||p.notes[o.slot]==null)continue;
             var people=new StringJoiner(", ");
             for(int i=0;i<Shift.NAMES.length;i++)if(o.messenger==i||o.has(i))people.add(Shift.NAMES[i]);
+            if(o.credits.length>0){
+                list.add(p,o.slot,null,people.toString(),List.of(),List.of(),o.wall(p.notes[o.slot]));
+                continue;
+            }
             var left=balance(home,p,o,null);
             var source=o.stops.stream().map(s->s.site)
                 .filter(s->s.seeds.owns(o.id,level.getGameTime())).toList();
@@ -266,6 +329,7 @@ final class SupplyBook {
         }
     }
     void retire(int i){
+        for(var report:reports.values())if(report.getInt("Courier")==i)report.putInt("Courier",-1);
         gatheringItem[i]=null;
         for(var order:orders){
             if(order.messenger==i)order.messenger=-1;
@@ -468,7 +532,7 @@ final class SupplyBook {
         for(int offset=0;offset<orders.size();offset++){
             int index=(nextClaim+offset)%orders.size();
             var o=orders.get(index);
-            if(o.messenger>=0||o.runner>=0||now<o.retry)continue;
+            if(reports.containsKey(o.id)||o.messenger>=0||o.runner>=0||now<o.retry)continue;
             if(o.partialAt==0){o.partialAt=now+BatchPolicy.WAIT;home.setChanged();}
             var p=post(level,o);
             if(p==null||!sites.contains(p)||!level.isPositionEntityTicking(o.box))continue;
@@ -546,7 +610,7 @@ final class SupplyBook {
             var extra=box.notes[arriving.slot];
             if(extra==null||extra.key.isBlank()||box.drafting[arriving.slot])continue;
             for(var existing:orders){
-                if(existing==arriving||existing.messenger>=0||existing.runner>=0||existing.joined()
+                if(existing==arriving||reports.containsKey(existing.id)||existing.messenger>=0||existing.runner>=0||existing.joined()
                     ||!existing.held.isEmpty()||!existing.combined.isEmpty()||!existing.box.equals(arriving.box)
                     ||!existing.id.equals(box.tickets[existing.slot])||box.drafting[existing.slot])continue;
                 var list=box.notes[existing.slot];
@@ -567,18 +631,41 @@ final class SupplyBook {
             if(c.patrol.pickupLeg(home,c,i,sites,board,budget,action==3))return 21;
             if(!more(i))c.patrol.abortSupply(c,home.hall(),i,level.getGameTime());
         }
-        if(orders.isEmpty()){c.patrol.stopWriting(c,home.hall(),i,level.getGameTime());return 0;}
+        boolean due=reporting(i);
+        if(!due&&orders.isEmpty()){c.patrol.stopWriting(c,home.hall(),i,level.getGameTime());return 0;}
         var bag=home.crew.cargo[i];
         long now=level.getGameTime();
         Order job=current(i,c);
-        boolean letters=false;
-        for(var o:orders)if(o.messenger==i)letters=true;
-        if(letters){
+        // Finish other stops on this load before returning to the board.
+        boolean letters=job==null&&(due||orders.stream().anyMatch(o->o.messenger==i));
+        boolean outbound=action==3&&job!=null&&(job.packed||job.posted&&job.visiting==i)
+            &&orders.stream().anyMatch(o->o.has(i)&&o.rackLoad);
+        if(letters||outbound){
             boolean occupied=false;
             for(var other:home.crew.workers)if(other!=null&&other!=c&&other.isAlive()&&other.writing())occupied=true;
             int visit=c.patrol.record(c,home.hall(),i,board,budget,occupied);
-            if(visit!=0)return visit;
-            recordPapers(level,i);
+            if(visit<0&&!outbound)return 0;
+            if(visit>0)return visit;
+            if(visit<0){
+                // Blocked writing spot. Deliver first and report accepted goods later.
+                for(var o:orders)if(o.has(i))o.rackLoad=false;
+            }else if(outbound){
+                // One stop for the whole rack load, before any supplier pickups.
+                for(var o:orders)if(o.has(i)&&o.rackLoad){
+                    var dest=post(level,o);
+                    if(dest==null||dest.notes[o.slot]==null){o.rackLoad=false;continue;}
+                    var live=dest.notes[o.slot];
+                    var left=live.snapshot();
+                    for(int k=0;k<Cargo.MAX_SLOTS;k++)if(o.owns(k)){
+                        var stack=bag.pack.getItem(k);
+                        if(!stack.isEmpty())left.apply(stack,stack.getCount());
+                    }
+                    o.checkout(live,left);
+                }
+            }else{
+                reports.values().removeIf(r->r.getInt("Courier")==i||r.getInt("Courier")<0);
+                recordPapers(level,i);
+            }
             home.setChanged();
             RequestBoard.refresh(level,home);
         }else c.patrol.stopWriting(c,home.hall(),i,now);
@@ -643,10 +730,12 @@ final class SupplyBook {
                     if(result<0)return replan(home,job,p,c,i,now);
                     var got=bag.pack.getItem(free);
                     held.shrink(got.getCount());
+                    job.rackLoad=true;
                     mergeLoad(job,bag,free,got);
                     home.setChanged();return 20;
                 }
                 job.visiting=i;
+                if(job.rackLoad)return 19;
             }
         }
         if(job.visiting==i){
@@ -728,7 +817,7 @@ final class SupplyBook {
                 gatheringItem[i]=result==0?want:null;
                 if(result==0)return 20;
                 if(result>0){
-                    job.slots|=1<<slot;
+                    job.slots|=1<<slot;job.rackLoad=true;
                     home.setChanged();status(job,p,6);
                     return 20;
                 }
@@ -752,6 +841,7 @@ final class SupplyBook {
             boolean blocked=false;
             if(arrival>0&&post(level,o)==p){
                 var note=p.notes[o.slot];
+                var before=o.wall(note);
                 for(int k=0;k<Cargo.MAX_SLOTS;k++)if(o.owns(k)){
                     var stack=bag.pack.getItem(k);
                     if(stack.isEmpty())continue;
@@ -785,17 +875,21 @@ final class SupplyBook {
                         p.setChanged();
                     }
                 }
+                if(Order.needsReport(before,note))delivered(o,i,p,before.save(level.registryAccess()));
                 if(note.done()){p.edit(o.slot,ItemStack.EMPTY);it.remove();}
             }
             o.release(i);o.retry=now+(arrival>0?20:80);
             status(o,p,blocked?4:2);
         }
         home.setChanged();
+        // Papers weigh nothing. Take them at the current stop, but do not
+        // take a detour or visit the board while deliveries remain.
+        if(arrival>0)collect(home,p,i);
+        if(more(i))return 21;
         if(arrival>0)c.patrol.pickupHere(home,c,i,p,board,now);
-        var next=current(i,c);
-        if(arrival>0)c.patrol.planPickup(home,c,i,sites,board,now,job.box,
-            next==null?home.getBlockPos():next.box);
-        if(next!=null||c.patrol.collecting())return 21;
+        if(reporting(i)||orders.stream().anyMatch(o->o.messenger==i))return 19;
+        if(arrival>0)c.patrol.planPickup(home,c,i,sites,board,now,job.box,home.getBlockPos());
+        if(c.patrol.collecting())return 21;
         c.patrol.abortSupply(c,home.hall(),i,now);
         return 14;
     }

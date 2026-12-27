@@ -27,6 +27,17 @@ final class RequestList {
         }
         rows.sort(Comparator.comparing(Row::box).thenComparingInt(r->onWall(r)?0:1).thenComparingInt(Row::slot));
     }
+    void awaiting(CompoundTag report,OrderNote original){
+        var box=BlockPos.of(report.getLong("Destination"));
+        boolean manual=original.key.isBlank();
+        if(manual||recorded.add(box))papers++;
+        int runner=report.getInt("Courier");
+        String name=report.getString("Assignment");
+        if(name.startsWith("Assigned to • "))name=name.substring("Assigned to • ".length());
+        String courier=runner>=0&&runner<Shift.NAMES.length?Shift.NAMES[runner]:"";
+        for(var line:original.lines)if(line.remaining>0)
+            rows.add(new Row(box,report.getInt("Slot"),name,line,10,0,courier,"",0,manual));
+    }
     void unavailable(BlockPos pos,int slot){
         papers++;
         rows.add(new Row(pos,slot,"Mailbox",null,-1,0,"","",0,false));
@@ -35,7 +46,9 @@ final class RequestList {
         add(p,slot,unpacked,people,List.of(),List.of());
     }
     void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,List<Mailbox.Post> suppliers,List<ItemStack> holds){
-        var note=p.notes[slot];
+        add(p,slot,unpacked,people,suppliers,holds,p.notes[slot]);
+    }
+    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,List<Mailbox.Post> suppliers,List<ItemStack> holds,OrderNote note){
         if(note==null||note.done())return;
         // In-flight reservations retain separate identities behind one wall list.
         if(note.key.isBlank()||p.phases[slot]<2||recorded.add(p.getBlockPos()))papers++;

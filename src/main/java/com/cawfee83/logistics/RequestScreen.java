@@ -76,7 +76,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             g.renderItem(compost?new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPOSTER):sample,17,y+18);
             if(note.key.equals("pig_feed")){
                 label(g,fit(note.total+" × "+OrderNote.PIG_CHOICES,246),39,y+16,INK);
-                label(g,(note.total-note.remaining)+" delivered   "+t.getInt("Packed")+" packed   "+note.remaining+" left",39,y+28,SECONDARY);
+                label(g,(note.total-note.remaining)+" credited   "+t.getInt("Packed")+" packed   "+note.remaining+" left",39,y+28,SECONDARY);
                 bar(g,39,y+39,245,2,(double)(note.total-note.remaining)/note.total,0xff3f8663);
                 continue;
             }
@@ -92,7 +92,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
             String crew=t.getString("Crew");
             String progress=choices&&note.value[0]>1
                 ?(note.total-note.remaining)+" ingots credited   "+packed+" packed"
-                :(note.total-note.remaining)+" delivered   "+packed+" packed";
+                :(note.total-note.remaining)+" credited   "+packed+" packed";
             label(g,fit(progress+(crew.isBlank()?"":"   • Courier "+crew),246),39,y+28,SECONDARY);
             bar(g,39,y+39,245,2,(double)(note.total-note.remaining)/note.total,0xff3f8663);
         }
@@ -125,7 +125,8 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         boolean choices=!compost&&!pigment&&n.options.size()>1;
         String units=pigment?" batches":compost?" pts":choices&&n.value[0]>1?" ingot equivalents":"";
         lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
-        lines.add(Component.literal("Packed "+packed+units+"   To pack "+(n.remaining-packed)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
+        if(t.getInt("Phase")==10)lines.add(Component.literal("Last recorded balance. Courier returning to the board.").withStyle(net.minecraft.ChatFormatting.AQUA));
+        else lines.add(Component.literal("Packed "+packed+units+"   To pack "+(n.remaining-packed)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(t.getInt("Reserved")>0)lines.add(Component.literal("Reserved on racks • "+t.getInt("Reserved")+units).withStyle(net.minecraft.ChatFormatting.AQUA));
         for(String source:t.getString("Supplier").split("\n"))if(!source.isBlank())lines.add(Component.literal("Supplier • "+source).withStyle(net.minecraft.ChatFormatting.AQUA));
         if(!t.getString("Crew").isBlank())lines.add(Component.literal("Courier • "+t.getString("Crew")).withStyle(net.minecraft.ChatFormatting.GRAY));

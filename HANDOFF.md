@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.90 • Rack loads credited on one outbound board visit. Supplier goods delivered directly before reporting actual receipts at the board. Failed rack quantities reopen, blocked board defers reporting. Verify mixed loads, reloads and board routing in game. Isolated Java checks passed, full Gradle blocked by missing ModDev plugin.
+
+## Previous checkpoint
+
 Testing 0.1.89 • Separate shopping lists per visit, skip outstanding lines. Merge idle tickets for the same worker on courier board arrival. Preserve in-flight reservations under a grouped wall listing. Preview and delivery retain distinct phases. Isolated Java routing tests passed. Next verify two couriers delivering to one site in game.
 
 ## Previous checkpoint

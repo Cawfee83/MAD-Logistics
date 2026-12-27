@@ -111,7 +111,7 @@ final class Patrol {
         return travel(c,now,budget)?0:-1;
     }
     private static final int BOARD=23;
-    private long writingUntil,approachUntil;
+    private long writingUntil,approachUntil,boardRetry;
     void stopWriting(Courier c,Hall hall,int index,long now){
         if(state!=BOARD&&approachUntil==0&&!c.writing())return;
         if(state==BOARD)returnHome(c,hall,index,now);
@@ -121,6 +121,7 @@ final class Patrol {
     // to a missing fixture or an obstructed writing spot.
     int record(Courier c,Hall hall,int index,Sightings reports,int[] budget,boolean occupied){
         long now=c.level().getGameTime();
+        if(now<boardRetry)return -1;
         var pos=hall.board();
         var feet=hall.writingSpot();
         if(approachUntil==0){
@@ -132,7 +133,8 @@ final class Patrol {
             ||(c.level().hasChunkAt(pos)&&!c.level().getBlockState(pos).is(Logistics.BOARD.get()))){
             if(approachUntil>0){stopWriting(c,hall,index,now);approachUntil=-1;}
             if(recall(c,hall,index,reports,budget))return 19;
-            approachUntil=0;return 0;
+            // Reaching the recall point is not a completed board visit.
+            approachUntil=0;boardRetry=now+100;return -1;
         }
         if(!goal.equals(feet)){
             if(!near(c,goal,.8)){travel(c,now,budget);return 19;}
