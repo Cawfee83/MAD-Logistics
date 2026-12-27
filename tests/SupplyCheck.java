@@ -21,7 +21,7 @@ final class SupplyCheck {
         var iron=new ItemStack(Items.IRON_INGOT);
         var planks=new ItemStack(Items.OAK_PLANKS);
         var stick=new ItemStack(Items.STICK);
-        for(String key:List.of("chicken_feed","cow_feed","pig_feed","sheep_feed","farmer","mine_supplies","compost")){
+        for(String key:List.of("chicken_feed","cow_feed","pig_feed","sheep_feed","farmer","mine_supplies")){
             var note=new OrderNote(key,1,List.of(seed),new int[]{1},new int[]{0});
             assert note.wanted(seed)==1&&note.batch(seed)==32;
             assert note.add(wheat,1)&&note.snapshot().batch(wheat)==32;
@@ -31,9 +31,16 @@ final class SupplyCheck {
             assert note.done();
         }
         var compost=new OrderNote("compost",1,List.of(egg,wheat),new int[]{2,4},new int[]{0,0});
-        assert compost.batch(egg)==8&&compost.batch(wheat)==32;
-        compost.apply(egg,8);
+        assert compost.batch(egg)==1&&compost.batch(wheat)==1;
+        compost.apply(egg,1);
         assert compost.done()&&compost.batch(wheat)==0;
+        // Compost orders round up only to the next whole item, even after partial delivery.
+        var mixed=new OrderNote("compost",13,List.of(egg,wheat),new int[]{2,4},new int[]{0,0});
+        assert mixed.batch(egg)==7&&mixed.batch(wheat)==4;
+        mixed.apply(wheat,3);
+        assert mixed.remaining==1&&mixed.batch(egg)==1&&mixed.batch(wheat)==1;
+        mixed.apply(egg,1);
+        assert mixed.done();
         var tools=new OrderNote("mine_supplies",3,List.of(pick,iron),new int[]{3,1},new int[]{0,0});
         assert tools.batch(pick)==1&&tools.batch(iron)==32;
         var wood=new OrderNote("mine_supplies",64,List.of(stick,planks),new int[]{1,2},new int[]{0,0});

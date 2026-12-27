@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.93 • Correct SupplyCheck for exact compost orders, including partial mixed deliveries. Other automatic requests retain half-stack coverage. Isolated batch checks passed with item stubs. Run checkHall in Workshop.
+
+## Previous checkpoint
+
 Testing 0.1.92 • Product-aware supplier selection including outgoing boxes. Ordinary warehouse pickups preserved. Exact compost batches. Pair with Farming 0.7.188 and Mining 0.7.59. Isolated checks passed, Gradle blocked by unavailable ModDev 2.0.107.
 
 ## Previous checkpoint
