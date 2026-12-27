@@ -14,6 +14,26 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Optional worker bridge. Resolve the live assignment again at every handoff. */
 public final class WorkerMail {
+    /** Snapshot the same loaded double-chest halves used by the courier. */
+    public static Map<Item,Integer> warehouseStock(BlockEntity worker,UUID owner,Set<BlockPos> local){
+        if(worker.isRemoved()||!(worker.getLevel() instanceof ServerLevel level))return Map.of();
+        var root=HallProtection.get(level).nearestWarehouse(level,worker.getBlockPos());
+        if(root==null||!level.hasChunkAt(root)||!(level.getBlockEntity(root) instanceof Warehouse.Record hall)
+            ||!hall.built||hall.owner!=null&&!hall.owner.equals(owner))return Map.of();
+        Map<Item,Integer> counts=new HashMap<>();
+        var racks=Cargo.racks(level,hall.hall());
+        var excluded=new HashSet<ChestVisits.Pair>();
+        for(var rack:racks)if(rack.chest() instanceof BlockEntity chest&&local.contains(chest.getBlockPos()))excluded.add(rack.pair());
+        for(var rack:racks){
+            if(excluded.contains(rack.pair()))continue;
+            for(int slot=0;slot<rack.chest().getContainerSize();slot++){
+                var stack=rack.chest().getItem(slot);
+                if(!stack.isEmpty())counts.merge(stack.getItem(),stack.getCount(),(a,b)->(int)Math.min(Integer.MAX_VALUE,(long)a+b));
+            }
+        }
+        return counts;
+    }
+
     private WorkerMail(){}
     static Mailbox.Post find(BlockEntity worker){
         if(worker.isRemoved()||!(worker.getLevel() instanceof ServerLevel level)

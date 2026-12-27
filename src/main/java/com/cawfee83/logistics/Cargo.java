@@ -32,8 +32,8 @@ final class Cargo {
     private long retry,recheck;
     private ChestVisits.Pair opening;
     private long depositAt;
-    private record Rack(BlockPos aisle,Container chest,ChestVisits.Pair pair){}
-    private static List<Rack> racks(ServerLevel level,Hall hall){
+    record Rack(BlockPos aisle,Container chest,ChestVisits.Pair pair){}
+    static List<Rack> racks(ServerLevel level,Hall hall){
         var all=new ArrayList<Rack>();
         for(int x:new int[]{1,12})for(int bay=0;bay<4;bay++)for(int y=0;y<4;y++){
             int z=Hall.bay(bay);

@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.88 • WorkerMail.warehouseStock returns loaded rack totals for the nearest warehouse within 256 blocks, checking owner and excluding both halves of locally linked chests. Optional integration for Farming 0.7.183. Test rack transfers and unloaded chunks.
+
+## Previous checkpoint
+
 **Testing 0.1.87 • Shared worker portraits and live activity**
 
 Overview shows equipped couriers. Couriers tab shows all four station cards. Build with Core 0.1.39. Java source parse and isolated card bounds checks passed. Full build and gameplay unverified. Next, open Overview during active work and check the name, activity and nearby controls.
