@@ -1,0 +1,43 @@
+name: MAD build
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [development, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mad-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: module
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Cawfee83/MAD-Core
+          ref: ${{ (github.base_ref || github.ref_name) == 'main' && 'main' || 'development' }}
+          path: MAD-Core
+          persist-credentials: false
+      - name: Build matching Core
+        working-directory: MAD-Core
+        run: |
+          git rev-parse HEAD
+          bash gradlew clean build --console=plain
+          jar=$(find build/libs -name 'mad_core-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -1)
+          test -s "$jar"
+          echo "CORE_JAR=$PWD/$jar" >> "$GITHUB_ENV"
+      - name: Compile, test and package
+        working-directory: module
+        run: bash gradlew clean build --console=plain "-PmadCoreJar=$CORE_JAR"

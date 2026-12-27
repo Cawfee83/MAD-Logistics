@@ -2,6 +2,9 @@
 
 ## Resume here
 
+Use `development` for ongoing changes and Workshop testing. Promote verified commits to `main`. Check the MAD build workflow before sending a build to Workshop.
+
+
 Testing 0.1.96 • Restore the warehouse power flag used by the heading and Upgrades hint. Rebuild Logistics before continuing Workshop.
 
 ## Previous checkpoint

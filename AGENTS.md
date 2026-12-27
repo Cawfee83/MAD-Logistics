@@ -10,7 +10,7 @@ Preserve the working preferences and the reasons behind design decisions when re
 
 ## NeoForge working agreement
 
-Use `main` for this line of work. Check the live head and installed Neo Testing version before changing code. Workshop version columns show local JARs. Keep tests small and give one concrete setup and expected result. Record isolated checks separately from the player's in-game observations.
+Use `development` for ongoing changes and Workshop testing. Promote verified commits to `main`. Check the live head and installed Neo Testing version before changing code. Workshop version columns show local JARs. Keep tests small and give one concrete setup and expected result. Record isolated checks separately from the player's in-game observations.
 
 Keep the request board independent of the controller. Identify the requester and supplier separately. Preserve one shared quantity for alternatives, warehouse priority and physical delivery through mailboxes. Check partial fulfillment and competing couriers before marking a route complete.
 
