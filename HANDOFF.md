@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.94 • Update legacy SupplyCheck expectations for DeliveryReports, RackLoad and RackCredits. Verify nonempty reports and rack credits through reload and courier retirement. Isolated persistence section passed with stubs, full checkHall still requires Workshop.
+
+## Previous checkpoint
+
 Testing 0.1.93 • Correct SupplyCheck for exact compost orders, including partial mixed deliveries. Other automatic requests retain half-stack coverage. Isolated batch checks passed with item stubs. Run checkHall in Workshop.
 
 ## Previous checkpoint

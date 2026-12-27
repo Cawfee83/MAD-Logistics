@@ -159,11 +159,26 @@ final class SupplyCheck {
         // Pre-batching orders have no deadline. Saving normalizes them to
         // zero so the first claim can start a fresh wait window.
         var normalized=data.copy();
-        normalized.getList("SupplyOrders",Tag.TAG_COMPOUND).getCompound(0).putLong("PartialAt",0L);
+        normalized.put("DeliveryReports",new ListTag());
+        var migratedRow=normalized.getList("SupplyOrders",Tag.TAG_COMPOUND).getCompound(0);
+        migratedRow.putLong("PartialAt",0L);
+        migratedRow.putBoolean("RackLoad",false);
+        migratedRow.putIntArray("RackCredits",new int[0]);
         assert saved.equals(normalized):"Legacy order migration changed unrelated fields: "+saved;
 
         // A running deadline must survive reload without truncation or reset.
+        data=normalized;
+        orders=data.getList("SupplyOrders",Tag.TAG_COMPOUND);
+        row=orders.getCompound(0);
         row.putLong("PartialAt",4_294_967_321L);
+        row.putBoolean("RackLoad",true);
+        row.putIntArray("RackCredits",new int[]{12,4});
+        var report=new CompoundTag();
+        report.putUUID("Ticket",UUID.randomUUID());
+        report.putInt("Courier",2);
+        var reports=new ListTag();
+        reports.add(report);
+        data.put("DeliveryReports",reports);
         book.load(data);book.save(saved);
         assert saved.equals(data):"Active order deadline failed to round-trip: "+saved;
         var packs=new Cargo[]{new Cargo(),new Cargo(),new Cargo(),new Cargo()};
@@ -183,12 +198,15 @@ final class SupplyCheck {
         book.load(data);book.restoreSlots(packs);book.save(saved);
         assert saved.getList("SupplyOrders",Tag.TAG_COMPOUND).getCompound(1).getInt("CargoSlots")==1<<17;
         book.retire(2);book.save(saved);
+        assert saved.getList("DeliveryReports",Tag.TAG_COMPOUND).getCompound(0).getInt("Courier")==-1;
         for(var entry:saved.getList("SupplyOrders",Tag.TAG_COMPOUND))
             assert ((CompoundTag)entry).getInt("Runner")==-1&&!((CompoundTag)entry).contains("CargoSlots");
         assert packs[2].pack.getItem(17).is(Items.WHEAT);
         // Legacy team trips migrate to a single departed owner.
         orders.remove(1);
         row.remove("CargoSlots");
+        row.remove("RackLoad");
+        row.remove("RackCredits");
         row.putInt("Runners",15);row.putInt("Away",10);
         packs[1].pack.setItem(3,wheat.copy());
         book.load(data);book.restoreSlots(packs);book.save(saved);
