@@ -2,6 +2,12 @@
 
 ## Resume here
 
+**Testing 0.1.87 • Shared worker portraits and live activity**
+
+Overview shows equipped couriers. Couriers tab shows all four station cards. Build with Core 0.1.39. Java source parse and isolated card bounds checks passed. Full build and gameplay unverified. Next, open Overview during active work and check the name, activity and nearby controls.
+
+## Previous checkpoint
+
 **Testing 0.1.86 • Handle bracket selection in warehouse previews**
 
 Warehouse reports one design on either bracket. Core supplies the shared kit HUD editor. Build with Core 0.1.38.

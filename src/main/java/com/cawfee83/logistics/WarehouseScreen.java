@@ -1,4 +1,6 @@
 package com.cawfee83.logistics;
+import com.cawfee83.mad_core.client.WorkerCard;
+import com.cawfee83.mad_core.client.WorkerPortrait.Look;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -76,6 +78,11 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         outline(g,leftPos,topPos,imageWidth,imageHeight,8,EDGE,BACK);
         rounded(g,leftPos+5,topPos+47,290,145,6,PANEL);
     }
+    private static final Look[] CREW={Look.PIP,Look.HAZEL,Look.JASPER,Look.CLOVER};
+    private void courier(GuiGraphics g,int i,int x,int y,int w,int h,boolean full){
+        WorkerCard.draw(g,font,x,y,w,h,CREW[i],(i+1)+" • "+Shift.NAMES[i],
+            Shift.STATUS[menu.value(11+i)],full?GREEN:MUTED);
+    }
     private void label(GuiGraphics g,String s,int x,int y,int color){g.drawString(font,s,x,y,color,false);}
     @Override protected void renderLabels(GuiGraphics g,int x,int y){
         int n=menu.value(8),mask=menu.value(9);
@@ -109,7 +116,14 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             label(g,(n*54)+" / 1728",207,96,TEXT);
             label(g,"Equipped Stations",14,118,TEXT);
             label(g,Integer.bitCount(mask)+" / 4",236,118,GREEN);
-            label(g,"Place paired chests facing the aisle.",14,157,MUTED);
+            if(mask==0)label(g,"Place paired chests facing the aisle.",14,157,MUTED);
+            else {
+                int slot=0;
+                for(int i=0;i<4;i++)if((mask & (1<<i))!=0){
+                    courier(g,i,10+141*(slot%2),132+30*(slot/2),139,28,true);
+                    slot++;
+                }
+            }
         }else if(page==1){
             for(int i=0;i<8;i++){
                 int dx=15+i%4*69,dy=56+i/4*69;
@@ -119,8 +133,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         }else{
             for(int i=0;i<4;i++){
                 boolean full=(mask&(1<<i))!=0;
-                label(g,(i+1)+" • "+Shift.NAMES[i],14,60+i*26,GOLD);
-                label(g,Shift.STATUS[menu.value(11+i)],120,60+i*26,full?GREEN:MUTED);
+                courier(g,i,10,49+i*30,280,28,full);
             }
             label(g,"Empty hand on hook to recall or remove pack.",14,171,MUTED);
         }
