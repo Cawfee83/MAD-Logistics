@@ -194,14 +194,24 @@ final class SupplyBook {
         }
         return left;
     }
-    boolean recorded(){return !reports.isEmpty()||orders.stream().anyMatch(o->o.messenger<0);}
+    boolean recorded(ServerLevel level){
+        if(!reports.isEmpty())return true;
+        for(var o:orders)if(o.messenger<0){
+            if(o.credits.length==0)return true;
+            var dest=post(level,o);
+            if(dest==null)return true;
+            var note=dest.notes[o.slot];
+            if(note!=null&&!o.wall(note).done())return true;
+        }
+        return false;
+    }
     void describe(RequestList list,Warehouse.Record home,ServerLevel level){
         for(var report:reports.values()){
             var original=OrderNote.load(report,level.registryAccess());
             if(original!=null)list.awaiting(report,original);
         }
         for(var o:orders){
-            if(reports.containsKey(o.id))continue;
+            if(o.messenger>=0||reports.containsKey(o.id))continue;
             if(!level.hasChunkAt(o.box)){list.unavailable(o.box,o.slot);continue;}
             var p=post(level,o);
             if(p==null||p.notes[o.slot]==null)continue;
@@ -331,8 +341,9 @@ final class SupplyBook {
     void retire(int i){
         for(var report:reports.values())if(report.getInt("Courier")==i)report.putInt("Courier",-1);
         gatheringItem[i]=null;
+        // A lost messenger cannot sign a paper. Mailbox validation reopens it.
+        orders.removeIf(order->order.messenger==i);
         for(var order:orders){
-            if(order.messenger==i)order.messenger=-1;
             if(order.has(i)&&order.joined())clearSource(order);
             if(order.visiting==i)order.visiting=-1;
             order.release(i);
@@ -525,6 +536,14 @@ final class SupplyBook {
     }
     // Select on the server thread, immediately before assigning the ticket.
     // Supplier visits are separate trips and cannot interrupt a rack load.
+    // The persisted ticket UUID owns the route, including every supplier stop.
+    private boolean assignable(Order o,long now){
+        return o.messenger<0&&o.runner<0&&now>=o.retry&&!reports.containsKey(o.id);
+    }
+    boolean finishingLoad(int i){
+        return orders.stream().anyMatch(o->o.has(i)&&o.packed&&o.slots!=0)
+            &&orders.stream().noneMatch(o->o.has(i)&&!o.packed);
+    }
     private int nextClaim;
     private Order claim(Warehouse.Record home,ServerLevel level,int i,List<Mailbox.Post> sites,long now,boolean extra){
         // Rotate after each assignment. One large consumer must not always
@@ -532,7 +551,7 @@ final class SupplyBook {
         for(int offset=0;offset<orders.size();offset++){
             int index=(nextClaim+offset)%orders.size();
             var o=orders.get(index);
-            if(reports.containsKey(o.id)||o.messenger>=0||o.runner>=0||now<o.retry)continue;
+            if(!assignable(o,now))continue;
             if(o.partialAt==0){o.partialAt=now+BatchPolicy.WAIT;home.setChanged();}
             var p=post(level,o);
             if(p==null||!sites.contains(p)||!level.isPositionEntityTicking(o.box))continue;
@@ -591,7 +610,27 @@ final class SupplyBook {
         }
     }
     private int replan(Warehouse.Record home,Order job,Mailbox.Post p,Courier c,int i,long now){
-        clearSource(job);job.release(i);job.retry=now+80;job.nextSupplier=now+400;
+        clearSource(job);
+        // A later supplier failed. Salvage a valid load instead of hauling
+        // everything back to the racks and immediately fetching it again.
+        var bag=home.crew.cargo[i];
+        var note=p.notes[job.slot];
+        for(int k=0;k<Cargo.MAX_SLOTS;k++)if(job.owns(k)){
+            var stack=bag.pack.getItem(k);
+            if(stack.isEmpty()||note.wanted(stack)<=0)continue;
+            int count=0;
+            for(int j=k;j<Cargo.MAX_SLOTS;j++)if(job.owns(j)){
+                var part=bag.pack.getItem(j);
+                if(ItemStack.isSameItemSameComponents(part,stack))count+=part.getCount();
+            }
+            int room=Cargo.reserve(new ArrayList<>(p.in.getItems()),stack.copyWithCount(Math.min(count,note.batch(stack))));
+            if(room<note.minimum(stack))continue;
+            gatheringItem[i]=null;
+            job.packed=true;job.nextSupplier=now+400;
+            status(job,p,6);home.setChanged();
+            return 21;
+        }
+        job.release(i);job.retry=now+80;job.nextSupplier=now+400;
         gatheringItem[i]=null;status(job,p,2);home.setChanged();
         c.patrol.abortSupply(c,home.hall(),i,now);
         return 0; // normal crew routine returns any real cargo to storage
@@ -679,7 +718,7 @@ final class SupplyBook {
             return 0;
         }
         if(job==null){
-            if(action!=3||!bag.pack.isEmpty()||!c.patrol.availableForOrder()&&!c.patrol.canAssist())return 0;
+            if(action!=3||!bag.pack.isEmpty()||!c.patrol.availableForOrder())return 0;
             job=claim(home,level,i,sites,now,false);
             if(job==null)return 0;
             c.endIdle();
@@ -745,6 +784,8 @@ final class SupplyBook {
             if(arrival==0)return 21;
             var sample=src==null?ItemStack.EMPTY:src.seeds.sample();
             if(arrival<0)return replan(home,job,p,c,i,now);
+            // Already at this supplier. Take new mail even if the load is full.
+            collect(home,src,i);
             ItemStack wanted;
             if(!job.combined.isEmpty()){
                 wanted=job.combined;
@@ -884,11 +925,10 @@ final class SupplyBook {
         home.setChanged();
         // Papers weigh nothing. Take them at the current stop, but do not
         // take a detour or visit the board while deliveries remain.
-        if(arrival>0)collect(home,p,i);
-        if(more(i))return 21;
         if(arrival>0)c.patrol.pickupHere(home,c,i,p,board,now);
+        if(more(i))return 21;
         if(reporting(i)||orders.stream().anyMatch(o->o.messenger==i))return 19;
-        if(arrival>0)c.patrol.planPickup(home,c,i,sites,board,now,job.box,home.getBlockPos());
+        if(arrival>0&&Shift.stage(level.getDayTime())==0)c.patrol.planPickup(home,c,i,sites,board,now,job.box,home.getBlockPos());
         if(c.patrol.collecting())return 21;
         c.patrol.abortSupply(c,home.hall(),i,now);
         return 14;

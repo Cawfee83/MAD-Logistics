@@ -48,13 +48,13 @@ final class Patrol {
         start(c,STROLL_HOME,hall.at(6+index%2,0,2),now);
     }
     private boolean headingHome(){return state==HOME||state==STROLL_HOME;}
-    boolean canAssist(){return state==WALK||state==VISIT||state==STROLL_HOME;}
     boolean availableForOrder(){return state==IDLE;}
     void abortSupply(Courier c,Hall hall,int index,long now){returnHome(c,hall,index,now);}
     boolean serving(BlockPos pos){return state==SUPPLY&&pos.equals(goal);}
     private BlockPos pickup;
     boolean collecting(){return pickup!=null;}
     void pickupHere(Warehouse.Record home,Courier c,int i,Mailbox.Post post,Sightings board,long now){
+        home.crew.orders.collect(home,post,i);
         var bag=home.crew.cargo[i];
         if(post.out.isEmpty()||bag.nextSlot(home.upgrades)<0)return;
         long key=post.getBlockPos().asLong();
@@ -64,16 +64,15 @@ final class Patrol {
         if(post.pending())board.defer(key,c.getId(),now+40);
         else board.clear(key);
     }
-    // At most one reported export between delivery stops, including the leg
-    // home. Limit extra travel to six blocks and leave other patrol leases alone.
+    // One reported stop on the return leg only. Paper needs no pack slot.
     void planPickup(Warehouse.Record home,Courier c,int i,List<Mailbox.Post> sites,Sightings board,
                     long now,BlockPos from,BlockPos to){
-        if(home.crew.cargo[i].nextSlot(home.upgrades)<0)return;
+        boolean room=home.crew.cargo[i].nextSlot(home.upgrades)>=0;
         double direct=Math.sqrt(from.distSqr(to));
         var candidates=new ArrayList<BlockPos>();
         for(var post:sites){
             var pos=post.getBlockPos();
-            if(pos.equals(from)||pos.equals(to)||post.out.isEmpty()||!post.pending()
+            if(pos.equals(from)||pos.equals(to)||!post.pending()||(!room&&!post.hasMail())
                 ||!board.reported(pos.asLong())||!((ServerLevel)c.level()).isPositionEntityTicking(pos))continue;
             double remaining=Math.sqrt(pos.distSqr(to));
             if(remaining<direct&&Math.sqrt(from.distSqr(pos))+remaining<=direct+6)candidates.add(pos);
@@ -87,12 +86,15 @@ final class Patrol {
                       int[] budget,boolean working){
         long now=c.level().getGameTime();
         long key=pickup.asLong();
-        if(working&&home.crew.cargo[i].nextSlot(home.upgrades)>=0
+        if(working
             &&((ServerLevel)c.level()).isPositionEntityTicking(pickup)&&board.claim(key,c.getId(),now)){
-            for(var post:sites)if(pickup.equals(post.getBlockPos())&&!post.isRemoved()&&!post.out.isEmpty()){
+            for(var post:sites)if(pickup.equals(post.getBlockPos())&&!post.isRemoved()&&post.pending()&&(post.hasMail()||home.crew.cargo[i].nextSlot(home.upgrades)>=0)){
                 int arrived=supply(c,pickup,now,budget);
                 if(arrived==0)return true;
-                if(arrived>0)pickupHere(home,c,i,post,board,now);
+                if(arrived>0){
+                    pickupHere(home,c,i,post,board,now);
+                    if(!post.pending())board.clear(key);
+                }
                 break;
             }
         }
@@ -289,6 +291,7 @@ final class Patrol {
             }else if(now<until)return INSPECT;
             else{
                 boolean letters=home.crew.orders.collect(home,current,index);
+                var from=current.getBlockPos();
                 if(current.out.isEmpty()){
                     board.clear(goal.asLong());
                     returnHome(c,hall,index,now);
@@ -302,6 +305,8 @@ final class Patrol {
                     board.defer(goal.asLong(),c.getId(),now+600);
                     if(letters)returnHome(c,hall,index,now);else walkHome(c,hall,index,now);
                 }
+                if(letters||!home.crew.cargo[index].pack.isEmpty())
+                    planPickup(home,c,index,sites,board,now,from,home.getBlockPos());
             }
         }
         if(!travel(c,now,budget)&&!headingHome()){

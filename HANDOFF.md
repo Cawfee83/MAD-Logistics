@@ -2,6 +2,10 @@
 
 ## Resume here
 
+Testing 0.1.91 • Courier route audit. One persisted UUID per paper, exclusive runner and pending-report lock. Only signed requests appear on the board. Take letters at supplier and delivery stops, one bounded return pickup, finish packed routes at dusk, salvage usable batches after supplier failure. Check four couriers, blocked supplier and full inbox in game. Java parsing, isolated ticket/receipt and Sightings checks passed. Gradle check blocked by missing ModDev 2.0.107.
+
+## Previous checkpoint
+
 Testing 0.1.90 • Rack loads credited on one outbound board visit. Supplier goods delivered directly before reporting actual receipts at the board. Failed rack quantities reopen, blocked board defers reporting. Verify mixed loads, reloads and board routing in game. Isolated Java checks passed, full Gradle blocked by missing ModDev plugin.
 
 ## Previous checkpoint

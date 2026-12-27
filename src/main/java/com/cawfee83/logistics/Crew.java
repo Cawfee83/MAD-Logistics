@@ -111,6 +111,8 @@ final class Crew {
             if(!hookState.is(STAND.get())&&cargo[i].pack.isEmpty()){status[i]=Shift.NO_HOOK;continue;}
             boolean hanging=hookState.is(STAND.get())&&hookState.getValue(Hook.PACKED);
             int action=Shift.next(level.getDayTime(),powered,(recalled&Shift.bit(i))!=0,hanging,away(i));
+            // Finish a loaded route at dusk. Power-off and explicit recalls win.
+            if(action==4&&powered&&(recalled&Shift.bit(i))==0&&orders.finishingLoad(i))action=3;
             if(action==0){retire(i);continue;}
             if(hanging&&away(i)){status[i]=Shift.PACK_CONFLICT;continue;}
             Courier c=workers[i];

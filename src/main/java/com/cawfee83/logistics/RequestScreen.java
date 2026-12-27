@@ -124,7 +124,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         boolean pigment=n.options.size()>1&&n.options.getFirst().getItem() instanceof net.minecraft.world.item.DyeItem;
         boolean choices=!compost&&!pigment&&n.options.size()>1;
         String units=pigment?" batches":compost?" pts":choices&&n.value[0]>1?" ingot equivalents":"";
-        lines.add(Component.literal("Requested "+n.total+units+"   Delivered "+(n.total-n.remaining)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Component.literal("Requested "+n.total+units+"   Credited "+(n.total-n.remaining)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(t.getInt("Phase")==10)lines.add(Component.literal("Last recorded balance. Courier returning to the board.").withStyle(net.minecraft.ChatFormatting.AQUA));
         else lines.add(Component.literal("Packed "+packed+units+"   To pack "+(n.remaining-packed)+units).withStyle(net.minecraft.ChatFormatting.GRAY));
         if(t.getInt("Reserved")>0)lines.add(Component.literal("Reserved on racks • "+t.getInt("Reserved")+units).withStyle(net.minecraft.ChatFormatting.AQUA));

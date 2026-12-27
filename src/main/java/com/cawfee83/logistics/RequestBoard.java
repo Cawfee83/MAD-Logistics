@@ -29,7 +29,7 @@ final class RequestBoard extends Logistics.Panel {
         var state=level.getBlockState(pos);
         if(!(state.getBlock() instanceof RequestBoard)&&!oldPost(state))return;
         if(HallProtection.get(level).owner(level,pos)!=home)return;
-        boolean active=home.crew.orders.recorded();
+        boolean active=home.crew.orders.recorded(level);
         var desired=Logistics.BOARD.get().defaultBlockState()
             .setValue(FACE,hall.boardFace()).setValue(ACTIVE,active);
         if(state!=desired)level.setBlock(pos,desired,Block.UPDATE_CLIENTS|Block.UPDATE_SUPPRESS_DROPS);

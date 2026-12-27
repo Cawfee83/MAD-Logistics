@@ -121,6 +121,9 @@ final class Mailbox extends Block implements EntityBlock {
                 if(level==null||!seeds.claimed(level.getGameTime()))return true;
                 for(var s:out.getItems())if(!s.isEmpty()&&!seeds.matches(s))return true;
             }
+            return hasMail();
+        }
+        boolean hasMail(){
             for(int i=0;i<tickets.length;i++)if(ready(i))return true;
             return false;
         }

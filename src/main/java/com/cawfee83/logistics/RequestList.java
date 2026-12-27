@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 
-/** Observer only. Previewing an uncollected paper never registers a sighting or a job. */
+/** Only signed papers belong on the warehouse wall. */
 final class RequestList {
     static final int SIZE=3;
     private record Row(BlockPos box,int slot,String site,OrderNote line,int phase,int packed,String people,String supplier,int reserved,boolean manual){}
@@ -22,9 +22,6 @@ final class RequestList {
         rows.clear();recorded.clear();
         papers=0;
         home.crew.orders.describe(this,home,level);
-        for(var p:MailDirectory.get(level).workplaces(home.getBlockPos())){
-            for(int i=0;i<p.notes.length;i++)if(p.ready(i))add(p,i,null,"");
-        }
         rows.sort(Comparator.comparing(Row::box).thenComparingInt(r->onWall(r)?0:1).thenComparingInt(Row::slot));
     }
     void awaiting(CompoundTag report,OrderNote original){
