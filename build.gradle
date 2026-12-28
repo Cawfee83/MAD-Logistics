@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.107'
 }
-version = '0.1.108'
+version = '0.1.109'
 group = 'com.cawfee83.logistics'
 base { archivesName = 'mad_logistics' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -34,3 +34,28 @@ tasks.named('compileJava') {
 }
 
 apply from: 'gradle/verify-mad-textures.gradle'
+
+apply from: 'gradle/mad-qa.gradle'
+
+// Keep the server lab out of Workshop and release jars.
+if (project.hasProperty('madQA')) {
+    sourceSets.main.java.srcDir 'qa/server'
+    dependencies { runtimeOnly files(coreJar) }
+    neoForge.runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file('build/order-server')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'mad_logistics'
+        }
+    }
+    tasks.named('jar') { enabled = false }
+    tasks.named('processResources') {
+        inputs.property('madQA', true)
+        doLast {
+            // 12 x 6 x 12 empty structure. The test builds the actual blocks.
+            def lab = new File(destinationDir,'data/mad_logistics/structure/order_lab.nbt')
+            lab.parentFile.mkdirs()
+            lab.bytes = 'H4sIAAAAAAACAyXKvQqAMBAD4IhSrT/4Ps7Oju5nOeFQq7Q3+fS2OITwkbRAiW4mpZVDlNsDY7SoorxcIo9An2JyW9QPnazKbWLRoFroYgyXeHaBdp1IAizMdt7uiPmU1LBXUeHf+AAudCrncgAAAA=='.decodeBase64()
+        }
+    }
+}

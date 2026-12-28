@@ -1,5 +1,10 @@
 # MAD Logistics live handoff
 
+## QA checkpoint · 2026-12-28 · development
+
+Use QA.md for autonomous review and regression checks. 0.1.109 adds the worker ordering test suite. See QA.md for server coverage. Next check — Deliver 32 of 64, consume 16 twice and reload. No first repeat, then exactly 32 extra, preserving other lines. See CI for the exact commit result. Live play pending.
+
+
 ## Resume here
 
 2026-12-28 • development • 0.1.108

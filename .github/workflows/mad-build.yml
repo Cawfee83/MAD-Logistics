@@ -41,3 +41,9 @@ jobs:
       - name: Compile, test and package
         working-directory: module
         run: bash gradlew clean build --console=plain "-PmadCoreJar=$CORE_JAR"
+      - name: Worker ordering server regression
+        working-directory: module
+        run: |
+          set -o pipefail
+          bash gradlew runGameTestServer -PmadQA "-PmadCoreJar=$CORE_JAR" --console=plain | tee order-server.log
+          grep -F MAD_QA_PARALLEL_CLAIMS_PASSED order-server.log

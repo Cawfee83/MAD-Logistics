@@ -1,0 +1,29 @@
+// Shared MAD verification. Use the module wrapper and its own loader/JDK.
+def madResources = fileTree('src/main/resources') { include '**/*.json', '**/*.mcmeta' }
+def madGuide = file('QA.md')
+def madInstructions = file('AGENTS.md')
+def madRoot = file('src/main/resources').toPath()
+tasks.register('madQuality') {
+    group = 'verification'
+    inputs.files(madResources, madGuide, madInstructions)
+    doLast {
+        if (!madInstructions.text.contains('QA.md') || !madGuide.text.contains('## Module scenarios')
+            || madGuide.readLines().count { it.startsWith('- ') } < 2)
+            throw new GradleException('Missing MAD quality instructions or module scenarios')
+        def names = new HashSet<String>()
+        def errors = []
+        madResources.each { f ->
+            def path = madRoot.relativize(f.toPath()).toString().replace(File.separator, '/')
+            if (!names.add(path.toLowerCase(Locale.ROOT))) errors << "Case collision: $path"
+            try {
+                def data = new groovy.json.JsonSlurper().parseText(f.getText('UTF-8'))
+                if (path.endsWith('.mcmeta') && !(data instanceof Map)) errors << "Invalid metadata: $path"
+                if (path.contains('/lang/') && (!(data instanceof Map) || data.values().any { !(it instanceof String) }))
+                    errors << "Invalid translations: $path"
+            } catch (Exception e) { errors << "$path: ${e.message}" }
+        }
+        if (errors) throw new GradleException(errors.join('\n'))
+        logger.lifecycle("MAD QA checked ${names.size()} resource files")
+    }
+}
+tasks.named('check') { dependsOn 'madQuality' }

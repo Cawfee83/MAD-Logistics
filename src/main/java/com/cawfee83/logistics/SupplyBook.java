@@ -20,7 +20,7 @@ final class SupplyBook {
             this.site=site;this.units=units;this.sent=sent;
         }
     }
-    private static final class Order {
+    static final class Order {
         final UUID id;
         UUID paper;
         int phase=2;
@@ -600,7 +600,7 @@ final class SupplyBook {
         return false;
     }
     private int nextClaim;
-    private Order claim(Warehouse.Record home,ServerLevel level,int i,List<Mailbox.Post> sites,long now,boolean extra){
+    Order claim(Warehouse.Record home,ServerLevel level,int i,List<Mailbox.Post> sites,long now,boolean extra){
         // Rotate after each assignment. One large consumer must not always
         // win the next free supplier letter when several sites need wheat.
         for(int offset=0;offset<orders.size();offset++){
@@ -703,7 +703,7 @@ final class SupplyBook {
     // Zero lets the normal crew routine run, including returning any cancelled cargo.
     // Only the courier's board interaction can combine submitted lists.
     // Keep a separate delivery ticket if another runner has already committed goods.
-    private void recordPapers(ServerLevel level,int courier){
+    void recordPapers(ServerLevel level,int courier){
         var appended=new ArrayList<Order>();
         for(var it=orders.iterator();it.hasNext();){
             var arriving=it.next();
