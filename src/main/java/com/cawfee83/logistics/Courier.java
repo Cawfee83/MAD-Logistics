@@ -564,7 +564,7 @@ public final class Courier extends PathfinderMob {
             if(distance<4||(attempt<3&&distance>49)||!freeAisle(pos))continue;
             if(!level().hasChunkAt(spot.rack())||!level().getBlockState(spot.rack()).is(Logistics.RACK.get()))continue;
             var path=nav.createPath(pos,0);
-            if(path==null||!path.canReach()||!nav.moveTo(path,.65+random.nextDouble()*.2))continue;
+            if(path==null||!path.canReach()||!nav.moveTo(path,com.cawfee83.mad_core.worker.TownWalk.PACE))continue;
             idleGoal=pos;
             lookAtRack=spot.rack();
             walkDeadline=now+400;

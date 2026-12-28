@@ -147,7 +147,7 @@ final class Crew {
             }
             if(action==4&&c.patrol.recall(c,hall,i,directory.reports,searches))continue;
             if(action==2||action==4){
-                if(!c.walk(feet,1.0))continue;
+                if(!c.walk(feet,action==2?1.0:com.cawfee83.mad_core.worker.TownWalk.PACE))continue;
                 boolean puttingOn=action==2;
                 if(!level.setBlockAndUpdate(pos,hookState.setValue(Hook.PACKED,!puttingOn)))continue;
                 carried=puttingOn?carried|Shift.bit(i):carried&~Shift.bit(i);
@@ -159,7 +159,7 @@ final class Crew {
             }
             else if(action==9){
                 if(c.isSleeping()){status[i]=6;continue;}
-                if(!c.walk(feet,0.85))continue;
+                if(!c.walk(feet,com.cawfee83.mad_core.worker.TownWalk.PACE))continue;
                 var state=level.getBlockState(pillow);
                 if(state.is(Blocks.CYAN_BED)&&state.getValue(BedBlock.PART)==BedPart.HEAD&&!state.getValue(BedBlock.OCCUPIED)){
                     c.startSleeping(pillow);
@@ -168,7 +168,7 @@ final class Crew {
                     status[i]=6;
                 }else status[i]=Shift.BED_UNAVAILABLE;
             }else if(action==5)c.relax(pillow,bedOut(hall,i));
-            else c.walk(feet,0.8);
+            else c.walk(feet,com.cawfee83.mad_core.worker.TownWalk.PACE);
         }
     }
 }

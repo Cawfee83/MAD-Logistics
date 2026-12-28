@@ -261,7 +261,7 @@ final class Patrol {
         if(state==WALK&&near(c,goal,1.65)){
             finishLookout(c,now,false,240);
             start(c,VISIT,goal,now);
-            until=now+70+rng.nextInt(131);
+            until=now+com.cawfee83.mad_core.worker.TownWalk.pauseTicks(rng);
         }
         if(state==VISIT){
             if(now<until){
@@ -356,23 +356,10 @@ final class Patrol {
             var column=center.offset((int)Math.round(Math.cos(theta)*radius),0,(int)Math.round(Math.sin(theta)*radius));
             if(!level.isPositionEntityTicking(column)||!level.hasChunkAt(column))continue;
             var p=level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,column);
-            if(Math.abs(p.getY()-center.getY())>5||retry.containsKey(p))continue;
+            if(retry.containsKey(p)||!com.cawfee83.mad_core.worker.TownWalk.outdoorStop(level,center,p))continue;
             var floor=level.getBlockState(p.below());
             if(Courier.stackedSupply(floor))continue;
             boolean road=floor.is(net.minecraft.world.level.block.Blocks.DIRT_PATH);
-            if(!road&&!floor.isFaceSturdy(level,p.below(),net.minecraft.core.Direction.UP))continue;
-            // The height map also returns rooftops. Keep patrols on supported
-            // ground without restricting actual work routes or warehouse stairs.
-            if(!road){
-                if(p.getY()>center.getY()+1||floor.is(net.minecraft.tags.BlockTags.STAIRS)
-                    ||floor.is(net.minecraft.tags.BlockTags.SLABS))continue;
-                if(level.getBlockState(p.below(2)).isAir()||level.getBlockState(p.below(3)).isAir())continue;
-            }
-            if(floor.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
-                ||floor.is(net.minecraft.world.level.block.Blocks.CACTUS)
-                ||floor.is(net.minecraft.tags.BlockTags.LEAVES))continue;
-            if(!level.getFluidState(p).isEmpty()||!level.getBlockState(p).isAir()
-                ||!level.getBlockState(p.above()).isAir())continue;
             double postGap=Double.MAX_VALUE,crewGap=Double.MAX_VALUE;
             for(var post:sites)postGap=Math.min(postGap,horizontal(p,post.getBlockPos()));
             for(var other:crew)if(other!=null&&other!=c&&other.isAlive()&&other.patrol.goal!=null)
@@ -436,7 +423,7 @@ final class Patrol {
                 &&level.getBlockState(spot.above()).isAir()&&level.noCollision(c,new AABB(spot).expandTowards(0,1,0))){
                 budget[0]--;
                 var path=nav.createPath(spot,0,6);
-                if(path!=null&&path.canReach()&&path.getNodeCount()<=5)nav.moveTo(path,Stroll.speed(false));
+                if(path!=null&&path.canReach()&&path.getNodeCount()<=5)nav.moveTo(path,com.cawfee83.mad_core.worker.TownWalk.PACE);
             }
         }
         return true;
@@ -494,7 +481,7 @@ final class Patrol {
             ||!ground.contains(path.getNodePos(path.getNodeCount()-1)))return false;
         for(int i=1;i<path.getNodeCount();i++)
             if(path.getNode(i-1).y-path.getNode(i).y>c.getMaxFallDistance())return false;
-        return nav.moveTo(path,Stroll.speed(false));
+        return nav.moveTo(path,com.cawfee83.mad_core.worker.TownWalk.PACE);
     }
 
     private boolean travel(Courier c,long now,int[] budget){
@@ -582,7 +569,8 @@ final class Patrol {
             }
         }
         boolean active=state==RUN||state==HOME||state==SUPPLY||state==BOARD;
-        nav.moveTo(leg,active?c.workSpeed(Stroll.speed(true)):Stroll.speed(false));
+        if(state==WALK&&!com.cawfee83.mad_core.worker.TownWalk.leisureRoute(leg,c.blockPosition(),goal))return false;
+        nav.moveTo(leg,active?c.workSpeed(Stroll.speed(true)):com.cawfee83.mad_core.worker.TownWalk.PACE);
         return true;
     }
 }
