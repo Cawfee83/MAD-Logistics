@@ -46,6 +46,9 @@ final class RequestList {
         add(p,slot,unpacked,people,suppliers,holds,p.notes[slot]);
     }
     void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,List<Mailbox.Post> suppliers,List<ItemStack> holds,OrderNote note){
+        add(p,slot,unpacked,people,suppliers,holds,note,p.phases[slot]);
+    }
+    void add(Mailbox.Post p,int slot,OrderNote unpacked,String people,List<Mailbox.Post> suppliers,List<ItemStack> holds,OrderNote note,int phase){
         if(note==null||note.done())return;
         // In-flight reservations retain separate identities behind one wall list.
         if(note.key.isBlank()||p.phases[slot]<2||recorded.add(p.getBlockPos()))papers++;
@@ -65,7 +68,7 @@ final class RequestList {
                 String label=supplier.assignment;
                 from+=(from.isEmpty()?"":"\n")+(label.startsWith(prefix)?label.substring(prefix.length()):"Mailbox")+" • "+supplier.getBlockPos().toShortString();
             }
-            rows.add(new Row(p.getBlockPos(),slot,name,line,p.phases[slot],packed,people,from,reserved,note.key.isEmpty()));
+            rows.add(new Row(p.getBlockPos(),slot,name,line,phase,packed,people,from,reserved,note.key.isEmpty()));
         }
     }
     int pages(){return Math.max(1,(rows.size()+SIZE-1)/SIZE);}

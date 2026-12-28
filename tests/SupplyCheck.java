@@ -170,6 +170,26 @@ final class SupplyCheck {
         checkAutomaticBatches();
         checkMixedLoads();
         checkRepeatOrders();
+        for(String owner:List.of("guardian_food","cow_feed","farmer","mine_supplies","future_worker")){
+            var meals=new OrderNote(owner,64,List.of(new ItemStack(Items.BEEF),new ItemStack(Items.CHICKEN)),new int[]{1,1},new int[2]);
+            meals.add(new ItemStack(Items.COD),64);
+            meals.add(new ItemStack(Items.BUCKET),1);
+            var ids=SupplyBook.issueLines(meals);
+            assert ids.size()==3&&ids.stream().distinct().count()==3;
+            var savedMeals=OrderNote.load(meals.save(reg),reg);
+            var meat=savedMeals.isolated(ids.getFirst());
+            assert meat.wanted(new ItemStack(Items.COD))==0;
+            meat.apply(new ItemStack(Items.BEEF),16);
+            meat.apply(new ItemStack(Items.CHICKEN),16);
+            assert meat.remaining==32&&savedMeals.isolated(ids.get(1)).remaining==64;
+            var revised=new OrderNote(owner,48,List.of(new ItemStack(Items.COD)),new int[]{1},new int[1]);
+            revised.inheritClaims(savedMeals);
+            assert revised.row(ids.getFirst())==null&&revised.row(ids.get(1))==revised;
+            assert savedMeals.isolated(ids.get(2)).key.equals(owner);
+        }
+        var manualList=OrderNote.plain(new ItemStack(Items.BEEF));
+        manualList.add(new ItemStack(Items.COD),16);
+        assert SupplyBook.issueLines(manualList).isEmpty();
         var carrots=new ItemStack(Items.CARROT);
         var potatoes=new ItemStack(Items.POTATO);
         var wheat=new ItemStack(Items.WHEAT);

@@ -22,6 +22,17 @@ final class SupplyBook {
     }
     private static final class Order {
         final UUID id;
+        UUID paper;
+        int phase=2;
+        boolean split(){return !id.equals(paper);}
+        OrderNote view(Mailbox.Post p){
+            var note=p.notes[slot];
+            return split()?note.isolated(id):note;
+        }
+        boolean valid(Mailbox.Post p){
+            return paper.equals(p.tickets[slot])&&p.notes[slot]!=null
+                &&(!split()||p.notes[slot].row(id)!=null);
+        }
         final BlockPos box;
         final int slot;
         int messenger,runner=-1,slots;
@@ -78,10 +89,11 @@ final class SupplyBook {
         }
         long nextSupplier;
         Order(UUID id,BlockPos box,int slot,int messenger){
-            this.id=id;this.box=box;this.slot=slot;this.messenger=messenger;
+            this.id=id;paper=id;this.box=box;this.slot=slot;this.messenger=messenger;
         }
         CompoundTag save(){
             var t=new CompoundTag();
+            if(split())t.putUUID("Paper",paper);
             t.putUUID("Id",id);t.putLong("Box",box.asLong());t.putInt("Slot",slot);
             t.putLong("PartialAt",partialAt);
             t.putInt("Messenger",messenger);t.putInt("Runner",runner);
@@ -133,6 +145,7 @@ final class SupplyBook {
             int slot=row.getInt("Slot");
             if(slot<0||slot>=MailSignal.REQUESTS||!row.hasUUID("Id"))continue;
             var o=new Order(row.getUUID("Id"),BlockPos.of(row.getLong("Box")),slot,row.getInt("Messenger"));
+            if(row.hasUUID("Paper"))o.paper=row.getUUID("Paper");
             o.partialAt=row.getLong("PartialAt");
             int old=row.getInt("Runner");
             int runners=row.contains("Runners")?row.getInt("Runners")&15:old>=0&&old<4?1<<old:0;
@@ -163,7 +176,7 @@ final class SupplyBook {
             if(o.slots==0)o.release(i);
         }
     }
-    boolean contains(UUID id){return orders.stream().anyMatch(o->o.id.equals(id));}
+    boolean contains(UUID id){return orders.stream().anyMatch(o->o.paper.equals(id));}
     boolean collect(Warehouse.Record home,Mailbox.Post post,int station){
         boolean any=false;
         for(int i=0;i<MailSignal.REQUESTS;i++){
@@ -181,8 +194,8 @@ final class SupplyBook {
     // The saved packs are the reservations. Recompute from actual stacks on the
     // server thread before each withdrawal, including after a walk or reload.
     private OrderNote balance(Warehouse.Record home,Mailbox.Post p,Order o,List<ItemStack> space){
-        var left=p.notes[o.slot].snapshot();
-        for(var other:orders)if(other.box.equals(o.box)&&other.id.equals(p.tickets[other.slot])){
+        var left=o.view(p).snapshot();
+        for(var other:orders)if(other.box.equals(o.box)&&other.valid(p)){
             if(other.runner<0)continue;
             var pack=home.crew.cargo[other.runner].pack;
             for(int k=0;k<Cargo.MAX_SLOTS;k++)if(other.owns(k)){
@@ -201,7 +214,7 @@ final class SupplyBook {
             var dest=post(level,o);
             if(dest==null)return true;
             var note=dest.notes[o.slot];
-            if(note!=null&&!o.wall(note).done())return true;
+            if(note!=null&&!o.wall(o.view(dest)).done())return true;
         }
         return false;
     }
@@ -218,25 +231,29 @@ final class SupplyBook {
             var people=new StringJoiner(", ");
             for(int i=0;i<Shift.NAMES.length;i++)if(o.messenger==i||o.has(i))people.add(Shift.NAMES[i]);
             if(o.credits.length>0){
-                list.add(p,o.slot,null,people.toString(),List.of(),List.of(),o.wall(p.notes[o.slot]));
+                list.add(p,o.slot,null,people.toString(),List.of(),List.of(),o.wall(o.view(p)),o.phase);
                 continue;
             }
             var left=balance(home,p,o,null);
             var source=o.stops.stream().map(s->s.site)
                 .filter(s->s.seeds.owns(o.id,level.getGameTime())).toList();
-            list.add(p,o.slot,left,people.toString(),source,o.held);
+            list.add(p,o.slot,left,people.toString(),source,o.held,o.view(p),o.phase);
         }
     }
     void transit(Warehouse.Record home,Mailbox.Post p,int slot,int[] result){
-        for(var o:orders)if(o.id.equals(p.tickets[slot])){
+        for(var o:orders)if(o.slot==slot&&o.valid(p)){
             var left=balance(home,p,o,null);
-            for(int i=0;i<result.length;i++)result[i]=p.notes[slot].lines.get(i).remaining-left.lines.get(i).remaining;
-            return;
+            for(int i=0;i<result.length;i++){
+                var row=p.notes[slot].lines.get(i);
+                if(!o.split()||o.id.equals(row.claim))
+                    result[i]=row.remaining-left.lines.get(o.split()?0:i).remaining;
+            }
         }
     }
     private static void status(Order o,Mailbox.Post p,int fallback){
-        if(p==null||!o.id.equals(p.tickets[o.slot]))return;
+        if(p==null||!o.valid(p))return;
         int state=o.runner<0?fallback:o.slots==0?5:6;
+        o.phase=state;
         p.phase(o.slot,state);
     }
     private int reserved(Order owner,ItemStack item){
@@ -316,7 +333,7 @@ final class SupplyBook {
     }
     private static Mailbox.Post post(ServerLevel level,Order o){
         return level.hasChunkAt(o.box)&&level.getBlockEntity(o.box) instanceof Mailbox.Post p
-            &&!p.isRemoved()&&o.id.equals(p.tickets[o.slot])?p:null;
+            &&!p.isRemoved()&&o.valid(p)?p:null;
     }
     void prune(Warehouse.Record home,ServerLevel level){
         for(var it=orders.iterator();it.hasNext();){
@@ -453,7 +470,7 @@ final class SupplyBook {
         return false;
     }
     private boolean dispatch(Warehouse.Record home,ServerLevel level,Order o,Mailbox.Post p,List<Mailbox.Post> sites,long now,int i,Plan rack){
-        var note=p.notes[o.slot];
+        var note=o.view(p);
         // A posted player paper can be fulfilled like a worker request.
         // Never rewrite it or change its owner during supplier selection.
         if(o.runner>=0)return false;
@@ -555,6 +572,29 @@ final class SupplyBook {
         return orders.stream().anyMatch(o->o.has(i)&&o.packed&&o.slots!=0)
             &&orders.stream().noneMatch(o->o.has(i)&&!o.packed);
     }
+    // Keep one mailbox slot and one physical paper. Only signed worker
+    // lists split. Old whole-paper trips finish before their next assignment.
+    static List<UUID> issueLines(OrderNote note){
+        if(note.key.isBlank()||note.lines.size()<2)return List.of();
+        var ids=new ArrayList<UUID>();
+        for(var row:note.lines)if(row.remaining>0){
+            row.claim=UUID.randomUUID();
+            ids.add(row.claim);
+        }
+        return ids;
+    }
+    private static Order child(Order parent,UUID id){
+        var line=new Order(id,parent.box,parent.slot,-1);
+        line.paper=parent.paper;
+        line.partialAt=parent.partialAt;
+        return line;
+    }
+    private boolean busyPaper(UUID paper){
+        for(var o:orders)if(o.paper.equals(paper)
+            &&(o.runner>=0||o.messenger>=0||o.joined()||reports.containsKey(o.id)
+                ||!o.held.isEmpty()||!o.combined.isEmpty()))return true;
+        return false;
+    }
     private int nextClaim;
     private Order claim(Warehouse.Record home,ServerLevel level,int i,List<Mailbox.Post> sites,long now,boolean extra){
         // Rotate after each assignment. One large consumer must not always
@@ -566,6 +606,16 @@ final class SupplyBook {
             if(o.partialAt==0){o.partialAt=now+BatchPolicy.WAIT;home.setChanged();}
             var p=post(level,o);
             if(p==null||!sites.contains(p)||!level.isPositionEntityTicking(o.box))continue;
+            if(!o.split()&&!o.joined()){
+                var ids=issueLines(p.notes[o.slot]);
+                if(!ids.isEmpty()){
+                    var parent=o;
+                    o=child(parent,ids.getFirst());
+                    orders.set(index,o);
+                    for(int k=1;k<ids.size();k++)orders.add(child(parent,ids.get(k)));
+                    p.setChanged();home.setChanged();
+                }
+            }
             if(o.joined()){
                 if(extra)continue;
                 if(o.revision!=p.notes[o.slot].revision||!o.posted)clearSource(o);
@@ -595,7 +645,7 @@ final class SupplyBook {
             gatheringItem[i]=gather;
             nextClaim=(index+1)%orders.size();
             o.runner=i;
-            if(o.visiting==i)p.phase(o.slot,o.posted?9:7);else status(o,p,5);
+            if(o.visiting==i)p.phase(o.slot,o.phase=o.posted?9:7);else status(o,p,5);
             home.setChanged();
             return o;
         }
@@ -625,7 +675,7 @@ final class SupplyBook {
         // A later supplier failed. Salvage a valid load instead of hauling
         // everything back to the racks and immediately fetching it again.
         var bag=home.crew.cargo[i];
-        var note=p.notes[job.slot];
+        var note=job.view(p);
         for(int k=0;k<Cargo.MAX_SLOTS;k++)if(job.owns(k)){
             var stack=bag.pack.getItem(k);
             if(stack.isEmpty()||note.wanted(stack)<=0)continue;
@@ -650,6 +700,7 @@ final class SupplyBook {
     // Only the courier's board interaction can combine submitted lists.
     // Keep a separate delivery ticket if another runner has already committed goods.
     private void recordPapers(ServerLevel level,int courier){
+        var appended=new ArrayList<Order>();
         for(var it=orders.iterator();it.hasNext();){
             var arriving=it.next();
             if(arriving.messenger!=courier)continue;
@@ -662,10 +713,17 @@ final class SupplyBook {
             for(var existing:orders){
                 if(existing==arriving||reports.containsKey(existing.id)||existing.messenger>=0||existing.runner>=0||existing.joined()
                     ||!existing.held.isEmpty()||!existing.combined.isEmpty()||!existing.box.equals(arriving.box)
-                    ||!existing.id.equals(box.tickets[existing.slot])||box.drafting[existing.slot])continue;
+                    ||!existing.valid(box)||busyPaper(existing.paper)||box.drafting[existing.slot])continue;
                 var list=box.notes[existing.slot];
                 if(list==null||!list.key.equals(extra.key)||list.lines.size()+extra.lines.size()>256)continue;
+                int previous=list.lines.size();
                 list.mergePaper(extra);
+                if(existing.split())for(int k=previous;k<list.lines.size();k++){
+                    var row=list.lines.get(k);
+                    if(row.remaining<=0)continue;
+                    row.claim=UUID.randomUUID();
+                    appended.add(child(existing,row.claim));
+                }
                 list.revision++;
                 existing.retry=existing.nextSupplier=0;
                 box.write(arriving.slot,null);
@@ -675,6 +733,7 @@ final class SupplyBook {
                 break;
             }
         }
+        orders.addAll(appended);
     }
     int tick(Warehouse.Record home,ServerLevel level,int i,Courier c,int action,List<Mailbox.Post> sites,Sightings board,int[] budget){
         if(c.patrol.collecting()){
@@ -704,7 +763,7 @@ final class SupplyBook {
                 for(var o:orders)if(o.has(i)&&o.rackLoad){
                     var dest=post(level,o);
                     if(dest==null||dest.notes[o.slot]==null){o.rackLoad=false;continue;}
-                    var live=dest.notes[o.slot];
+                    var live=o.view(dest);
                     var left=live.snapshot();
                     for(int k=0;k<Cargo.MAX_SLOTS;k++)if(o.owns(k)){
                         var stack=bag.pack.getItem(k);
@@ -744,7 +803,7 @@ final class SupplyBook {
         // Stock can span several double chests. Do not credit a single
         // fragment as a complete small request or send it out by itself.
         if(!job.packed&&job.visiting<0&&job.combined.isEmpty()){
-            var paper=p.notes[job.slot];
+            var paper=job.view(p);
             for(int k=0;k<Cargo.MAX_SLOTS;k++)if(job.owns(k)){
                 var fragment=bag.pack.getItem(k);
                 if(fragment.isEmpty())continue;
@@ -764,7 +823,7 @@ final class SupplyBook {
         }
         if(job.joined()){
             var joinedSource=supplier(job,sites,now);
-            if(joinedSource==null||job.revision!=p.notes[job.slot].revision
+            if(joinedSource==null||job.revision!=job.view(p).revision
                 ||!level.isPositionEntityTicking(job.source)
                 ||job.posted&&!joinedSource.seeds.ready(joinedSource,job.expected))
                 return replan(home,job,p,c,i,now);
@@ -791,7 +850,7 @@ final class SupplyBook {
         if(job.visiting==i){
             var src=supplier(job,sites,now);
             int arrival=src==null||!level.isPositionEntityTicking(job.source)?-1:c.patrol.supply(c,job.source,now,budget);
-            p.phase(job.slot,job.posted?9:7);
+            p.phase(job.slot,job.phase=job.posted?9:7);
             if(arrival==0)return 21;
             var sample=src==null?ItemStack.EMPTY:src.seeds.sample();
             if(arrival<0)return replan(home,job,p,c,i,now);
@@ -801,12 +860,12 @@ final class SupplyBook {
             if(!job.combined.isEmpty()){
                 wanted=job.combined;
                 if(!ItemStack.isSameItemSameComponents(wanted,sample)
-                    ||p.notes[job.slot].batch(sample)<wanted.getCount()
+                    ||job.view(p).batch(sample)<wanted.getCount()
                     ||Cargo.reserve(new ArrayList<>(p.in.getItems()),wanted)<wanted.getCount())
                     return replan(home,job,p,c,i,now);
             }else{
                 wanted=plan(home,level,p,job,sample).sample;
-                if(wanted.isEmpty()||job.expected<p.notes[job.slot].minimum(sample))
+                if(wanted.isEmpty()||job.expected<job.view(p).minimum(sample))
                     return replan(home,job,p,c,i,now);
             }
             if(!job.posted){
@@ -863,7 +922,7 @@ final class SupplyBook {
             if(slot>=0){
                 var choice=plan(home,level,p,job,gatheringItem[i]);
                 var want=choice.sample;
-                var ticket=p.notes[job.slot];
+                var ticket=job.view(p);
                 int limit=want.isEmpty()?0:withdrawable(level,home,job,want,want.getCount());
                 int result=limit<=0||limit<ticket.minimum(want)?-1:bag.fetch(home,level,c,want,limit);
                 gatheringItem[i]=result==0?want:null;
@@ -892,7 +951,7 @@ final class SupplyBook {
             if(!o.has(i)||!o.box.equals(job.box))continue;
             boolean blocked=false;
             if(arrival>0&&post(level,o)==p){
-                var note=p.notes[o.slot];
+                var note=o.view(p);
                 var before=o.wall(note);
                 for(int k=0;k<Cargo.MAX_SLOTS;k++)if(o.owns(k)){
                     var stack=bag.pack.getItem(k);
@@ -922,13 +981,19 @@ final class SupplyBook {
                     }
                     if(moved>0){
                         note.apply(sample,moved);
+                        if(o.split()){
+                            var row=p.notes[o.slot].row(o.id);
+                            row.remaining=note.remaining;
+                            System.arraycopy(note.keep,0,row.keep,0,row.keep.length);
+                        }
                         p.delivered(note,now);
                         o.partialAt=now+BatchPolicy.WAIT;
                         p.setChanged();
                     }
                 }
                 if(Order.needsReport(before,note))delivered(o,i,p,before.save(level.registryAccess()));
-                if(note.done()){p.edit(o.slot,ItemStack.EMPTY);it.remove();}
+                if(p.notes[o.slot].done())p.edit(o.slot,ItemStack.EMPTY);
+                if(note.done())it.remove();
             }
             o.release(i);o.retry=now+(arrival>0?20:80);
             status(o,p,blocked?4:2);

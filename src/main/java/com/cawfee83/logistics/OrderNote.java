@@ -13,6 +13,28 @@ final class OrderNote {
     // Each line is required. Within a line, options are interchangeable.
     final List<OrderNote> lines=new ArrayList<>();
     int revision;
+    // Assigned only when a signed worker paper is divided into courier jobs.
+    UUID claim;
+    OrderNote row(UUID id){
+        for(var line:lines)if(id.equals(line.claim))return line;
+        return null;
+    }
+    OrderNote isolated(UUID id){
+        var line=row(id);
+        if(line==null)return null;
+        var view=new OrderNote(key,line.total,line.options,line.value,line.keep);
+        view.remaining=line.remaining;
+        view.revision=revision;
+        return view;
+    }
+    void inheritClaims(OrderNote old){
+        for(var prior:old.lines)if(prior.claim!=null&&prior.remaining>0){
+            for(var line:lines)if(line.claim==null&&line.index(prior.options.getFirst())==0){
+                line.claim=prior.claim;
+                break;
+            }
+        }
+    }
     int total;
     int remaining;
     final List<ItemStack> options;
@@ -143,6 +165,7 @@ final class OrderNote {
     }
     private CompoundTag saveLine(HolderLookup.Provider reg){
         var t=new CompoundTag();
+        if(claim!=null)t.putUUID("LineClaim",claim);
         t.putString("Key",key);t.putInt("Total",total);t.putInt("Left",remaining);
         t.putIntArray("Value",value);t.putIntArray("Keep",keep);
         var list=new ListTag();
@@ -171,6 +194,7 @@ final class OrderNote {
         }
         if(items.size()!=list.size())return null;
         var n=new OrderNote(t.getString("Key"),t.getInt("Total"),items,value,keep);
+        if(t.hasUUID("LineClaim"))n.claim=t.getUUID("LineClaim");
         n.remaining=Math.clamp(t.getInt("Left"),0,n.total);
         return n;
     }

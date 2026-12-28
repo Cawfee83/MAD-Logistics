@@ -2,6 +2,14 @@
 
 ## Resume here
 
+2026-12-28 • development • 0.1.108
+
+Worker papers now support independent line claims. One courier per line including every OR alternative. Other couriers can take sibling lines. Keep one mailbox slot, preserve manual papers and finish legacy active trips before splitting. Use the same Core, Farming and Guardians builds below.
+
+Test two couriers with Hazel requesting meat, fish and a bucket. Check simultaneous routes, partial meat, fish cancellation, reload in transit, board reports and no duplicate pickup. Repeat with a Farming or Mining list. Gameplay pending.
+
+## Previous checkpoint
+
 2026-12-28 • development • b6394547 • 0.1.107
 
 Workshop testing uses Farming 0.7.208, Guardians 0.1.26 and Core 0.1.50. The latest change covers all automatic papers. Compute the live shortage after local stock, count inbox goods once, then subtract outstanding quantities across matching papers. In-transit goods already belong to those balances. Only an additional full batch warrants a second trip for the same supply. First-order triggers still apply. Never edit a player paper or remotely grow a worker's order.

@@ -316,6 +316,7 @@ public final class WorkerMail {
         if(old==null||!WorkerDemand.owns(old.key,key,p.drafting[slot]))return;
         if(next==null){p.write(slot,null);p.refresh();return;}
         if(!key.equals(next.key)&&!("legacy".equals(key)&&"compost".equals(next.key)))return;
+        next.inheritClaims(old);
         next.revision=old.revision+1;
         p.notes[slot]=next;
         p.requests.setItem(slot,next.options.getFirst().copy());

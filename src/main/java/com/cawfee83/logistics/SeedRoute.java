@@ -111,10 +111,13 @@ public final class SeedRoute {
         var level=worker.getLevel();
         if(!level.hasChunkAt(r.destination))return 0;
         if(!(level.getBlockEntity(r.destination) instanceof Mailbox.Post target)
-            ||!r.ticket.equals(target.tickets[r.line])||target.notes[r.line]==null){
+            ||target.notes[r.line]==null){
             r.release();p.refresh();return 0;
         }
-        r.count=Math.min(r.count,target.notes[r.line].batch(new ItemStack(r.product)));
+        var paper=target.notes[r.line];
+        var demand=r.ticket.equals(target.tickets[r.line])?paper:paper.isolated(r.ticket);
+        if(demand==null){r.release();p.refresh();return 0;}
+        r.count=Math.min(r.count,demand.batch(new ItemStack(r.product)));
         if(r.count<=0){r.release();p.refresh();return 0;}
         int waiting=r.waiting(p);
         for(int i=0;i<p.out.getContainerSize();i++)if(p.out.getItem(i).isEmpty()){
