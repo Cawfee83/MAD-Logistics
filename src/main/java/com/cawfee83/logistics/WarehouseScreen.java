@@ -107,19 +107,22 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             int stations=Integer.bitCount(mask),free=n*54;
             for(int i=0;i<32;i++)free-=menu.value(16+i);
             label(g,"Courier stations",13,55,GOLD);
-            Dashboard.segments(g,13,72,stations,4,19);
-            label(g,"Installed double chests",13,104,TEXT);
-            label(g,n+" / 32",13,119,GREEN);
-            bar(g,13,136,148,9,n/32.0,GREEN);
+            for(int i=0;i<4;i++){
+                boolean equipped=(mask&(1<<i))!=0;
+                int row=76+i*22;
+                String assignment=equipped?Shift.STATUS[menu.value(11+i)]:"No pack";
+                com.cawfee83.mad_core.client.ControllerUi.line(g,font,Shift.NAMES[i],13,row,46,TEXT);
+                com.cawfee83.mad_core.client.ControllerUi.line(g,font,assignment,61,row,101,equipped?GREEN:MUTED);
+            }
             Dashboard.stat(g,font,0,"Stations",stations+" / 4",GREEN);
             Dashboard.stat(g,font,1,"Chests",n+" / 32",TEXT);
             Dashboard.stat(g,font,2,"Free",free+" / "+(n*54),free==0?RED:GREEN);
-            Dashboard.stat(g,font,3,"Capacity",n*54,TEXT);
+
             Dashboard.stat(g,font,5,"Used",n*54-free,TEXT);
             Dashboard.progress(g,n==0?0:(n*54-free)/(54.0*n),GREEN);
             label(g,"Storage used",179,152,MUTED);
             Dashboard.job(g,font,!on?"No power":n==0?"Place paired chests facing the aisle.":
-                stations==0?"Equip a courier station.":free==0?"Storage full":"See Couriers for current assignments.",TEXT);
+                stations==0?"Equip a courier station.":free==0?"Storage full":"Warehouse online • "+stations+" equipped",TEXT);
         }else if(page==1){
             for(int i=0;i<8;i++){
                 int dx=15+i%4*69,dy=56+i/4*69;
