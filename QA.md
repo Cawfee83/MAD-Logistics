@@ -29,3 +29,9 @@ For live play, repeat with both couriers, a wolf and a cat. Move chicken from a 
 The JVM order matrix sweeps 64 deficits, nine inbox counts and nine pending balances across nine worker keys. It exercises the shared allocator after first-order eligibility. The server also checks mailbox front selection in four directions at all eight snow depths with blocked headroom and water controls. Require MAD_QA_MAILBOX_SNOW_PASSED. This measures a destination, not an entire walk.
 
 The mixed supplier fixture reserves 16 rack beef and 16 advertised chicken. It injects the partial receipt, consumes two groups of 16 and verifies the separate 32-unit paper merges only at the board. Require MAD_QA_MIXED_PARTIAL_PASSED. Actual coop production and courier walking remain separate tests.
+
+## Warehouse trials
+
+The Logistics GameTest server runs both real prefab plans in disposable terrain, starting at 500 day ticks. Each starts with one pack on the first hook and 0–3 extra packs on the remaining hooks, no speed upgrades. All 32 pairs are installed. Eight already signed orders each need four full stacks, one from each shelf of one rack. The fixture supplies workplace assignments and board intake to isolate fulfillment. It measures receipt in eight inboxes, not worker consumption or the final report trip.
+
+Read MAD_BENCH lines in the server log. Fields are layout, couriers, round, completed orders, last receipt tick, sum of receipt ticks, idle courier ticks, mailbox queue ticks, observed courier ticks, navigation stuck transitions, elapsed microseconds and individual receipt ticks. Elapsed time includes server and fixture overhead. Run three rounds per configuration and compare medians. A timeout or misplaced cargo fails the suite. Use Workshop for visual review and installation checks.
