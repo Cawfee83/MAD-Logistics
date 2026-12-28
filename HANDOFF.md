@@ -2,6 +2,20 @@
 
 ## Resume here
 
+2026-12-28 • development • b6394547 • 0.1.107
+
+Workshop testing uses Farming 0.7.208, Guardians 0.1.26 and Core 0.1.50. The latest change covers all automatic papers. Compute the live shortage after local stock, count inbox goods once, then subtract outstanding quantities across matching papers. In-transit goods already belong to those balances. Only an additional full batch warrants a second trip for the same supply. First-order triggers still apply. Never edit a player paper or remotely grow a worker's order.
+
+The worker physically posts a new shopping list. Merge compatible lines when the courier brings it to the board. Keep active tickets independent. Credit actual deliveries, leave partial balances open and preserve the board return trip. Respect producer reserves and output restrictions. Stackable alternatives share a trip minimum within their line. Keep fish, meat and reusable buckets separate. The mailbox tooltip pages through OR choices.
+
+Next in game, order 64 meals for Hazel with 16 beef in the warehouse and 16 chicken available from the coop. Deliver 32, leave 32 outstanding, use 16 and expect no new order. Use the other 16 and expect a fresh 32 paper, then 64 outstanding after board consolidation. Check two couriers for duplicate claims. Also try four meats at 16 each.
+
+Automated SupplyCheck covers mixed packing, weighted credits, repeat orders, inbox credit, partial reviews and merging. It does not simulate travel. The first review test failure was fixed by limiting shared balances to one snapshot.
+
+GitHub build passed at the code commit above. Workshop installation and live gameplay remain unverified. The shared Gradle check validates directly referenced model textures during check and jar builds.
+
+## Earlier checkpoints
+
 0.1.107 • Reorder only a full uncovered batch after inbox and outstanding credit. Test 64 ordered, 32 delivered and consumed, then a separate 32 paper. Merge compatible lines at the board only.
 
 0.1.106 • Combine stackable alternatives per request line for warehouse and producer routes. Test 16 of each of four meats, then split between racks and three animal handlers with two couriers. Check ticket, reserve and board credit after delivery.
