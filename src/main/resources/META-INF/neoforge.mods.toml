@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="mad_logistics"
-version="0.1.110"
+version="0.1.111"
 displayName="MAD: Logistics"
 
 authors="Cawfee83"

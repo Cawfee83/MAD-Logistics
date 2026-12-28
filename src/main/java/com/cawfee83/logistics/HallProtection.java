@@ -25,6 +25,20 @@ final class HallProtection extends SavedData {
     static HallProtection get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY,"mad_logistics_halls");
     }
+    java.util.List<Warehouse.Record> sources(ServerLevel level,Warehouse.Record home){
+        var list=new java.util.ArrayList<Warehouse.Record>();
+        list.add(home);
+        if(!Sharing.online(level,home))return list;
+        var origin=home.getBlockPos();
+        for(var root:halls.keySet()){
+            if(root.equals(origin)||root.distSqr(origin)>256*256||!level.hasChunkAt(root))continue;
+            if(level.getBlockEntity(root) instanceof Warehouse.Record peer&&Sharing.link(level,home,peer))list.add(peer);
+        }
+        list.subList(1,list.size()).sort(java.util.Comparator
+            .comparingDouble((Warehouse.Record r)->r.getBlockPos().distSqr(origin))
+            .thenComparing(r->r.getBlockPos()));
+        return list;
+    }
     BlockPos nearestWarehouse(ServerLevel level,BlockPos pos){
         BlockPos best=null;
         double limit=256.0*256;

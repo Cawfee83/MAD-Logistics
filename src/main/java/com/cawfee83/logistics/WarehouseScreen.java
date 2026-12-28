@@ -18,9 +18,13 @@ import static com.cawfee83.logistics.WarehouseStyle.*;
 public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu>{
     private int page;
     private final Button[] tabs=new Button[4];
-    private Button remove;
+    private Button remove,network;
     private void updateRemoval(){
         for(int i=0;i<tabs.length;i++)if(tabs[i]!=null)tabs[i].active=i!=page;
+        if(network!=null){
+            network.visible=page==1;
+            network.setMessage(Component.literal(menu.value(49)==1?"Networked":"Local only"));
+        }
         if(remove!=null){remove.visible=page==3;remove.active=remove.visible&&menu.value(15)>0;}
     }
     @Override protected void containerTick(){super.containerTick();updateRemoval();}
@@ -39,6 +43,11 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             int tab=i;
             tabs[i]=addRenderableWidget(Dashboard.tab(leftPos,topPos,i,4,names[i],()->{page=tab;updateRemoval();}));
         }
+        network=addRenderableWidget(Button.builder(Component.literal("Local only"),b->{
+            if(minecraft!=null&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,1);
+        }).bounds(leftPos+98,topPos+180,104,18).build());
+        network.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+            "Enable at both warehouses to share pickups within 256 blocks. Same builder and power required. Couriers use home racks first.")));
         remove=addRenderableWidget(new Dashboard.Key(leftPos+80,topPos+169,140,18,"Remove Speed Upgrade",Dashboard.Icon.GEAR,false,()->{
             if(minecraft!=null&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,0);
         }));
@@ -140,6 +149,6 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             }
             label(g,"Empty hand on hook to recall or remove pack.",14,171,MUTED);
         }
-        if(page==1)label(g,"Green = occupied slots   •   Hover for counts",10,181,GOLD);
+
     }
 }

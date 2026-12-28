@@ -37,7 +37,8 @@ public class WarehouseTrials {
         int run,crew,age,queued,idle,stalls,work,failed;
         long start;
         Hall hall;
-        Warehouse.Record home;
+        Warehouse.Record home,peer;
+        boolean interrupted,visited;
         @SuppressWarnings("unchecked")
         Trials(GameTestHelper helper){
             h=helper;world=h.getLevel();directory=MailDirectory.get(world);
@@ -45,39 +46,74 @@ public class WarehouseTrials {
             cx=(origin.getX()>>4)+20;cz=(origin.getZ()>>4)+20;
         }
         void force(boolean on){
-            for(int a=-1;a<=1;a++)for(int b=-2;b<=1;b++)
+            for(int a=-1;a<=(run>=24?2:1);a++)for(int b=-2;b<=1;b++)
                 world.setChunkForced(cx+run*4+a,cz+b,on);
         }
         void begin(){
-            if(run==24){
+            if(run==28){
                 access(directory,"next",0L);
                 if(failed!=0)throw new IllegalStateException("MAD_BENCH failed trials "+failed);
                 System.out.println("MAD_WAREHOUSE_TRIALS_PASSED");
                 h.succeed();return;
             }
             force(true);
-            crew=1+(run/2)%4;
+            crew=run>=24?4:1+(run/2)%4;
             var root=new BlockPos((cx+run*4)*16+8,80,cz*16+8);
             hall=new Hall(root,Rotation.NONE).layout(((run+run/8)&1)!=0);
             h.runAfterDelay(10,this::prepare);
         }
+        void expectSources(int n){
+            if(HallProtection.get(world).sources(world,home).size()!=n)throw new IllegalStateException("network membership "+n);
+        }
+        void setupPeer(){
+            interrupted=visited=false;
+            var other=new Hall(hall.root().east(19),Rotation.NONE).layout(run>=26);
+            other.plan().forEach((p,s)->world.setBlock(p,s,2));
+            var hook=Crew.hook(other,0);
+            world.setBlock(hook,world.getBlockState(hook).setValue(Logistics.Hook.PACKED,false),2);
+            peer=(Warehouse.Record)world.getBlockEntity(other.controller());
+            peer.built=peer.raisedController=peer.raisedStairs=peer.rearRail=true;
+            peer.tower=other.tower();
+            HallProtection.get(world).index(other,false);
+            home.owner=peer.owner=UUID.randomUUID();
+            world.setBlock(other.power(),Blocks.REDSTONE_BLOCK.defaultBlockState(),2);
+            expectSources(1);
+            home.networked=true;expectSources(1);
+            peer.networked=true;expectSources(2);
+            peer.owner=UUID.randomUUID();expectSources(1);
+            peer.owner=home.owner;
+            world.setBlock(other.power(),Blocks.AIR.defaultBlockState(),2);expectSources(1);
+            world.setBlock(other.power(),Blocks.REDSTONE_BLOCK.defaultBlockState(),2);expectSources(2);
+            for(int i=0;i<8;i++){
+                var face=other.inward(i);
+                var left=face==Direction.EAST?ChestType.LEFT:ChestType.RIGHT;
+                var state=Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,face);
+                var a=other.chest(i,0);
+                world.setBlock(a,state.setValue(ChestBlock.TYPE,left),2);
+                world.setBlock(a.south(),state.setValue(ChestBlock.TYPE,left.getOpposite()),2);
+                for(int slot=0;slot<3;slot++)
+                    ((ChestBlockEntity)world.getBlockEntity(a)).setItem(slot,new ItemStack(items[i],64));
+            }
+            peer.setChanged();
+        }
         void prepare(){
             var root=hall.root();
-            for(int dx=-1;dx<=1;dx++)for(int dz=-2;dz<=1;dz++)
+            for(int dx=-1;dx<=(run>=24?2:1);dx++)for(int dz=-2;dz<=1;dz++)
                 if(!world.isPositionEntityTicking(root.offset(dx*16,0,dz*16))){h.runAfterDelay(5,this::prepare);return;}
             if(world.getGameTime()%10!=1){h.runAfterDelay(1,this::prepare);return;}
             world.setDayTime(500);
-            for(int x=-12;x<=14;x++)for(int z=-26;z<=17;z++)
+            for(int x=-12;x<=(run>=24?32:14);x++)for(int z=-26;z<=17;z++)
                 world.setBlock(root.offset(x,-1,z),Blocks.STONE.defaultBlockState(),2);
             hall.plan().forEach((pos,state)->world.setBlock(pos,state,2));
             world.setBlock(hall.power(),Blocks.REDSTONE_BLOCK.defaultBlockState(),2);
             home=(Warehouse.Record)world.getBlockEntity(hall.controller());
             home.raisedController=true;home.raisedStairs=true;home.rearRail=true;
             home.tower=hall.tower();home.built=true;home.setChanged();
+            if(run>=24)setupPeer();
             var saved=home.saveWithFullMetadata(world.registryAccess());
             var copy=new Warehouse.Record(hall.controller(),home.getBlockState());
             copy.loadWithComponents(saved,world.registryAccess());
-            if(!copy.hall().equals(hall))throw new IllegalStateException("warehouse layout changed across save");
+            if(copy.networked!=home.networked||!copy.hall().equals(hall))throw new IllegalStateException("warehouse layout changed across save");
             copy.built=false;copy.planned=hall;
             var preview=copy.saveWithFullMetadata(world.registryAccess());
             copy.planned=null;
@@ -101,7 +137,7 @@ public class WarehouseTrials {
                     var chest=Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,facing);
                     world.setBlock(a,chest.setValue(ChestBlock.TYPE,left),2);
                     world.setBlock(a.south(),chest.setValue(ChestBlock.TYPE,left.getOpposite()),2);
-                    ((ChestBlockEntity)world.getBlockEntity(a)).setItem(0,new ItemStack(items[i],64));
+                    if(peer==null||shelf==0)((ChestBlockEntity)world.getBlockEntity(a)).setItem(0,new ItemStack(items[i],64));
                 }
                 var pos=root.offset(-8+7*(i%4),0,-12-10*(i/4));
                 var lower=Logistics.MAIL.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH);
@@ -153,6 +189,14 @@ public class WarehouseTrials {
             for(int i=0;i<crew;i++){
                 var worker=home.crew.workers[i];
                 if(worker==null)continue;
+                if(peer!=null&&worker.getX()>hall.root().getX()+11){
+                    visited=true;
+                    if(run==27&&!interrupted){
+                        interrupted=true;
+                        world.setBlock(peer.hall().power(),Blocks.AIR.defaultBlockState(),2);
+                        h.runAfterDelay(120,()->world.setBlock(peer.hall().power(),Blocks.REDSTONE_BLOCK.defaultBlockState(),2));
+                    }
+                }
                 work++;
                 if(home.crew.status[i]==3)idle++;
                 if(access(worker.patrol,"waitingFor")!=null)queued++;
@@ -168,6 +212,13 @@ public class WarehouseTrials {
             if(done<8||home.crew.loaded()||Cargo.racks(world,hall).stream().anyMatch(r->!r.chest().isEmpty()))failed++;
             System.out.println("MAD_BENCH "+(hall.tower()?"tower":"hall")+" "+crew+" "+(run/8+1)+" "+done+" "+age+" "+
                 Arrays.stream(received).sum()+" "+idle+" "+queued+" "+work+" "+stalls+" "+((System.nanoTime()-start)/1000)+" "+Arrays.toString(received));
+            if(peer!=null){
+                if(!visited||run==27&&!interrupted||!Cargo.stock(world,peer.hall()).isEmpty())failed++;
+                System.out.println("MAD_NETWORK "+hall.title()+" from "+peer.hall().title()+" done="+done+" visited="+visited+" powerCut="+interrupted);
+                peer.crew.clear();peer.built=false;
+                HallProtection.get(world).remove(peer.getBlockPos());
+                peer=null;
+            }
             home.crew.clear();home.built=false;
             HallProtection.get(world).remove(hall.controller());
             for(var b:boxes)directory.release(b.getBlockPos());

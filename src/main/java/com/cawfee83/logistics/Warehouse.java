@@ -112,13 +112,15 @@ final class Warehouse extends Block implements EntityBlock {
         Hall initial(){return new Hall(origin==null?worldPosition:origin,origin==null?hall().rotation():Rotation.values()[initialRotation]);}
         UUID owner;
         long until;
+        final Sharing sharing=new Sharing();
+        boolean networked;
         boolean tower,built,raisedStairs,raisedController,rearRail;
         Record(BlockPos p,BlockState s){super(DATA.get(),p,s);}
         Hall hall(){return new Hall(raisedController?worldPosition.below():worldPosition,Rotation.values()[facing],raisedController,rearRail,tower);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
             crew.save(tag,r);tag.putInt("SpeedUpgrades",upgrades);
-            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("Tower",tower);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);
+            tag.putBoolean("Networked",networked);tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("Tower",tower);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(planned!=null){
                 tag.putLong("HallSite",planned.root().asLong());
@@ -133,6 +135,7 @@ final class Warehouse extends Block implements EntityBlock {
             super.loadAdditional(tag,r);
             crew.load(tag,r);upgrades=Math.clamp(tag.getInt("SpeedUpgrades"),0,4);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
+            networked=tag.getBoolean("Networked");
             facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");tower=tag.getBoolean("Tower");raisedStairs=tag.getBoolean("RaisedStairs");raisedController=tag.getBoolean("RaisedController");rearRail=tag.getBoolean("RearRail");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
             initialRotation=tag.getInt("InitialRotation")&3;

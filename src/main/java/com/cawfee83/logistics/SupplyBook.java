@@ -72,8 +72,11 @@ final class SupplyBook {
         boolean owns(int slot){return (slots&(1<<slot))!=0;}
         void release(int i){
             if(!has(i))return;
-            runner=-1;packed=false;slots=0;rackLoad=false;credits=new int[0];
+            pick=null;runner=-1;packed=false;slots=0;rackLoad=false;credits=new int[0];
         }
+        Sharing.Pick pick;
+        BlockPos blocked;
+        long retryPeer;
         long retry,partialAt;
         BlockPos source;
         int visiting=-1;
@@ -260,7 +263,8 @@ final class SupplyBook {
         o.phase=state;
         p.phase(o.slot,state);
     }
-    private int reserved(Order owner,ItemStack item){
+    boolean contains(Order o){return orders.contains(o);}
+    int reserved(Order owner,ItemStack item){
         int n=0;
         for(var other:orders)if(other!=owner&&other.joined())n+=Cargo.count(other.held,item);
         return n;
@@ -297,9 +301,11 @@ final class SupplyBook {
         // Defer small rack loads until every eligible supplier has been
         // considered. Already-loaded couriers can still top up their packs.
         var held=new ArrayList<ItemStack>();
-        var stock=Cargo.stock(level,home.hall());
-        java.util.function.ToIntFunction<ItemStack> free=s->Math.max(0,Cargo.count(stock,s)-reserved(o,s));
-        var choice=Cargo.choose(options,item->target(left,item),held,free);
+        var stock=Sharing.stock(level,home,o);
+        java.util.function.ToIntFunction<ItemStack> free=s->stock.stream().mapToInt(row->row.free(level,o,s)).sum();
+        var choice=ItemStack.EMPTY;
+        if(stock.size()>1)choice=Cargo.choose(options,item->target(left,item),new ArrayList<>(),s->stock.get(0).free(level,o,s));
+        if(choice.isEmpty())choice=Cargo.choose(options,item->target(left,item),held,free);
         if(project&&!choice.isEmpty()){
             var initial=left.snapshot();
             // Simulate warehouse-first packing against the same alternative
@@ -655,12 +661,7 @@ final class SupplyBook {
         }
         return null;
     }
-    // A different courier may have reserved the same item during the walk.
-    private int withdrawable(ServerLevel level,Warehouse.Record home,Order job,ItemStack item,int limit){
-        int locked=reserved(job,item);
-        if(locked==0)return limit;
-        return Math.min(limit,Cargo.count(Cargo.stock(level,home.hall()),item)-locked);
-    }
+
     // Merge only this ticket's slots. The supplier leg can fill the last
     // partial stack even when there are no more empty backpack slots.
     private static void mergeLoad(Order job,Cargo bag,int free,ItemStack stack){
@@ -675,6 +676,7 @@ final class SupplyBook {
         }
     }
     private int replan(Warehouse.Record home,Order job,Mailbox.Post p,Courier c,int i,long now){
+        job.pick=null;
         clearSource(job);
         // A later supplier failed. Salvage a valid load instead of hauling
         // everything back to the racks and immediately fetching it again.
@@ -814,8 +816,7 @@ final class SupplyBook {
                 int missing=paper.minimum(fragment)-fragment.getCount();
                 if(missing<=0)continue;
                 int before=fragment.getCount();
-                int limit=withdrawable(level,home,job,fragment,missing);
-                if(limit<=0||bag.fetchInto(home,level,c,fragment,limit,k)<0)
+                if(Sharing.collect(level,home,job,bag,c,fragment,missing,missing,k)<0)
                     return replan(home,job,p,c,i,now);
                 int added=fragment.getCount()-before;
                 for(var hold:job.held)if(added>0&&ItemStack.isSameItemSameComponents(hold,fragment)){
@@ -836,9 +837,8 @@ final class SupplyBook {
                     &&c.patrol.recall(c,home.hall(),i,board,budget))return 22;
                 for(var held:job.held)if(!held.isEmpty()){
                     int free=bag.nextSlot(home.upgrades);
-                    int limit=withdrawable(level,home,job,held,held.getCount());
-                    if(free<0||limit<held.getCount())return replan(home,job,p,c,i,now);
-                    int result=bag.fetch(home,level,c,held,limit);
+                    if(free<0)return replan(home,job,p,c,i,now);
+                    int result=Sharing.collect(level,home,job,bag,c,held,held.getCount(),held.getCount(),free);
                     if(result==0)return 20;
                     if(result<0)return replan(home,job,p,c,i,now);
                     var got=bag.pack.getItem(free);
@@ -927,8 +927,7 @@ final class SupplyBook {
                 var choice=plan(home,level,p,job,gatheringItem[i]);
                 var want=choice.sample;
                 var ticket=job.view(p);
-                int limit=want.isEmpty()?0:withdrawable(level,home,job,want,want.getCount());
-                int result=limit<=0||limit<ticket.minimum(want)?-1:bag.fetch(home,level,c,want,limit);
+                int result=want.isEmpty()?-1:Sharing.collect(level,home,job,bag,c,want,want.getCount(),ticket.minimum(want),slot);
                 gatheringItem[i]=result==0?want:null;
                 if(result==0)return 20;
                 if(result>0){
@@ -938,6 +937,7 @@ final class SupplyBook {
                 }
             }
             gatheringItem[i]=null;
+            job.pick=null;
             if(job.slots==0){
                 job.release(i);job.retry=now+80;status(job,p,2);
             }else job.packed=true;

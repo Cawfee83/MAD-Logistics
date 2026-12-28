@@ -1,3 +1,6 @@
+## Logistics 0.1.111
+Storage tab defaults to Local only for both designs. Enable Networked at each participating controller. Same builder, same dimension, powered and loaded within 256 blocks. Home racks first for a selected item, then peers by distance and controller position. Requests stay on their collecting board. Physical rack pickup, transient reservations and persistent home cargo. No specialization or automatic rebalancing. Worker stock goals retain existing scope. Check both clients with matching jars.
+
 # MAD Logistics live handoff
 
 ## Warehouse Tower · 0.1.110 · development

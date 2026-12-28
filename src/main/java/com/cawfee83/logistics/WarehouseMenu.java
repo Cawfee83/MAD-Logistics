@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 final class WarehouseMenu extends AbstractContainerMenu {
     private final Warehouse.Record controller;
     private final BlockPos pos;
-    private final ContainerData data=new SimpleContainerData(49);
+    private final ContainerData data=new SimpleContainerData(50);
     private long next;
     WarehouseMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,buf.readBlockPos(),null);}
     WarehouseMenu(int id,Inventory inv,Warehouse.Record be){this(id,be.getBlockPos(),be);}
@@ -28,6 +28,7 @@ final class WarehouseMenu extends AbstractContainerMenu {
         int[] rows=new int[8];
         int[] used=new int[32];
         int count=h.scan(l,rows,used);
+        data.set(49,controller.networked?1:0);
         data.set(48,h.tower()?1:0);
         for(int i=0;i<32;i++)data.set(16+i,used[i]);
         int mask=0;
@@ -49,6 +50,10 @@ final class WarehouseMenu extends AbstractContainerMenu {
             &&p.distanceToSqr(Vec3.atCenterOf(pos))<=64;
     }
     @Override public boolean clickMenuButton(Player p,int id){
+        if(id==1&&controller!=null&&stillValid(p)&&controller.canUpgrade(p)&&controller.owner!=null){
+            controller.networked=!controller.networked;
+            controller.setChanged();next=0;refresh();return true;
+        }
         if(id!=0||controller==null||!stillValid(p)||!controller.canUpgrade(p))return false;
         controller.removeUpgrade(p);next=0;refresh();return true;
     }
