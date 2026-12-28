@@ -34,7 +34,6 @@ public class WarehouseTrials {
         final Mailbox.Post[] boxes=new Mailbox.Post[8];
         final int[] received=new int[8];
         final boolean[] stuck=new boolean[4];
-        final Map<Long,Long> assignments;
         int run,crew,age,queued,idle,stalls,work,failed;
         long start;
         Hall hall;
@@ -44,7 +43,6 @@ public class WarehouseTrials {
             h=helper;world=h.getLevel();directory=MailDirectory.get(world);
             var origin=h.absolutePos(BlockPos.ZERO);
             cx=(origin.getX()>>4)+20;cz=(origin.getZ()>>4)+20;
-            assignments=(Map<Long,Long>)access(directory,"claims");
         }
         void force(boolean on){
             for(int a=-1;a<=1;a++)for(int b=-2;b<=1;b++)
@@ -101,13 +99,13 @@ public class WarehouseTrials {
                 world.setBlock(pos,lower,2);
                 world.setBlock(pos.above(),lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF,DoubleBlockHalf.UPPER),2);
                 var box=boxes[i]=(Mailbox.Post)world.getBlockEntity(pos);
-                directory.join(box);
-                assignments.put(pos.asLong(),pos.asLong());
                 var item=new ItemStack(items[i]);
                 box.write(0,new OrderNote("worker_"+i,256,List.of(item),new int[]{1},new int[1]));
                 if(!home.crew.orders.collect(home,box,0))throw new IllegalStateException("order intake");
             }
-            access(directory,"next",Long.MAX_VALUE);
+            // onLoad joins posts on the next server tick. Seed the live map
+            // after that initial assignment pass, before the 10-tick crew loop.
+            h.runAfterDelay(3,this::assign);
             home.crew.orders.recordPapers(world,0);
             if(hall.scan(world,new int[8])!=32||Cargo.racks(world,hall).size()!=64)throw new IllegalStateException("storage mismatch");
             Arrays.fill(received,0);Arrays.fill(stuck,false);
@@ -115,9 +113,21 @@ public class WarehouseTrials {
             start=System.nanoTime();
             h.runAfterDelay(1,this::sample);
         }
+        @SuppressWarnings("unchecked")
+        void assign(){
+            var assignments=(Map<Long,Long>)access(directory,"claims");
+            for(var box:boxes){
+                directory.join(box);
+                long key=box.getBlockPos().asLong();
+                assignments.put(key,key);
+            }
+            access(directory,"next",Long.MAX_VALUE);
+            if(directory.workplaces(home.getBlockPos()).size()!=8)throw new IllegalStateException("assignment fixture");
+        }
         void sample(){
             age++;
             access(directory,"next",Long.MAX_VALUE);
+            if(age==20&&directory.workplaces(home.getBlockPos()).size()!=8)throw new IllegalStateException("lost assignments");
             int done=0;
             for(int i=0;i<8;i++){
                 int count=0;
@@ -142,7 +152,7 @@ public class WarehouseTrials {
                 stuck[i]=now;
             }
             if(age%800==0){
-                System.out.println("WARE_TRACE "+run+" "+age+" "+done+" "+Arrays.toString(home.crew.status)+" "+
+                System.out.println("WARE_TRACE "+run+" "+age+" "+done+" "+Arrays.toString(boxes[0].phases)+" "+Arrays.toString(home.crew.status)+" "+
                     Arrays.stream(home.crew.workers).filter(Objects::nonNull).map(w->w.blockPosition().subtract(hall.root()).toShortString()).toList());
             }
             if(done<8&&age<5400){h.runAfterDelay(1,this::sample);return;}
