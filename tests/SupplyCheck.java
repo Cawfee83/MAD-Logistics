@@ -184,6 +184,10 @@ final class SupplyCheck {
             assert meat.remaining==32&&savedMeals.isolated(ids.get(1)).remaining==64;
             var revised=new OrderNote(owner,48,List.of(new ItemStack(Items.COD)),new int[]{1},new int[1]);
             revised.inheritClaims(savedMeals);
+            assert revised.isolated(ids.get(1)).revision==1;
+            var untouched=new OrderNote(owner,64,List.of(new ItemStack(Items.COD)),new int[]{1},new int[1]);
+            untouched.inheritClaims(savedMeals);
+            assert untouched.isolated(ids.get(1)).revision==0;
             assert revised.row(ids.getFirst())==null&&revised.row(ids.get(1))==revised;
             assert savedMeals.isolated(ids.get(2)).key.equals(owner);
         }
@@ -272,6 +276,21 @@ final class SupplyCheck {
         orders.add(second);
         book.load(data);book.restoreSlots(packs);book.save(saved);
         assert saved.equals(data);
+        // Same mailbox, same paper, independent owners and pack slots after reload.
+        var parallel=data.copy();
+        var pair=parallel.getList("SupplyOrders",Tag.TAG_COMPOUND);
+        var common=UUID.randomUUID();
+        pair.getCompound(0).putUUID("Paper",common);
+        var fish=pair.getCompound(1);
+        fish.putUUID("Paper",common);
+        fish.putLong("Box",row.getLong("Box"));
+        fish.putInt("Runner",1);fish.putInt("Away",2);fish.putInt("CargoSlots",1);
+        packs[1].pack.setItem(0,new ItemStack(Items.COD));
+        book.load(parallel);book.restoreSlots(packs);book.save(saved);
+        assert book.contains(common)&&saved.equals(parallel);
+        book.retire(1);book.save(saved);
+        assert saved.getList("SupplyOrders",Tag.TAG_COMPOUND).getCompound(0).getInt("Runner")==2;
+        packs[1].pack.setItem(0,ItemStack.EMPTY);
         second.putInt("CargoSlots",(1<<17)|1);
         book.load(data);book.restoreSlots(packs);book.save(saved);
         assert saved.getList("SupplyOrders",Tag.TAG_COMPOUND).getCompound(1).getInt("CargoSlots")==1<<17;

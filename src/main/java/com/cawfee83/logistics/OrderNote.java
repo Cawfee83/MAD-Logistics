@@ -15,6 +15,7 @@ final class OrderNote {
     int revision;
     // Assigned only when a signed worker paper is divided into courier jobs.
     UUID claim;
+    int lineRevision;
     OrderNote row(UUID id){
         for(var line:lines)if(id.equals(line.claim))return line;
         return null;
@@ -24,13 +25,17 @@ final class OrderNote {
         if(line==null)return null;
         var view=new OrderNote(key,line.total,line.options,line.value,line.keep);
         view.remaining=line.remaining;
-        view.revision=revision;
+        view.revision=line.lineRevision;
         return view;
     }
     void inheritClaims(OrderNote old){
         for(var prior:old.lines)if(prior.claim!=null&&prior.remaining>0){
             for(var line:lines)if(line.claim==null&&line.index(prior.options.getFirst())==0){
                 line.claim=prior.claim;
+                boolean same=line.remaining==prior.remaining&&Arrays.equals(line.value,prior.value)
+                    &&Arrays.equals(line.keep,prior.keep)&&line.options.size()==prior.options.size();
+                for(int k=0;same&&k<line.options.size();k++)same=prior.index(line.options.get(k))==k;
+                line.lineRevision=prior.lineRevision+(same?0:1);
                 break;
             }
         }

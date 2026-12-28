@@ -29,6 +29,10 @@ final class SupplyBook {
             var note=p.notes[slot];
             return split()?note.isolated(id):note;
         }
+        int revisionAt(Mailbox.Post p){
+            var note=p.notes[slot];
+            return split()?note.row(id).lineRevision:note.revision;
+        }
         boolean valid(Mailbox.Post p){
             return paper.equals(p.tickets[slot])&&p.notes[slot]!=null
                 &&(!split()||p.notes[slot].row(id)!=null);
@@ -343,7 +347,7 @@ final class SupplyBook {
                 for(var stop:o.stops)if(stop.site.seeds.owns(o.id,now))stop.site.seeds.renew(now);
                 if(o.runner<0){
                     var dest=post(level,o);
-                    if(now>=o.deadline+BatchPolicy.WAIT||dest==null||dest.notes[o.slot]==null||dest.notes[o.slot].revision!=o.revision)
+                    if(now>=o.deadline+BatchPolicy.WAIT||dest==null||dest.notes[o.slot]==null||o.revisionAt(dest)!=o.revision)
                         clearSource(o);
                     else checkStops(o,level,now);
                 }
@@ -618,7 +622,7 @@ final class SupplyBook {
             }
             if(o.joined()){
                 if(extra)continue;
-                if(o.revision!=p.notes[o.slot].revision||!o.posted)clearSource(o);
+                if(o.revision!=o.revisionAt(p)||!o.posted)clearSource(o);
                 else if(checkStops(o,level,now)){
                     o.aim(home.getBlockPos());
                 }else if(o.joined()){
@@ -823,7 +827,7 @@ final class SupplyBook {
         }
         if(job.joined()){
             var joinedSource=supplier(job,sites,now);
-            if(joinedSource==null||job.revision!=job.view(p).revision
+            if(joinedSource==null||job.revision!=job.revisionAt(p)
                 ||!level.isPositionEntityTicking(job.source)
                 ||job.posted&&!joinedSource.seeds.ready(joinedSource,job.expected))
                 return replan(home,job,p,c,i,now);
