@@ -234,7 +234,7 @@ public final class WorkerMail {
         }
         return papers.submit(post);
     }
-    /** A stable need key identifies one of four independent notes, not an item variant. */
+    /** The key identifies the supply group across separate physical papers. */
     public static boolean requestOrder(BlockEntity worker,BlockPos address,String key,int total,
             List<ItemStack> choices,int[] values,int[] keep,boolean post){
         var p=find(worker);
@@ -277,6 +277,18 @@ public final class WorkerMail {
         }
     }
     // The root key owns the whole paper. Children (including worker lines) have blank keys.
+    /** Preserve the normal first-order trigger while a partial shipment is open. */
+    public static boolean pendingLine(BlockEntity worker,String key,ItemStack sample){
+        var p=find(worker);
+        if(p==null||sample.isEmpty())return false;
+        for(int i=0;i<p.notes.length;i++){
+            var note=p.notes[i];
+            if(note==null||!WorkerDemand.owns(note.key,key,p.drafting[i]))continue;
+            for(var line:note.lines)if(line.remaining>0&&
+                (key.equals("pig_feed")||key.equals("chicken_feed")||line.index(sample)==0))return true;
+        }
+        return false;
+    }
     public static boolean hasWorkerOrder(BlockEntity worker,String key){
         if(key==null||key.isBlank())return false;
         var p=find(worker);
@@ -294,7 +306,7 @@ public final class WorkerMail {
             if(old==null)continue;
             String owner="compost".equals(key)&&"legacy".equals(old.key)?"legacy":key;
             if(!WorkerDemand.owns(old.key,owner,p.drafting[slot]))continue;
-            var next=review.reduce(old,owner,false,deficit,reserve);
+            var next=review.reduceNext(old,owner,false,deficit,reserve);
             if(!sameOrder(old,next))revise(p,slot,owner,next);
         }
     }
@@ -326,7 +338,7 @@ public final class WorkerMail {
     public static void trimPigFeed(BlockEntity worker,int deficit){
         review(worker,"pig_feed",item->Math.max(0,deficit),null);
     }
-    /** One live shopping list per sheep barn. Preview can release stale demand;
+    /** Preview can release stale sheep barn demand;
      * only the worker standing at the mailbox may add or increase lines. */
     public static boolean sheepList(BlockEntity worker,BlockPos address,int wheat,int order,int[] dyes,boolean post){
         return sheepMixList(worker,address,wheat,order,dyes,Collections.nCopies(16,List.of()),new int[16],post);

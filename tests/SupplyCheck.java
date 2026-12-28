@@ -27,8 +27,8 @@ final class SupplyCheck {
             repeat.allocate(new OrderNote(key,64,food,new int[]{1,1},new int[2]),new OrderReview(List.of()),true,true);
             assert repeat.fresh==null&&repeat.retained[0].remaining==32&&repeat.retained[1].remaining==32;
             var review=new OrderReview(List.of(food.getFirst().copyWithCount(8)));
-            assert review.reduce(first,key,false,i->48,null).remaining==32;
-            assert review.reduce(slots[1],key,false,i->48,null).remaining==8;
+            assert review.reduceNext(first,key,false,i->48,null).remaining==32;
+            assert review.reduceNext(slots[1],key,false,i->48,null).remaining==8;
             first.mergePaper(slots[1]);
             assert first.lines.size()==1&&first.remaining==64&&first.total==96;
             first.apply(food.get(0),64);

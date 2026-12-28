@@ -35,6 +35,11 @@ final class OrderReview {
 
     /** Negative deficits deliberately leave a row alone for older, partial worker adapters. */
     OrderNote reduce(OrderNote old,String key,boolean drafting,ToIntFunction<Item> deficit,ToIntFunction<Item> reserve){
+        remaining.clear();
+        return reduceNext(old,key,drafting,deficit,reserve);
+    }
+    /** Only use for consecutive slots of one live worker snapshot. */
+    OrderNote reduceNext(OrderNote old,String key,boolean drafting,ToIntFunction<Item> deficit,ToIntFunction<Item> reserve){
         if(old==null||!WorkerDemand.owns(old.key,key,drafting))return old;
         OrderNote next=null;
         for(var line:old.lines){
