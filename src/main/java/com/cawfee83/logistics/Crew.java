@@ -17,9 +17,9 @@ final class Crew {
     final long[] noSpace=new long[4];
     boolean loaded(){for(var bag:cargo)if(!bag.pack.isEmpty())return true;return false;}
     private int carried,recalled,sleepers;
-    static BlockPos hook(Hall h,int i){return h.at(i<2?2:11,-3,i%2==0?5:10);}
-    static BlockPos approach(Hall h,int i){return h.at(i<2?3:10,-4,i%2==0?5:10);}
-    static BlockPos bed(Hall h,int i){return h.at(i<2?3:10,-4,i%2==0?4:11);}
+    static BlockPos hook(Hall h,int i){return h.tower()?h.at(i<2?0:10,-3,i%2==0?3:6):h.at(i<2?2:11,-3,i%2==0?5:10);}
+    static BlockPos approach(Hall h,int i){return h.tower()?h.at(i<2?1:9,-4,i%2==0?3:6):h.at(i<2?3:10,-4,i%2==0?5:10);}
+    static BlockPos bed(Hall h,int i){return h.tower()?h.at(i<2?1:9,-4,i%2==0?2:7):h.at(i<2?3:10,-4,i%2==0?4:11);}
     static net.minecraft.core.Direction bedOut(Hall h,int i){
         return h.rotation().rotate(i<2?net.minecraft.core.Direction.EAST:net.minecraft.core.Direction.WEST);
     }

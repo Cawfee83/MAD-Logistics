@@ -35,12 +35,11 @@ final class Cargo {
     record Rack(BlockPos aisle,Container chest,ChestVisits.Pair pair){}
     static List<Rack> racks(ServerLevel level,Hall hall){
         var all=new ArrayList<Rack>();
-        for(int x:new int[]{1,12})for(int bay=0;bay<4;bay++)for(int y=0;y<4;y++){
-            int z=Hall.bay(bay);
-            var a=hall.at(x,y,z);
-            var b=hall.at(x,y,z+1);
-            var inward=hall.rotation().rotate(x==1?Direction.EAST:Direction.WEST);
-            var stance=hall.at(x==1?2:11,0,z);
+        for(int rack=0;rack<8;rack++)for(int y=0;y<4;y++){
+            var a=hall.chest(rack,y);
+            var inward=hall.inward(rack);
+            var b=a.relative(hall.rotation().rotate(Direction.SOUTH));
+            var stance=hall.stance(rack);
             if(!level.hasChunkAt(a)||!level.hasChunkAt(b)||!level.hasChunkAt(stance)
                 ||!level.hasChunkAt(a.relative(inward.getOpposite()))||!level.hasChunkAt(b.relative(inward.getOpposite()))
                 ||!Hall.pair(level,a,b,inward)||!Hall.pair(level,b,a,inward))continue;

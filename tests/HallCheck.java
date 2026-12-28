@@ -34,6 +34,7 @@ public class HallCheck {
         assert Warehouse.powerState(Blocks.STONE.defaultBlockState()).getLightEmission()==0;
         for(var r:Rotation.values()){
             var h=new Hall(BlockPos.ZERO,r);
+            checkTower(h.layout(true));
             var m=h.plan();
             assert h.board().equals(h.controller().relative(r.rotate(Direction.EAST)));
             assert m.get(h.board()).is(BOARD.get());
@@ -178,6 +179,32 @@ public class HallCheck {
         }
     }
 
+    static void checkTower(Hall t){
+        var map=t.plan();
+        assert map.get(t.controller()).is(CONTROL.get())&&map.get(t.power()).isAir();
+        assert map.get(t.board()).is(BOARD.get())&&map.get(t.writingSpot()).isAir();
+        assert map.values().stream().filter(s->s.is(STAND.get())).count()==4;
+        assert map.values().stream().filter(s->s.is(STAND.get())&&s.getValue(Hook.PACKED)).count()==1;
+        var storage=new java.util.HashSet<BlockPos>();
+        for(int i=0;i<4;i++){
+            assert map.get(Crew.hook(t,i)).is(STAND.get());
+            assert map.get(Crew.bed(t,i)).is(Blocks.CYAN_BED);
+            assert map.get(Crew.approach(t,i)).isAir();
+        }
+        for(int i=0;i<8;i++){
+            var feet=t.stance(i);
+            assert map.get(feet).isAir()&&map.get(feet.above()).isAir()&&!map.get(feet.below()).isAir();
+            for(int shelf=0;shelf<4;shelf++)for(int half=0;half<2;half++){
+                var pos=t.chest(i,shelf).relative(t.rotation().rotate(Direction.SOUTH),half);
+                assert storage.add(pos)&&map.get(pos).isAir();
+                assert map.get(pos.relative(t.inward(i).getOpposite())).is(RACK.get());
+            }
+        }
+        assert storage.size()==64;
+        var guard=new HallProtection();guard.index(t,false);
+        var saved=HallProtection.load(guard.save(new net.minecraft.nbt.CompoundTag(),null),null);
+        assert saved.matches(t.at(0,7,2),map.get(t.at(0,7,2)));
+    }
     static void checkKit(){
         var recipe=java.util.List.of(new ConstructionKit.Material("Logs",Items.OAK_LOG,5,
             s->s.is(Items.OAK_LOG)||s.is(Items.BIRCH_LOG)));

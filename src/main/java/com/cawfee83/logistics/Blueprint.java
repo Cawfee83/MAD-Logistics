@@ -69,20 +69,20 @@ public final class Blueprint {
             case GLFW_KEY_PAGE_DOWN,GLFW_KEY_KP_SUBTRACT->Direction.DOWN;
             default->null;
         };
-        if(move!=null){refresh(new Hall(hall.root().relative(move,shift?5:1),hall.rotation()));return;}
+        if(move!=null){refresh(new Hall(hall.root().relative(move,shift?5:1),hall.rotation()).layout(hall.tower()));return;}
         if(e.getAction()==GLFW_REPEAT)return;
         switch(e.getKey()){
             case GLFW_KEY_ESCAPE->close();
-            case GLFW_KEY_R->refresh(new Hall(hall.root(),Rotation.values()[(hall.rotation().ordinal()+(shift?3:1))%4]));
-            case GLFW_KEY_HOME->refresh(new Hall(initial.root(),hall.rotation()));
-            case GLFW_KEY_LEFT_BRACKET,GLFW_KEY_RIGHT_BRACKET->mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("One prefab available for this controller"),true);
+            case GLFW_KEY_R->refresh(new Hall(hall.root(),Rotation.values()[(hall.rotation().ordinal()+(shift?3:1))%4]).layout(hall.tower()));
+            case GLFW_KEY_HOME->refresh(new Hall(initial.root(),hall.rotation()).layout(hall.tower()));
+            case GLFW_KEY_LEFT_BRACKET,GLFW_KEY_RIGHT_BRACKET->refresh(hall.layout(!hall.tower()));
             case GLFW_KEY_H->cut=!cut;
             case GLFW_KEY_MINUS->opacity=Math.max(15,opacity-10);
             case GLFW_KEY_EQUAL->opacity=Math.min(95,opacity+10);
             case GLFW_KEY_ENTER,GLFW_KEY_KP_ENTER->{
                 if(ticks>=nextConfirm){
                     nextConfirm=ticks+12;
-                    Placement.confirm(token,hall.root().subtract(initial.root()),hall.rotation());
+                    Placement.confirm(token,hall.root().subtract(initial.root()),hall.rotation(),hall.tower());
                 }
             }
         }
@@ -91,9 +91,9 @@ public final class Blueprint {
         var mc=Minecraft.getInstance();
         if(token==null||mc.screen!=null||mc.player==null||mc.options.hideGui)return;
         var g=event.getGuiGraphics();
-        String[] lines={"Distribution Hall   "+hall.rotation().rotate(Direction.NORTH).getName(),
-            "14×17  •  Basement 5 deep","XYZ  "+hall.root().subtract(initial.root()).toShortString()+"  Home Reset",
-            "Range "+PLACEMENT_RADIUS+" • Check site after saving",
+        String[] lines={hall.title()+"   "+hall.rotation().rotate(Direction.NORTH).getName(),
+            (hall.tower()?"11×10":"14×17")+"  •  Basement 5 deep","XYZ  "+hall.root().subtract(initial.root()).toShortString()+"  Home Reset",
+            "[ / ]  Switch warehouse",
             "Arrows  Move  •  ↑ "+mc.player.getDirection().getName(),"Num +/- or PgUp/Dn  Height","Shift  5 blocks",
             "R/Shift+R Turn  H "+(cut?"Roof on":"Roof off"),"- / =  Opacity  "+opacity+"%","Enter  Save plan    Esc  Back"};
         g.pose().pushPose();

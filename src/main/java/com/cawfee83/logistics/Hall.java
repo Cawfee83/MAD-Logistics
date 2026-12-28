@@ -12,7 +12,19 @@ import static net.minecraft.core.Direction.*;
 import static net.minecraft.world.level.block.Blocks.*;
 import static com.cawfee83.logistics.Logistics.*;
 
-record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rearRail) {
+record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rearRail,boolean tower) {
+    Hall(BlockPos root,Rotation rotation,boolean raised,boolean rearRail){this(root,rotation,raised,rearRail,false);}
+    Hall layout(boolean compact){return new Hall(root,rotation,raisedController,rearRail,compact);}
+    String title(){return tower?"Warehouse Tower":"Distribution Hall";}
+    int width(){return tower?11:WIDTH;}
+    int depth(){return tower?10:DEPTH;}
+    // Rack numbers retain the eight-column controller UI. Each owns four pairs.
+    int rackX(int rack){return rack<4?1:width()-2;}
+    int rackZ(int rack){return tower?2+3*(rack%2):bay(rack%4);}
+    int deck(int rack){return tower&&(rack&2)!=0?5:0;}
+    Direction inward(int rack){return rotation.rotate(rack<4?EAST:WEST);}
+    BlockPos chest(int rack,int shelf){return at(rackX(rack),deck(rack)+shelf,rackZ(rack));}
+    BlockPos stance(int rack){return chest(rack,0).relative(inward(rack));}
     // Keep the footprint, foundation markers and basement anchored at the original Y.
     Hall(BlockPos root,Rotation rotation){this(root,rotation,true,true);}
     Hall(BlockPos root,Rotation rotation,boolean raised){this(root,rotation,raised,false);}
@@ -24,19 +36,19 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
     // Supply the wall and the adjacent outdoor tile in world coordinates.
     // The exit selector needs no knowledge of door positions or orientation.
     void perimeter(java.util.function.BiConsumer<BlockPos,BlockPos> visit){
-        for(int x=0;x<WIDTH;x++){
+        for(int x=0;x<width();x++){
             visit.accept(at(x,0,0),at(x,0,-1));
-            visit.accept(at(x,0,DEPTH-1),at(x,0,DEPTH));
+            visit.accept(at(x,0,depth()-1),at(x,0,depth()));
         }
-        for(int z=0;z<DEPTH;z++){
+        for(int z=0;z<depth();z++){
             visit.accept(at(0,0,z),at(-1,0,z));
-            visit.accept(at(WIDTH-1,0,z),at(WIDTH,0,z));
+            visit.accept(at(width()-1,0,z),at(width(),0,z));
         }
     }
     boolean containsFloor(BlockPos p){
         var a=at(0,0,0);
-        var b=at(WIDTH-1,0,DEPTH-1);
-        return p.getY()>=root.getY()-4&&p.getY()<root.getY()+5
+        var b=at(width()-1,0,depth()-1);
+        return p.getY()>=root.getY()-4&&p.getY()<root.getY()+(tower?10:5)
             &&p.getX()>=Math.min(a.getX(),b.getX())&&p.getX()<=Math.max(a.getX(),b.getX())
             &&p.getZ()>=Math.min(a.getZ(),b.getZ())&&p.getZ()<=Math.max(a.getZ(),b.getZ());
     }
@@ -123,8 +135,9 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
         return AIR.defaultBlockState();
     }
     Map<BlockPos,BlockState> plan(){
+        if(tower)return Tower.plan(this);
         var out=new LinkedHashMap<BlockPos,BlockState>();
-        for(int y=-5;y<=8;y++)for(int z=0;z<DEPTH;z++)for(int x=0;x<WIDTH;x++){
+        for(int y=-5;y<=8;y++)for(int z=0;z<depth();z++)for(int x=0;x<width();x++){
             if(y< -1&&(x<2||x>11||z<2||z>13)||y>5+Math.min(x,13-x)/2)continue;
             out.put(at(x,y,z),cell(x,y,z).rotate(rotation));
         }
@@ -165,18 +178,22 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
     }
     record Aisle(BlockPos feet,BlockPos rack){}
     Aisle aisle(int spot){
+        if(tower){
+            int rack=spot/6;
+            int z=rackZ(rack)+(spot/3)%2;
+            return new Aisle(at(rack<4?2:8,deck(rack),z),at(rack<4?0:10,deck(rack)+1,z));
+        }
         int z=bay(spot/6%4)+spot/3%2;
         return new Aisle(at(Shift.laneX(spot),0,z),at(spot<Shift.SPOTS/2?0:13,1,z));
     }
     int scan(Level level,int[] rows){return scan(level,rows,null);}
     int scan(Level level,int[] rows,int[] used){
         int n=0;
-        for(int x:new int[]{1,12})for(int i=0;i<4;i++)for(int y=0;y<4;y++){
-            var a=at(x,y,bay(i));var b=at(x,y,bay(i)+1);
+        for(int rack=0;rack<8;rack++)for(int y=0;y<4;y++){
+            var a=chest(rack,y);var b=at(rackX(rack),deck(rack)+y,rackZ(rack)+1);
             if(!level.hasChunkAt(a)||!level.hasChunkAt(b))return -1;
-            Direction inward=rotation.rotate(x==1?EAST:WEST);
+            Direction inward=inward(rack);
             if(pair(level,a,b,inward)&&pair(level,b,a,inward)){
-                int rack=(x==1?0:4)+i;
                 rows[rack]|=1<<y;n++;
                 if(used!=null)for(var pos:java.util.List.of(a,b)){
                     if(!(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest))return -1;

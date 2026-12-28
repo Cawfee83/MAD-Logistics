@@ -44,7 +44,7 @@ final class HallProtection extends SavedData {
             var row = list.getCompound(i);
             var root = BlockPos.of(row.getLong("Root"));
             boolean raised=row.getBoolean("RaisedController");
-            data.index(new Hall(raised?root.below():root,Rotation.values()[row.getInt("Turn")&3],raised,row.getBoolean("RearRail")),row.getBoolean("Legacy"));
+            data.index(new Hall(raised?root.below():root,Rotation.values()[row.getInt("Turn")&3],raised,row.getBoolean("RearRail"),row.getBoolean("Tower")),row.getBoolean("Legacy"));
             for (long pos : row.getLongArray("Replacements")) data.recordReplacement(BlockPos.of(pos));
         }
         return data;
@@ -56,6 +56,7 @@ final class HallProtection extends SavedData {
             row.putLong("Root",layout.hall.controller().asLong());
             row.putInt("Turn",layout.hall.rotation().ordinal());
             row.putBoolean("Legacy",layout.legacy);
+            row.putBoolean("Tower",layout.hall.tower());
             row.putBoolean("RearRail",layout.hall.rearRail());
             row.putBoolean("RaisedController",layout.hall.raisedController());
             var excluded = replacements.get(layout.hall.controller());

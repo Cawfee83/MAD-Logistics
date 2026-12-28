@@ -37,7 +37,7 @@ final class HallConstruction extends ConstructionMenu {
     static void open(ServerPlayer player, Warehouse.Record data) {
         var site = new Project(player, data);
         if (site.valid(player)) player.openMenu(new SimpleMenuProvider(
-            (id, inv, user) -> new HallConstruction(id, inv, site), Component.literal("Distribution Hall • Construction")));
+            (id, inv, user) -> new HallConstruction(id, inv, site), Component.literal((data.planned==null?"Warehouse":data.planned.title())+" • Construction")));
     }
     static void registerSites(){
         ShoppingList.register("Warehouse",HALL,b->b instanceof Warehouse.Record h&&!h.built&&h.planned!=null&&!h.refund

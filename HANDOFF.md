@@ -1,5 +1,9 @@
 # MAD Logistics live handoff
 
+## Warehouse Tower · 0.1.110 · development
+
+Cycle Distribution Hall and Warehouse Tower with [ or ] in the hologram. Same materials, redstone, chest and pack rules. Penny replaces the second courier's display name only. Tower has two storage decks of 16 double chests, one starter pack and three expansions. Existing halls and old previews default to the original design. Check the live server comparison for 1–4 couriers and inspect all rotations in Workshop. No player test yet.
+
 ## QA checkpoint · 2026-12-28 · development
 
 Use QA.md for autonomous review and regression checks. 0.1.109 adds the worker ordering test suite. Server claim fixture passed at b00e9fd9. Added boundary sweep and snow stance regression. The server reproduced rejection at two snow layers on Core 0.1.50. Use Core 0.1.51. The 46,656 allocator cases passed. See QA.md for supplier and board checks. Next check — Deliver 32 of 64, consume 16 twice and reload. No first repeat, then exactly 32 extra, preserving other lines. See CI for the exact commit result. Live play pending.

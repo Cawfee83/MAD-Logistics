@@ -112,16 +112,17 @@ final class Warehouse extends Block implements EntityBlock {
         Hall initial(){return new Hall(origin==null?worldPosition:origin,origin==null?hall().rotation():Rotation.values()[initialRotation]);}
         UUID owner;
         long until;
-        boolean built,raisedStairs,raisedController,rearRail;
+        boolean tower,built,raisedStairs,raisedController,rearRail;
         Record(BlockPos p,BlockState s){super(DATA.get(),p,s);}
-        Hall hall(){return new Hall(raisedController?worldPosition.below():worldPosition,Rotation.values()[facing],raisedController,rearRail);}
+        Hall hall(){return new Hall(raisedController?worldPosition.below():worldPosition,Rotation.values()[facing],raisedController,rearRail,tower);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
             super.saveAdditional(tag,r);
             crew.save(tag,r);tag.putInt("SpeedUpgrades",upgrades);
-            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);
+            tag.put("Ground",original);tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("Tower",tower);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);
             if(built&&origin!=null){tag.putLong("Origin",origin.asLong());tag.putInt("InitialRotation",initialRotation);}
             if(planned!=null){
                 tag.putLong("HallSite",planned.root().asLong());
+                tag.putBoolean("PlannedTower",planned.tower());
                 tag.putInt("HallTurn",planned.rotation().ordinal());
             }
             if(refund)tag.putBoolean("HallRefund",true);
@@ -132,16 +133,16 @@ final class Warehouse extends Block implements EntityBlock {
             super.loadAdditional(tag,r);
             crew.load(tag,r);upgrades=Math.clamp(tag.getInt("SpeedUpgrades"),0,4);
             original=tag.getList("Ground",Tag.TAG_COMPOUND);
-            facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");raisedStairs=tag.getBoolean("RaisedStairs");raisedController=tag.getBoolean("RaisedController");rearRail=tag.getBoolean("RearRail");until=tag.getLong("Preview");
+            facing=tag.getInt("Rotation")&3;built=tag.getBoolean("Built");tower=tag.getBoolean("Tower");raisedStairs=tag.getBoolean("RaisedStairs");raisedController=tag.getBoolean("RaisedController");rearRail=tag.getBoolean("RearRail");until=tag.getLong("Preview");
             origin=tag.contains("Origin")?BlockPos.of(tag.getLong("Origin")):null;
             initialRotation=tag.getInt("InitialRotation")&3;
-            planned=!built&&tag.contains("HallSite")?new Hall(BlockPos.of(tag.getLong("HallSite")),Rotation.values()[tag.getInt("HallTurn")&3]):null;
+            planned=!built&&tag.contains("HallSite")?new Hall(BlockPos.of(tag.getLong("HallSite")),Rotation.values()[tag.getInt("HallTurn")&3]).layout(tag.getBoolean("PlannedTower")):null;
             kit.load(tag.getList("HallKit",Tag.TAG_COMPOUND),r);
             refund=!built&&planned==null&&(!kit.empty()||tag.getBoolean("HallRefund"));
             owner=tag.hasUUID("Builder")?tag.getUUID("Builder"):null;
         }
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
-            var tag=new CompoundTag();tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);tag.putLong("Preview",until);return tag;
+            var tag=new CompoundTag();tag.putInt("Rotation",facing);tag.putBoolean("Built",built);tag.putBoolean("Tower",tower);tag.putBoolean("RaisedStairs",raisedStairs);tag.putBoolean("RaisedController",raisedController);tag.putBoolean("RearRail",rearRail);tag.putLong("Preview",until);return tag;
         }
         @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
         void sync(){setChanged();level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
@@ -319,7 +320,7 @@ final class Warehouse extends Block implements EntityBlock {
             added.add(frame);
         }
         for(int i=0;i<signs.size();i++)result.getPersistentData().putUUID(signs.get(i).key(),added.get(i).getUUID());
-        result.rearRail=h.rearRail();
+        result.rearRail=h.rearRail();result.tower=h.tower();
         result.raisedController=h.raisedController();result.raisedStairs=true;result.original=saved;result.built=true;result.until=0;
         result.facing=h.rotation().ordinal();result.origin=initial.root();
         result.initialRotation=initial.rotation().ordinal();
@@ -331,7 +332,7 @@ final class Warehouse extends Block implements EntityBlock {
         HallProtection.get(l).index(h,false);
         result.sync();
         drops.run();
-        return "Distribution Hall • Place double chests facing the aisle";
+        return h.title()+" • Place double chests facing the aisle";
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos pos,Player p,BlockHitResult hit){
         if(p instanceof ServerPlayer sp&&l.getBlockEntity(pos) instanceof Record data){

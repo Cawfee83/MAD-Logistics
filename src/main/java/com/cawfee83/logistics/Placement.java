@@ -20,7 +20,7 @@ public final class Placement {
     private record Session(UUID id,Warehouse.Record barn,int revision,long expires){}
     private static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
     static void register(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e){
-        var r=e.registrar("2");
+        var r=e.registrar("3");
         r.playToClient(Open.TYPE,StreamCodec.ofMember(Open::write,Open::read),Open::handle);
         r.playToServer(Build.TYPE,StreamCodec.ofMember(Build::write,Build::read),Build::handle);
     }
@@ -29,24 +29,24 @@ public final class Placement {
         sessions.put(player,session);
         PacketDistributor.sendToPlayer(player,new Open(session.id,h.getBlockPos(),false,h.planned));
     }
-    public static void confirm(UUID id,BlockPos delta,Rotation rotation){
-        PacketDistributor.sendToServer(new Build(id,delta,rotation));
+    public static void confirm(UUID id,BlockPos delta,Rotation rotation,boolean tower){
+        PacketDistributor.sendToServer(new Build(id,delta,rotation,tower));
     }
     private record Open(UUID id,BlockPos root,boolean done,Hall saved) implements CustomPacketPayload {
         static final Type<Open> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(Logistics.ID,"hall_preview"));
         public Type<Open> type(){return TYPE;}
         void write(FriendlyByteBuf b){b.writeUUID(id);b.writeBlockPos(root);b.writeBoolean(done);b.writeBoolean(saved!=null);
-            if(saved!=null){b.writeBlockPos(saved.root());b.writeEnum(saved.rotation());}}
-        static Open read(FriendlyByteBuf b){return new Open(b.readUUID(),b.readBlockPos(),b.readBoolean(),b.readBoolean()?new Hall(b.readBlockPos(),b.readEnum(Rotation.class)):null);}
+            if(saved!=null){b.writeBlockPos(saved.root());b.writeEnum(saved.rotation());b.writeBoolean(saved.tower());}}
+        static Open read(FriendlyByteBuf b){return new Open(b.readUUID(),b.readBlockPos(),b.readBoolean(),b.readBoolean()?new Hall(b.readBlockPos(),b.readEnum(Rotation.class)).layout(b.readBoolean()):null);}
         static void handle(Open p,IPayloadContext ctx){
             ctx.enqueueWork(()->Blueprint.receive(p.id,p.root,p.done,p.saved));
         }
     }
-    private record Build(UUID id,BlockPos delta,Rotation rotation) implements CustomPacketPayload {
+    private record Build(UUID id,BlockPos delta,Rotation rotation,boolean tower) implements CustomPacketPayload {
         static final Type<Build> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(Logistics.ID,"hall_build"));
         public Type<Build> type(){return TYPE;}
-        void write(FriendlyByteBuf b){b.writeUUID(id);b.writeBlockPos(delta);b.writeEnum(rotation);}
-        static Build read(FriendlyByteBuf b){return new Build(b.readUUID(),b.readBlockPos(),b.readEnum(Rotation.class));}
+        void write(FriendlyByteBuf b){b.writeUUID(id);b.writeBlockPos(delta);b.writeEnum(rotation);b.writeBoolean(tower);}
+        static Build read(FriendlyByteBuf b){return new Build(b.readUUID(),b.readBlockPos(),b.readEnum(Rotation.class),b.readBoolean());}
         static void handle(Build b,IPayloadContext ctx){
             ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer p)b.place(p);});
         }
@@ -69,7 +69,7 @@ public final class Placement {
                 return;
             }
             sessions.remove(p);
-            source.planned=new Hall(root.offset(delta),rotation);
+            source.planned=new Hall(root.offset(delta),rotation).layout(tower);
             if(source.owner==null)source.owner=p.getUUID();
             source.revision++;
             source.sync();
