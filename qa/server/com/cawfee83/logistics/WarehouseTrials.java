@@ -46,7 +46,7 @@ public class WarehouseTrials {
             cx=(origin.getX()>>4)+20;cz=(origin.getZ()>>4)+20;
         }
         void force(boolean on){
-            for(int a=-1;a<=(run==29?13:run>=24?2:1);a++)for(int b=-2;b<=1;b++)
+            for(int a=-1;a<=(run==29?16:run>=24?2:1);a++)for(int b=-2;b<=1;b++)
                 world.setChunkForced(cx+run*4+a,cz+b,on);
         }
         void begin(){
@@ -56,6 +56,7 @@ public class WarehouseTrials {
                 System.out.println("MAD_WAREHOUSE_TRIALS_PASSED");
                 h.succeed();return;
             }
+            if(run==29)world.noSave=false;
             force(true);
             crew=run>=24?4:1+(run/2)%4;
             var root=new BlockPos((cx+run*4)*16+8,80,cz*16+8);
@@ -67,7 +68,7 @@ public class WarehouseTrials {
         }
         void setupPeer(){
             reverse=interrupted=visited=locked=false;
-            var other=new Hall(hall.root().east(run==29?192:19),Rotation.NONE).layout(run>=26);
+            var other=new Hall(hall.root().east(run==29?240:19),Rotation.NONE).layout(run>=26);
             other.plan().forEach((p,s)->world.setBlock(p,s,2));
             var hook=Crew.hook(other,0);
             if(run!=28)world.setBlock(hook,world.getBlockState(hook).setValue(Logistics.Hook.PACKED,false),2);
@@ -102,11 +103,11 @@ public class WarehouseTrials {
         }
         void prepare(){
             var root=hall.root();
-            for(int dx=-1;dx<=(run==29?13:run>=24?2:1);dx++)for(int dz=-2;dz<=1;dz++)
+            for(int dx=-1;dx<=(run==29?16:run>=24?2:1);dx++)for(int dz=-2;dz<=1;dz++)
                 if(!world.isPositionEntityTicking(root.offset(dx*16,0,dz*16))){h.runAfterDelay(5,this::prepare);return;}
             if(world.getGameTime()%10!=1){h.runAfterDelay(1,this::prepare);return;}
             world.setDayTime(500);
-            for(int x=-12;x<=(run==29?206:run>=24?32:14);x++)for(int z=-26;z<=17;z++)
+            for(int x=-12;x<=(run==29?254:run>=24?32:14);x++)for(int z=-26;z<=17;z++)
                 world.setBlock(root.offset(x,-1,z),Blocks.STONE.defaultBlockState(),2);
             hall.plan().forEach((pos,state)->world.setBlock(pos,state,2));
             world.setBlock(hall.power(),Blocks.REDSTONE_BLOCK.defaultBlockState(),2);
@@ -208,14 +209,17 @@ public class WarehouseTrials {
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onUnload);
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onReload);
                 dropped=age;
-                for(int dx=13;dx>=2;dx--)for(int dz=-2;dz<=1;dz++)
+                for(int dx=16;dx>=2;dx--)for(int dz=-2;dz<=1;dz++)
                     world.setChunkForced(cx+run*4+dx,cz+dz,false);
                 return;
             }
             int ticks=age-dropped;
             if(!absent){
                 if(ticks%20==0)world.getChunkSource().tick(()->true,false);
-                if(ticks==200)world.getChunkSource().save(true);
+                if(ticks%200==0){
+                    world.getChunkSource().save(true);
+                    System.out.println("MAD_DROP "+ticks+" "+world.hasChunkAt(pos)+" "+peer.isRemoved()+" "+unloaded+" "+world.getChunkSource().getChunkDebugData(new net.minecraft.world.level.ChunkPos(pos)));
+                }
                 if(!world.hasChunkAt(pos)&&unloaded){
                     absent=true;dropped=age;
                     expectSources(1);
