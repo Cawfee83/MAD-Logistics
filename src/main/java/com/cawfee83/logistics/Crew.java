@@ -145,7 +145,7 @@ final class Crew {
                 else status[i]=cargo[i].deliver(home,level,c);
                 continue;
             }
-            if(action==4&&c.patrol.recall(c,hall,i,directory.reports,searches))continue;
+            if(action==4&&c.patrol.endShift(c,hall,i,directory.reports,searches))continue;
             if(action==2||action==4){
                 if(!c.walk(feet,action==2?1.0:com.cawfee83.mad_core.worker.TownWalk.PACE))continue;
                 boolean puttingOn=action==2;

@@ -2,6 +2,8 @@
 
 ## Resume here
 
+0.1.102 • Walk home after an empty shift, preserving fast work recalls. Check couriers at dusk.
+
 0.1.101 • Share Core outdoor stops, visit pauses and walking pace. Check courier dispatch during a visit.
 
 0.1.100 • Show live courier assignments alongside warehouse capacity. Check the overview at GUI scale 2 after CI.

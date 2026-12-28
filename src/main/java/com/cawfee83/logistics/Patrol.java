@@ -166,11 +166,19 @@ final class Patrol {
         return 0;
     }
     private boolean busy(){return state==RUN||state==INSPECT;}
+    boolean endShift(Courier c,Hall hall,int index,Sightings board,int[] budget){
+        return recall(c,hall,index,board,budget,false);
+    }
     boolean recall(Courier c,Hall hall,int index,Sightings board,int[] budget){
+        return recall(c,hall,index,board,budget,true);
+    }
+    private boolean recall(Courier c,Hall hall,int index,Sightings board,int[] budget,boolean urgent){
         if(state==IDLE){until=0;return false;}
         long now=c.level().getGameTime();
         if(busy())board.defer(goal.asLong(),c.getId(),now);
-        if(state!=HOME)returnHome(c,hall,index,now);
+        if(urgent){
+            if(state!=HOME)returnHome(c,hall,index,now);
+        }else if(state!=STROLL_HOME)walkHome(c,hall,index,now);
         if(near(c,goal,1.5)){start(c,IDLE,null,now);until=0;return false;}
         travel(c,now,budget);
         return true;
