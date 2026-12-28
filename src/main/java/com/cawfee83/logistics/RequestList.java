@@ -82,7 +82,7 @@ final class RequestList {
             int amount=line.remaining;
             // Keep weighted credits intact. For ordinary rows show the actual
             // dispatch quantity, including children on an automatic paper.
-            if(!row.manual()&&!line.key.equals("compost")&&Arrays.stream(line.value).allMatch(v->v==1)
+            if(line.options.size()==1&&!row.manual()&&!line.exact(line.options.getFirst())&&Arrays.stream(line.value).allMatch(v->v==1)
                 &&Arrays.stream(line.keep).allMatch(v->v==0)
                 &&line.options.stream().allMatch(s->s.getMaxStackSize()==line.options.getFirst().getMaxStackSize()))
                 amount=BatchPolicy.quantity(line.options.getFirst().getMaxStackSize(),amount,false);

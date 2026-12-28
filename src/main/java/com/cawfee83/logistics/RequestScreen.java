@@ -45,7 +45,7 @@ final class RequestScreen extends AbstractContainerScreen<RequestMenu>{
         return (tag.getBoolean("Manual")?"Player order for ":"Requested by ")+tag.getString("Site");
     }
     private static int quantity(OrderNote row,int k,boolean manual){
-        return BatchPolicy.quantity(row.options.get(k).getMaxStackSize(),row.need(k),manual||row.key.equals("compost"));
+        return BatchPolicy.quantity(row.options.get(k).getMaxStackSize(),row.need(k),manual||row.exact(row.options.get(k)));
     }
     private void requests(GuiGraphics g){
         if(menu.papers()==0){

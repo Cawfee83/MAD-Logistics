@@ -2,6 +2,8 @@
 
 ## Resume here
 
+0.1.106 • Combine stackable alternatives per request line for warehouse and producer routes. Test 16 of each of four meats, then split between racks and three animal handlers with two couriers. Check ticket, reserve and board credit after delivery.
+
 0.1.105 • Mailbox tooltips page through actual alternatives, four per page. Verify mixed caretaker papers with separate fish, meat and bucket lines and partial delivery counts.
 
 Validate model textures on check and jar builds. Verify with Workshop.

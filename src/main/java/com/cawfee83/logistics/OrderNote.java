@@ -41,7 +41,37 @@ final class OrderNote {
     private boolean reusableBucket(ItemStack sample){
         return key.equals("guardian_food")&&sample.is(net.minecraft.world.item.Items.BUCKET);
     }
-    boolean exact(ItemStack sample){return reusableBucket(sample)||key.isBlank()||key.equals("compost")||sample.getMaxStackSize()==1;}
+    // Fragments of a choice line have no individual floor. Gate the projected
+    // trip once, then transfer only the physical amount still useful.
+    boolean alternative(ItemStack sample){
+        for(var line:lines)if(line.remaining>0&&line.index(sample)>=0)return line.options.size()>1&&line.options.stream().allMatch(s->s.getMaxStackSize()>1);
+        return false;
+    }
+    boolean dispatchable(List<ItemStack> load){
+        for(var line:lines){
+            if(line.remaining<=0)continue;
+            int units=0;
+            for(var stack:load){
+                if(stack.isEmpty())continue;
+                int k=line.index(stack);
+                if(k<0)continue;
+                if(line.options.size()==1||key.isBlank()||key.equals("compost"))return true;
+                units+=stack.getCount();
+                if(units>=(stack.getMaxStackSize()+1)/2)return true;
+            }
+            // A complete remainder (including weighted ingredients) must never stall.
+            if(units>0){
+                var test=line.copyLine();
+                for(var stack:load){
+                    int k=test.index(stack);
+                    if(k>=0)test.accept(k,stack.getCount());
+                    if(test.remaining==0)return true;
+                }
+            }
+        }
+        return false;
+    }
+    boolean exact(ItemStack sample){return alternative(sample)||reusableBucket(sample)||key.isBlank()||key.equals("compost")||sample.getMaxStackSize()==1;}
     int minimum(ItemStack sample){
         return BatchPolicy.target(sample.getMaxStackSize(),wanted(sample),exact(sample));
     }

@@ -280,6 +280,7 @@ final class SupplyBook {
         java.util.function.ToIntFunction<ItemStack> free=s->Math.max(0,Cargo.count(stock,s)-reserved(o,s));
         var choice=Cargo.choose(options,item->target(left,item),held,free);
         if(project&&!choice.isEmpty()){
+            var initial=left.snapshot();
             // Simulate warehouse-first packing against the same alternative
             // credits, inbox and backpack limits as the eventual delivery.
             var pack=new ArrayList<ItemStack>(Collections.nCopies(Cargo.capacity(home.upgrades),ItemStack.EMPTY));
@@ -302,6 +303,8 @@ final class SupplyBook {
                     wanted=s;break;
                 }
             }
+            if(!initial.dispatchable(pack))
+                return new Plan(ItemStack.EMPTY,3,ItemStack.EMPTY,pack.stream().filter(s->!s.isEmpty()).toList(),List.of());
             if(!left.done()&&pack.stream().anyMatch(s->s.isEmpty()||s.getCount()<s.getMaxStackSize()))
                 return new Plan(choice,3,ItemStack.EMPTY,pack.stream().filter(s->!s.isEmpty()).toList(),List.of());
         }
@@ -459,6 +462,7 @@ final class SupplyBook {
         var space=new ArrayList<>(p.in.getItems());
         var left=balance(home,p,o,space);
         var pack=new ArrayList<ItemStack>(Collections.nCopies(Cargo.capacity(home.upgrades),ItemStack.EMPTY));
+        var initial=left.snapshot();
         for(var stack:rack.hold){
             left.apply(stack,stack.getCount());
             Cargo.reserve(space,stack);Cargo.reserve(pack,stack);
@@ -508,12 +512,16 @@ final class SupplyBook {
             if(src==null)break;
             src.seeds.claim(o.id,need,now,o.box,o.slot,selected.getItem(),need);
             if(fromOutbox){src.seeds.reserveStack(selected);src.refresh();}
-            o.stops.add(new Stop(src,need,fromOutbox,left.minimum(selected)));
+            o.stops.add(new Stop(src,need,fromOutbox,left.alternative(selected)?need:left.minimum(selected)));
             left.apply(selected,need);
             Cargo.reserve(space,selected.copyWithCount(need));
             Cargo.reserve(pack,selected.copyWithCount(need));
         }
         if(!o.joined())return false;
+        if(!split&&!initial.dispatchable(pack)){
+            clearSource(o);
+            return false;
+        }
         if(!split)o.held=rack.hold;
         o.revision=note.revision;
         o.aim(home.getBlockPos());

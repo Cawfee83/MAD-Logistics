@@ -8,6 +8,35 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 
 final class SupplyCheck {
+    private static void checkMixedLoads(){
+        var meats=List.of(new ItemStack(Items.BEEF),new ItemStack(Items.CHICKEN),
+            new ItemStack(Items.MUTTON),new ItemStack(Items.PORKCHOP));
+        var paper=new OrderNote("guardian_food",64,meats,new int[]{1,1,1,1},new int[4]);
+        var left=paper.snapshot();
+        var pack=new java.util.ArrayList<ItemStack>(java.util.Collections.nCopies(Cargo.capacity(0),ItemStack.EMPTY));
+        var inbox=new java.util.ArrayList<ItemStack>(java.util.Collections.nCopies(4,ItemStack.EMPTY));
+        for(int i=0;i<4;i++){
+            var part=meats.get(i).copyWithCount(16);
+            assert left.minimum(part)==1&&left.portion(part)==64-16*i;
+            assert Cargo.reserve(pack,part)==16;
+            left.apply(part,16);
+            assert paper.dispatchable(pack)==(i>=1);
+        }
+        assert left.done()&&paper.remaining==64;
+        for(var part:pack){
+            int n=BatchPolicy.fit(64,paper.batch(part),part.getCount(),paper.exact(part));
+            assert n==16&&Cargo.reserve(inbox,part)==16;
+            paper.apply(part,n);
+        }
+        assert paper.done();
+        var fish=new OrderNote("guardian_food",64,List.of(new ItemStack(Items.COD),new ItemStack(Items.SALMON)),new int[]{1,1},new int[2]);
+        fish.lines.add(new OrderNote("guardian_food",64,meats,new int[]{1,1,1,1},new int[4]));
+        assert !fish.dispatchable(List.of(new ItemStack(Items.COD,16),new ItemStack(Items.BEEF,16)));
+        assert fish.dispatchable(pack);
+        var wood=new OrderNote("mine_supplies",40,List.of(new ItemStack(Items.STICK),new ItemStack(Items.OAK_PLANKS)),new int[]{1,2},new int[2]);
+        assert wood.dispatchable(List.of(new ItemStack(Items.STICK,8),new ItemStack(Items.OAK_PLANKS,16)));
+        assert !wood.dispatchable(List.of(new ItemStack(Items.STICK,8),new ItemStack(Items.OAK_PLANKS,15)));
+    }
     private static void checkAutomaticBatches(){
         assert java.util.Arrays.equals(BatchPolicy.combine(64,32,64,20,12),new int[]{20,12});
         assert BatchPolicy.combine(64,32,64,20,11).length==0;
@@ -112,6 +141,7 @@ final class SupplyCheck {
         var reg=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         checkRefills();
         checkAutomaticBatches();
+        checkMixedLoads();
         var carrots=new ItemStack(Items.CARROT);
         var potatoes=new ItemStack(Items.POTATO);
         var wheat=new ItemStack(Items.WHEAT);
