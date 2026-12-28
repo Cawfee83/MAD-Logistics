@@ -2,6 +2,9 @@
 
 ## Resume here
 
+0.1.97 • Show free warehouse slots and occupied shelf fractions without overlapping footer. Test in Workshop after CI.
+
+
 Use `development` for ongoing changes and Workshop testing. Promote verified commits to `main`. Check the MAD build workflow before sending a build to Workshop.
 
 

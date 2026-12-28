@@ -55,7 +55,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
                 boolean filled=(menu.value(i)&(1<<shelf))!=0;
                 g.renderComponentTooltip(font,java.util.List.of(
                     Component.literal("Rack "+(i+1)+" • Shelf "+(shelf+1)).withStyle(net.minecraft.ChatFormatting.YELLOW),
-                    Component.literal(filled?"Double chest installed":"Place a double chest facing the aisle.").withStyle(filled?net.minecraft.ChatFormatting.GRAY:net.minecraft.ChatFormatting.AQUA)),x,y);
+                    Component.literal(filled?menu.value(16+i*4+shelf)+" / 54 slots used":"Place a double chest facing the aisle.").withStyle(filled?net.minecraft.ChatFormatting.GRAY:net.minecraft.ChatFormatting.AQUA)),x,y);
                 return;
             }
         }
@@ -95,7 +95,6 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
                 if(i<count)g.renderItem(new net.minecraft.world.item.ItemStack(Warehouse.speedItem()),dx+5,132);
                 else g.drawCenteredString(font,""+(i+1),dx+13,136,MUTED);
             }
-            label(g,on?"Applies to all active couriers":"Power required for courier work",10,201,on?GOLD:MUTED);
             return;
         }
         if(n<0){label(g,"Warehouse partially unloaded",12,60,RED);return;}
@@ -103,8 +102,9 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             label(g,"Installed Double Chests",14,58,GOLD);
             label(g,n+" / 32",236,58,TEXT);
             bar(g,14,75,272,6,n/32.0,CYAN);
-            label(g,"Storage Slots",14,96,TEXT);
-            label(g,(n*54)+" / 1728",207,96,TEXT);
+            int free=n*54;for(int i=0;i<32;i++)free-=menu.value(16+i);
+            label(g,"Available Slots",14,96,TEXT);
+            label(g,free+" / "+(n*54),201,96,TEXT);
             label(g,"Equipped Stations",14,118,TEXT);
             label(g,Integer.bitCount(mask)+" / 4",236,118,GREEN);
             if(mask==0)label(g,"Place paired chests facing the aisle.",14,157,MUTED);
@@ -116,7 +116,11 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             for(int i=0;i<8;i++){
                 int dx=15+i%4*69,dy=56+i/4*69;
                 label(g,"Rack "+(i+1),dx,dy,GOLD);
-                for(int j=0;j<4;j++)rounded(g,dx,dy+12+(3-j)*10,60,8,2,(menu.value(i)&(1<<j))!=0?GREEN:INSET);
+                for(int j=0;j<4;j++){
+                    int top=dy+12+(3-j)*10;
+                    if((menu.value(i)&(1<<j))==0)rounded(g,dx,top,60,8,2,INSET);
+                    else com.cawfee83.mad_core.client.ControllerUi.meter(g,dx,top,60,8,menu.value(16+i*4+j)/54.0,GREEN);
+                }
             }
         }else{
             for(int i=0;i<4;i++){
@@ -125,6 +129,6 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             }
             label(g,"Empty hand on hook to recall or remove pack.",14,171,MUTED);
         }
-        if(page==1)label(g,"Green = installed     Racks 1–4 on the left",10,181,GOLD);
+        if(page==1)label(g,"Green = occupied slots   •   Hover for counts",10,181,GOLD);
     }
 }

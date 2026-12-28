@@ -168,13 +168,23 @@ record Hall(BlockPos root,Rotation rotation,boolean raisedController,boolean rea
         int z=bay(spot/6%4)+spot/3%2;
         return new Aisle(at(Shift.laneX(spot),0,z),at(spot<Shift.SPOTS/2?0:13,1,z));
     }
-    int scan(Level level,int[] rows){
+    int scan(Level level,int[] rows){return scan(level,rows,null);}
+    int scan(Level level,int[] rows,int[] used){
         int n=0;
         for(int x:new int[]{1,12})for(int i=0;i<4;i++)for(int y=0;y<4;y++){
             var a=at(x,y,bay(i));var b=at(x,y,bay(i)+1);
             if(!level.hasChunkAt(a)||!level.hasChunkAt(b))return -1;
             Direction inward=rotation.rotate(x==1?EAST:WEST);
-            if(pair(level,a,b,inward)&&pair(level,b,a,inward)){rows[(x==1?0:4)+i]|=1<<y;n++;}
+            if(pair(level,a,b,inward)&&pair(level,b,a,inward)){
+                int rack=(x==1?0:4)+i;
+                rows[rack]|=1<<y;n++;
+                if(used!=null)for(var pos:java.util.List.of(a,b)){
+                    if(!(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest))return -1;
+                    if(chest.getLootTable()!=null)return -1;
+                    for(int slot=0;slot<chest.getContainerSize();slot++)
+                        if(!chest.getItem(slot).isEmpty())used[rack*4+y]++;
+                }
+            }
         }
         return n;
     }
