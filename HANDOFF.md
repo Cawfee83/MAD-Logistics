@@ -2,7 +2,7 @@
 
 ## Warehouse Tower · 0.1.110 · development
 
-Cycle Distribution Hall and Warehouse Tower with [ or ] in the hologram. Same materials, redstone, chest and pack rules. Penny replaces the second courier's display name only. Tower has two storage decks of 16 double chests, one starter pack and three expansions. Existing halls and old previews default to the original design. The initial 4-rotation layout checks and three ordering GameTests passed at c748f939. Check the 24-trial live server comparison for 1–4 couriers and inspect all rotations in Workshop. No player test yet.
+Cycle Distribution Hall and Warehouse Tower with [ or ] in the hologram. Same materials, redstone, chest and pack rules. Penny replaces the second courier's display name only. Tower has two storage decks of 16 double chests, one starter pack and three expansions. Existing halls and old previews default to the original design. The initial 4-rotation layout checks and three ordering GameTests passed at c748f939. At 9b4fa3e3 the hall completed all runs but Tower stalled at local z=4 on the upper flight. Extended the stair opening one block toward the entrance. Check the 24-trial live server comparison for 1–4 couriers and inspect all rotations in Workshop. No player test yet.
 
 ## QA checkpoint · 2026-12-28 · development
 

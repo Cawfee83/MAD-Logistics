@@ -79,13 +79,13 @@ final class Tower {
         }
         if(stair&&z>=3&&z<=7&&y==z-3)return Hall.stair(SPRUCE_STAIRS,SOUTH);
         if(y==4){
-            if(stair&&z>=5&&z<=6)return AIR.defaultBlockState();
+            if(stair&&z>=4&&z<=6)return AIR.defaultBlockState();
             if(edge==1)return SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP);
             return (edge==3?DARK_OAK_PLANKS:SPRUCE_PLANKS).defaultBlockState();
         }
-        if((x==3||x==6)&&y==5&&z>=4&&z<=7)return SPRUCE_FENCE.defaultBlockState()
-            .setValue(FenceBlock.NORTH,z>4).setValue(FenceBlock.SOUTH,z<7);
-        if(stair&&y==5&&z==4)return SPRUCE_FENCE.defaultBlockState()
+        if((x==3||x==6)&&y==5&&z>=3&&z<=7)return SPRUCE_FENCE.defaultBlockState()
+            .setValue(FenceBlock.NORTH,z>3).setValue(FenceBlock.SOUTH,z<7);
+        if(stair&&y==5&&z==3)return SPRUCE_FENCE.defaultBlockState()
             .setValue(FenceBlock.WEST,true).setValue(FenceBlock.EAST,true);
         if(y==3&&edge==2&&(z==1||z==7))return Hall.lamp();
         return AIR.defaultBlockState();

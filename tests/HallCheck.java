@@ -201,6 +201,13 @@ public class HallCheck {
             }
         }
         assert storage.size()==64;
+        // Ascending nodes also check the higher step's headroom at the
+        // previous position. A two-block slot stalls the worker halfway.
+        for(int x=4;x<=5;x++)for(int z=3;z<=7;z++){
+            var step=t.at(x,z-3,z);
+            assert map.get(step).is(Blocks.SPRUCE_STAIRS);
+            for(int y=1;y<=3;y++)assert map.get(step.above(y)).isAir();
+        }
         var guard=new HallProtection();guard.index(t,false);
         var saved=HallProtection.load(guard.save(new net.minecraft.nbt.CompoundTag(),null),null);
         assert saved.matches(t.at(0,7,2),map.get(t.at(0,7,2)));
