@@ -1,0 +1,48 @@
+// Shared MAD model sprite check. Run against the same resources that enter the jar.
+def verifyMadTextures = tasks.register('verifyMadTextures') {
+    dependsOn 'compileJava', 'processResources'
+    doLast {
+        def root = tasks.named('processResources').get().destinationDir
+        def refs = [:].withDefault { new TreeSet() }
+        fileTree(root).matching { include 'assets/*/models/**/*.json' }.each { model ->
+            def json = new groovy.json.JsonSlurper().parse(model, 'UTF-8')
+            (json.textures ?: [:]).values().each { id ->
+                if (id instanceof String && !id.startsWith('#')) {
+                    def parts = id.contains(':') ? id.split(':', 2) : ['minecraft', id]
+                    refs["assets/${parts[0]}/textures/${parts[1]}.png".toString()] << model.name
+                }
+            }
+        }
+        if (refs.isEmpty()) {
+            logger.lifecycle('No direct model textures to verify')
+            return
+        }
+        def missing = refs.keySet().findAll { !new File(root, it).isFile() } as Set
+        def checkArchive = { archive, vanilla ->
+            new java.util.zip.ZipFile(archive).withCloseable { zip ->
+                if (vanilla && !zip.getEntry('assets/minecraft/textures/block/stone.png')) return false
+                missing.removeAll { zip.getEntry(it) != null }
+                return true
+            }
+        }
+        if (missing.any { it.startsWith('assets/minecraft/') }) {
+            def mc = project.findProperty('minecraft_version') ?: '1.21.1'
+            def overrideJar = project.findProperty('minecraftClientJar')
+            def jars = overrideJar ? [file(overrideJar)] : fileTree(new File(gradle.gradleUserHomeDir, 'caches/neoformruntime')) {
+                include "**/*${mc}*client*.jar"
+            }.files
+            if (!jars.any { checkArchive(it, true) })
+                throw new GradleException("Missing vanilla client ${mc}. Set -PminecraftClientJar=<path>.")
+        }
+        if (missing.any { !it.startsWith('assets/minecraft/') }) {
+            configurations.compileClasspath.files.findAll { it.isFile() && it.name.endsWith('.jar') }.each {
+                if (missing) checkArchive(it, false)
+            }
+        }
+        if (missing) throw new GradleException('Missing model textures:\n' +
+            missing.sort().collect { it + ' in ' + refs[it].take(3).join(', ') }.join('\n'))
+        logger.lifecycle("Verified ${refs.size()} distinct model textures")
+    }
+}
+tasks.named('jar') { dependsOn verifyMadTextures }
+tasks.named('check') { dependsOn verifyMadTextures }

@@ -32,3 +32,5 @@ tasks.named('compileJava') {
         if (!file(coreJar).isFile()) throw new GradleException("Build MAD-Core 0.1.50 first or set -PmadCoreJar=<path>. Missing " + coreJar)
     }
 }
+
+apply from: 'gradle/verify-mad-textures.gradle'

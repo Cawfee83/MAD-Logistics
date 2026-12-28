@@ -2,6 +2,8 @@
 
 ## Resume here
 
+Validate model textures on check and jar builds. Verify with Workshop.
+
 0.1.104 • Treat Hazel’s bucket as one reusable tool, including on mixed papers. Check exact delivery and independent cancellation without affecting food or manual orders.
 
 0.1.103 • Support built caretaker cottages and yard mailboxes. Use independent multi-choice food papers with inbox credit. Test simultaneous meat and fish requests.
