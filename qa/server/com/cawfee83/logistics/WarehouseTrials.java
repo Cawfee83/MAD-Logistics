@@ -74,6 +74,15 @@ public class WarehouseTrials {
             home=(Warehouse.Record)world.getBlockEntity(hall.controller());
             home.raisedController=true;home.raisedStairs=true;home.rearRail=true;
             home.tower=hall.tower();home.built=true;home.setChanged();
+            var saved=home.saveWithFullMetadata(world.registryAccess());
+            var copy=new Warehouse.Record(hall.controller(),home.getBlockState());
+            copy.loadWithComponents(saved,world.registryAccess());
+            if(!copy.hall().equals(hall))throw new IllegalStateException("warehouse layout changed across save");
+            copy.built=false;copy.planned=hall;
+            var preview=copy.saveWithFullMetadata(world.registryAccess());
+            copy.planned=null;
+            copy.loadWithComponents(preview,world.registryAccess());
+            if(!hall.equals(copy.planned))throw new IllegalStateException("preview layout changed across save");
             HallProtection.get(world).index(hall,false);
             for(int i=0;i<4;i++){
                 var hook=Crew.hook(hall,i);

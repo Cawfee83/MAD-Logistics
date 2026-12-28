@@ -54,7 +54,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
                 int shelf=3-slotY/10;
                 boolean filled=(menu.value(i)&(1<<shelf))!=0;
                 g.renderComponentTooltip(font,java.util.List.of(
-                    Component.literal("Rack "+(i+1)+" • Shelf "+(shelf+1)).withStyle(net.minecraft.ChatFormatting.YELLOW),
+                    Component.literal((menu.value(48)==1?((i&2)==0?"Lower • ":"Upper • "):"")+"Rack "+(i+1)+" • Shelf "+(shelf+1)).withStyle(net.minecraft.ChatFormatting.YELLOW),
                     Component.literal(filled?menu.value(16+i*4+shelf)+" / 54 slots used":"Place a double chest facing the aisle.").withStyle(filled?net.minecraft.ChatFormatting.GRAY:net.minecraft.ChatFormatting.AQUA)),x,y);
                 return;
             }

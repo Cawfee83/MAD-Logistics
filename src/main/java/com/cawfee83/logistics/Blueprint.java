@@ -27,7 +27,7 @@ public final class Blueprint {
     private static Hall initial,hall;
     private static Map<BlockPos,BlockState> cells=Map.of();
     private static int opacity=55,ticks,nextConfirm;
-    private static boolean cut;
+    private static int cut;
     private static void close(){if(initial!=null)com.cawfee83.mad_core.construction.SiteOverlay.preview(initial.root(),false);token=null;level=null;cells=Map.of();}
     static void receive(UUID id,BlockPos p,boolean done,Hall saved){
         if(done){if(id.equals(token))close();return;}
@@ -35,12 +35,13 @@ public final class Blueprint {
         if(mc.level==null||mc.screen!=null)return;
         var source=Hall.find(mc.level,p);
         if(source==null)return;
-        initial=source;level=mc.level;token=id;cut=false;ticks=nextConfirm=0;
+        initial=source;level=mc.level;token=id;cut=0;ticks=nextConfirm=0;
         com.cawfee83.mad_core.construction.SiteOverlay.preview(p,true);
         refresh(saved==null||saved.root().distSqr(p)>PLACEMENT_LIMIT_SQR?initial:saved);
     }
     private static void refresh(Hall next){
         if(next.root().distSqr(initial.root())>PLACEMENT_LIMIT_SQR)return;
+        if(hall==null||hall.tower()!=next.tower())cut=0;
         hall=next;cells=hall.plan();
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
@@ -76,7 +77,7 @@ public final class Blueprint {
             case GLFW_KEY_R->refresh(new Hall(hall.root(),Rotation.values()[(hall.rotation().ordinal()+(shift?3:1))%4]).layout(hall.tower()));
             case GLFW_KEY_HOME->refresh(new Hall(initial.root(),hall.rotation()).layout(hall.tower()));
             case GLFW_KEY_LEFT_BRACKET,GLFW_KEY_RIGHT_BRACKET->refresh(hall.layout(!hall.tower()));
-            case GLFW_KEY_H->cut=!cut;
+            case GLFW_KEY_H->cut=(cut+1)%(hall.tower()?4:2);
             case GLFW_KEY_MINUS->opacity=Math.max(15,opacity-10);
             case GLFW_KEY_EQUAL->opacity=Math.min(95,opacity+10);
             case GLFW_KEY_ENTER,GLFW_KEY_KP_ENTER->{
@@ -95,7 +96,7 @@ public final class Blueprint {
             (hall.tower()?"11×10":"14×17")+"  •  Basement 5 deep","XYZ  "+hall.root().subtract(initial.root()).toShortString()+"  Home Reset",
             "[ / ]  Switch warehouse",
             "Arrows  Move  •  ↑ "+mc.player.getDirection().getName(),"Num +/- or PgUp/Dn  Height","Shift  5 blocks",
-            "R/Shift+R Turn  H "+(cut?"Roof on":"Roof off"),"- / =  Opacity  "+opacity+"%","Enter  Save plan    Esc  Back"};
+            "R/Shift+R Turn  H "+(hall.tower()?new String[]{"Show upper","Show lower","Show cellar","Show all"}[cut]:cut==1?"Roof on":"Roof off"),"- / =  Opacity  "+opacity+"%","Enter  Save plan    Esc  Back"};
         g.pose().pushPose();
         float scale=Math.min(1f,Math.min(g.guiWidth()*.38f/198,g.guiHeight()*.46f/110));
         g.pose().scale(scale,scale,1);
@@ -116,7 +117,7 @@ public final class Blueprint {
         pose.pushPose();pose.translate(-eye.x,-eye.y,-eye.z);
         for(var e:cells.entrySet()){
             var p=e.getKey();var s=e.getValue();
-            if(s.isAir()||cut&&p.getY()>=hall.root().getY()+4||s.getRenderShape()!=RenderShape.MODEL)continue;
+            if(s.isAir()||cut>0&&p.getY()>=hall.root().getY()+(cut==3?-1:hall.tower()&&cut==1?9:4)||s.getRenderShape()!=RenderShape.MODEL)continue;
             pose.pushPose();pose.translate(p.getX(),p.getY(),p.getZ());
             mc.getBlockRenderer().renderSingleBlock(s,pose,out,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY);
             pose.popPose();

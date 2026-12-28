@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 final class WarehouseMenu extends AbstractContainerMenu {
     private final Warehouse.Record controller;
     private final BlockPos pos;
-    private final ContainerData data=new SimpleContainerData(48);
+    private final ContainerData data=new SimpleContainerData(49);
     private long next;
     WarehouseMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf){this(id,buf.readBlockPos(),null);}
     WarehouseMenu(int id,Inventory inv,Warehouse.Record be){this(id,be.getBlockPos(),be);}
@@ -28,6 +28,7 @@ final class WarehouseMenu extends AbstractContainerMenu {
         int[] rows=new int[8];
         int[] used=new int[32];
         int count=h.scan(l,rows,used);
+        data.set(48,h.tower()?1:0);
         for(int i=0;i<32;i++)data.set(16+i,used[i]);
         int mask=0;
         for(int i=0;i<4;i++){
