@@ -2,6 +2,9 @@
 
 ## Resume here
 
+0.1.99 • Use MAD Core 0.1.48 snow navigation for Logistics workers. Test in Workshop after CI.
+
+
 0.1.98 • Line up before snowy jumps and route around diagonal or too-high snow climbs. Test in Workshop after CI.
 
 
