@@ -95,12 +95,25 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
         if(note==null)return java.util.List.of(Component.literal("Click with a sample item to start a request.").withStyle(net.minecraft.ChatFormatting.AQUA));
         boolean compost=note.key.equals("compost");
         lines.add(Component.literal((compost?"Composting supplies":"Supply request")+" • "+SupplyBook.LABEL[menu.phase(slot)]).withStyle(net.minecraft.ChatFormatting.YELLOW));
-        boolean mixed=(note.key.equals("sheep_feed")||note.key.equals("mine_supplies"))&&note.lines.stream().anyMatch(row->row.options.size()>1);
-        boolean extended=mixed&&note.lines.stream().anyMatch(row->row.options.size()>5);
-        int size=compost?4:extended?1:mixed?2:5;
+        // Options on one line share a quantity. Separate lines are independent needs.
+        boolean mixed=!compost&&!note.key.equals("pig_feed")&&note.lines.stream().anyMatch(row->row.options.size()>1);
+        int size=compost?4:5;
         int n=compost?note.options.size():note.lines.size();
-        pages=Math.ceilDiv(n,size);
+        pages=mixed?note.lines.stream().mapToInt(row->Math.ceilDiv(row.options.size(),4)).sum():Math.ceilDiv(n,size);
         int first=page*size,last=Math.min(n,first+size);
+        int optionStart=0;
+        if(mixed){
+            int local=page;
+            first=0;
+            while(first<note.lines.size()-1){
+                int span=Math.ceilDiv(note.lines.get(first).options.size(),4);
+                if(local<span)break;
+                local-=span;
+                first++;
+            }
+            last=first+1;
+            optionStart=local*4;
+        }
         if(note.key.equals("pig_feed")){
             lines.add(Component.literal(OrderNote.PIG_CHOICES).withStyle(net.minecraft.ChatFormatting.AQUA));
             lines.add(Component.literal(note.total+" total • Any mix").withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -111,11 +124,11 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu>{
             lines.add(Component.literal("Use any mix of these items").withStyle(net.minecraft.ChatFormatting.AQUA));
             for(int i=first;i<last;i++)lines.add(Component.literal((i==first?"":"or ")+note.need(i)+" × ").append(note.options.get(i).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }else{
-            lines.add(Component.literal(mixed?"Choose one option per request line":"All listed items required").withStyle(net.minecraft.ChatFormatting.AQUA));
+            lines.add(Component.literal(mixed?"Line "+(first+1)+"/"+n+(note.lines.get(first).options.size()>1?" • Alternatives share one total":" • Required separately"):"All listed items required").withStyle(net.minecraft.ChatFormatting.AQUA));
             for(int i=first;i<last;i++){
                 var line=note.lines.get(i);
                 if(mixed&&line.options.size()>1){
-                    for(int k=0;k<line.options.size();k++)
+                    for(int k=optionStart;k<Math.min(optionStart+4,line.options.size());k++)
                         lines.add(Component.literal((k==0?"":"  OR ")+line.need(k)+" × ")
                             .append(line.options.get(k).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
                     String units=note.key.equals("sheep_feed")?" batches":line.value[0]>1?" ingot equivalents":"";

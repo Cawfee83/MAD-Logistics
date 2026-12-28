@@ -2,6 +2,8 @@
 
 ## Resume here
 
+0.1.105 • Mailbox tooltips page through actual alternatives, four per page. Verify mixed caretaker papers with separate fish, meat and bucket lines and partial delivery counts.
+
 Validate model textures on check and jar builds. Verify with Workshop.
 
 0.1.104 • Treat Hazel’s bucket as one reusable tool, including on mixed papers. Check exact delivery and independent cancellation without affecting food or manual orders.
