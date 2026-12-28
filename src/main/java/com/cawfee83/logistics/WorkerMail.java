@@ -103,22 +103,26 @@ public final class WorkerMail {
     public static boolean separatePapers(){return true;}
     public static boolean mineList(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,
                                    int[] amounts,boolean post){
-        return updateMine(worker,address,rows,amounts,post,false);
+        return updateChoices(worker,address,"mine_supplies",rows,amounts,post,false);
     }
     public static boolean trimMine(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts){
-        return updateMine(worker,address,rows,amounts,true,true);
+        return updateChoices(worker,address,"mine_supplies",rows,amounts,true,true);
     }
-    private static boolean updateMine(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts,boolean post,boolean trim){
+    /** Same physical papers and inbox credit as mine orders, with independent ownership. */
+    public static boolean caretakerList(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts,boolean post,boolean trim){
+        return updateChoices(worker,address,"guardian_food",rows,amounts,post,trim);
+    }
+    private static boolean updateChoices(BlockEntity worker,BlockPos address,String key,List<List<ItemStack>> rows,int[] amounts,boolean post,boolean trim){
         var p=find(worker);
         if(p==null||!p.getBlockPos().equals(address)||rows.size()!=amounts.length||rows.size()>256)return false;
-        var papers=new Papers(p,"mine_supplies");
+        var papers=new Papers(p,key);
         var inbox=new OrderReview(p.in.getItems());
         for(int i=0;i<amounts.length;i++){
             var choices=rows.get(i);
             if(choices.isEmpty()||amounts[i]<=0||choices.stream().anyMatch(ItemStack::isEmpty))return false;
             int slot=papers.slot(choices.getFirst());
             if(trim!=(slot>=0))continue;
-            var line=new OrderNote("mine_supplies",amounts[i],choices,
+            var line=new OrderNote(key,amounts[i],choices,
                 choices.stream().mapToInt(ItemStack::getCount).toArray(),new int[choices.size()]);
             int cap=Integer.MAX_VALUE;
             if(trim){

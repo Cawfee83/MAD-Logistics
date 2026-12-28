@@ -2,6 +2,8 @@
 
 ## Resume here
 
+0.1.103 • Support built caretaker cottages and yard mailboxes. Use independent multi-choice food papers with inbox credit. Test simultaneous meat and fish requests.
+
 0.1.102 • Walk home after an empty shift, preserving fast work recalls. Check couriers at dusk.
 
 0.1.101 • Share Core outdoor stops, visit pauses and walking pace. Check courier dispatch during a visit.

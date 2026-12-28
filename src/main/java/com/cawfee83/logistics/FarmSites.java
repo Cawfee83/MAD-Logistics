@@ -24,7 +24,8 @@ final class FarmSites {
     private static final Map<String,Integer> TYPES=Map.of(
         ROOT+"FarmsteadEntity",1, ROOT+"ForestryLodgeEntity",2, ROOT+"FishingLodgeEntity",3,
         ROOT+"HusbandryBlockEntity",0, ROOT+"CottageControllerBlock$Controller",5);
-    static boolean controller(BlockEntity be){return MINE.equals(be.getClass().getName())||API!=null&&TYPES.containsKey(be.getClass().getName());}
+    private static final String KEEPER="com.cawfee83.guardians.CaretakerBlock$Node";
+    static boolean controller(BlockEntity be){return KEEPER.equals(be.getClass().getName())||MINE.equals(be.getClass().getName())||API!=null&&TYPES.containsKey(be.getClass().getName());}
     record Site(BlockPos pos,AABB home,AABB work,Object pen,String label){
         boolean covers(BlockPos post){
             Vec3 center=Vec3.atCenterOf(post);
@@ -39,6 +40,16 @@ final class FarmSites {
         return (AABB)API.area.invoke(null,be.getBlockPos(),kind,v);
     }
     static Site read(BlockEntity be)throws ReflectiveOperationException{
+        if(KEEPER.equals(be.getClass().getName())){
+            var tag=be.getPersistentData().getCompound("GuardianCottage");
+            if(!tag.getBoolean("Built")||!tag.contains("Center"))return null;
+            var center=BlockPos.of(tag.getLong("Center"));
+            var turn=net.minecraft.world.level.block.Rotation.values()[tag.getInt("Rotation")&3];
+            var a=center.offset(new BlockPos(-6,-1,-8).rotate(turn));
+            var b=center.offset(new BlockPos(6,3,7).rotate(turn));
+            var home=new AABB(a).minmax(new AABB(b));
+            return new Site(be.getBlockPos(),home,home.inflate(4,1,4),null,"Caretaker Cottage");
+        }
         if(MINE.equals(be.getClass().getName())){
             if(!(be instanceof com.cawfee83.mad_core.inventory.InventoryHome mine))return null;
             var home=mine.inventoryHome();
