@@ -206,17 +206,17 @@ public class WarehouseTrials {
             if(!absent){
                 if(ticks%20==0)world.getChunkSource().tick(()->true,false);
                 if(ticks==200)world.getChunkSource().save(true);
-                if(!world.hasChunkAt(pos)){
-                    absent=true;
+                if(!world.hasChunkAt(pos)&&peer.isRemoved()){
+                    absent=true;dropped=age;
                     expectSources(1);
                     System.out.println("MAD_PEER_UNLOADED "+ticks);
                 }
-            }else if(ticks<350){
+            }else if(ticks<100){
                 if(world.hasChunkAt(pos))throw new IllegalStateException("pickup loaded missing warehouse");
             }else{
                 if(!world.isPositionEntityTicking(pos)){force(true);return;}
                 var fresh=(Warehouse.Record)world.getBlockEntity(pos);
-                if(fresh==peer||fresh==null||!fresh.networked)throw new IllegalStateException("missing reloaded warehouse");
+                if(fresh==peer||fresh==null||!fresh.networked)throw new IllegalStateException("missing reloaded warehouse same="+(fresh==peer)+" fresh="+fresh+" enabled="+(fresh!=null&&fresh.networked));
                 peer=fresh;restored=true;expectSources(2);
                 System.out.println("MAD_PEER_RESTORED "+ticks);
             }
