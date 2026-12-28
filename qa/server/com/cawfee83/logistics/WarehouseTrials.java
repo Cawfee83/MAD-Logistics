@@ -15,7 +15,7 @@ import net.neoforged.neoforge.gametest.*;
 @GameTestHolder("mad_logistics")
 @PrefixGameTestTemplate(false)
 public class WarehouseTrials {
-    @GameTest(template="order_lab",batch="warehouse_trials",timeoutTicks=155000)
+    @GameTest(template="order_lab",batch="warehouse_trials",timeoutTicks=190000)
     public static void compare(GameTestHelper helper){new Trials(helper).begin();}
     private static Object access(Object o,String name,Object... set){
         try{
@@ -46,7 +46,7 @@ public class WarehouseTrials {
             cx=(origin.getX()>>4)+20;cz=(origin.getZ()>>4)+20;
         }
         void force(boolean on){
-            for(int a=-1;a<=(run==29?5:run>=24?2:1);a++)for(int b=-2;b<=1;b++)
+            for(int a=-1;a<=(run==29?13:run>=24?2:1);a++)for(int b=-2;b<=1;b++)
                 world.setChunkForced(cx+run*4+a,cz+b,on);
         }
         void begin(){
@@ -67,7 +67,7 @@ public class WarehouseTrials {
         }
         void setupPeer(){
             reverse=interrupted=visited=locked=false;
-            var other=new Hall(hall.root().east(run==29?64:19),Rotation.NONE).layout(run>=26);
+            var other=new Hall(hall.root().east(run==29?192:19),Rotation.NONE).layout(run>=26);
             other.plan().forEach((p,s)->world.setBlock(p,s,2));
             var hook=Crew.hook(other,0);
             if(run!=28)world.setBlock(hook,world.getBlockState(hook).setValue(Logistics.Hook.PACKED,false),2);
@@ -102,11 +102,11 @@ public class WarehouseTrials {
         }
         void prepare(){
             var root=hall.root();
-            for(int dx=-1;dx<=(run==29?5:run>=24?2:1);dx++)for(int dz=-2;dz<=1;dz++)
+            for(int dx=-1;dx<=(run==29?13:run>=24?2:1);dx++)for(int dz=-2;dz<=1;dz++)
                 if(!world.isPositionEntityTicking(root.offset(dx*16,0,dz*16))){h.runAfterDelay(5,this::prepare);return;}
             if(world.getGameTime()%10!=1){h.runAfterDelay(1,this::prepare);return;}
             world.setDayTime(500);
-            for(int x=-12;x<=(run==29?78:run>=24?32:14);x++)for(int z=-26;z<=17;z++)
+            for(int x=-12;x<=(run==29?206:run>=24?32:14);x++)for(int z=-26;z<=17;z++)
                 world.setBlock(root.offset(x,-1,z),Blocks.STONE.defaultBlockState(),2);
             hall.plan().forEach((pos,state)->world.setBlock(pos,state,2));
             world.setBlock(hall.power(),Blocks.REDSTONE_BLOCK.defaultBlockState(),2);
@@ -193,12 +193,22 @@ public class WarehouseTrials {
         }
         boolean reverse,absent,restored;
         int dropped=-1;
+        boolean unloaded,reloaded;
+        void onUnload(net.neoforged.neoforge.event.level.ChunkEvent.Unload e){
+            if(peer!=null&&e.getLevel()==world&&e.getChunk().getPos().equals(new net.minecraft.world.level.ChunkPos(peer.getBlockPos())))unloaded=true;
+        }
+        void onReload(net.neoforged.neoforge.event.level.ChunkEvent.Load e){
+            if(unloaded&&peer!=null&&e.getLevel()==world&&e.getChunk().getPos().equals(new net.minecraft.world.level.ChunkPos(peer.getBlockPos())))reloaded=true;
+        }
         void cyclePeer(){
             if(!locked||restored)return;
             var pos=peer.getBlockPos();
             if(dropped<0){
+                world.noSave=false;
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onUnload);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onReload);
                 dropped=age;
-                for(int dx=5;dx>=2;dx--)for(int dz=-2;dz<=1;dz++)
+                for(int dx=13;dx>=2;dx--)for(int dz=-2;dz<=1;dz++)
                     world.setChunkForced(cx+run*4+dx,cz+dz,false);
                 return;
             }
@@ -206,7 +216,7 @@ public class WarehouseTrials {
             if(!absent){
                 if(ticks%20==0)world.getChunkSource().tick(()->true,false);
                 if(ticks==200)world.getChunkSource().save(true);
-                if(!world.hasChunkAt(pos)&&peer.isRemoved()){
+                if(!world.hasChunkAt(pos)&&unloaded){
                     absent=true;dropped=age;
                     expectSources(1);
                     System.out.println("MAD_PEER_UNLOADED "+ticks);
@@ -216,7 +226,7 @@ public class WarehouseTrials {
             }else{
                 if(!world.isPositionEntityTicking(pos)){force(true);return;}
                 var fresh=(Warehouse.Record)world.getBlockEntity(pos);
-                if(fresh==peer||fresh==null||!fresh.networked)throw new IllegalStateException("missing reloaded warehouse same="+(fresh==peer)+" fresh="+fresh+" enabled="+(fresh!=null&&fresh.networked));
+                if(!reloaded||fresh==peer||fresh==null||!fresh.networked)throw new IllegalStateException("missing reloaded warehouse same="+(fresh==peer)+" fresh="+fresh+" enabled="+(fresh!=null&&fresh.networked));
                 peer=fresh;restored=true;expectSources(2);
                 System.out.println("MAD_PEER_RESTORED "+ticks);
             }
@@ -263,7 +273,7 @@ public class WarehouseTrials {
                 System.out.println("WARE_TRACE "+run+" "+age+" "+done+" "+Arrays.toString(boxes[0].phases)+" "+Arrays.toString(home.crew.status)+" "+
                     Arrays.stream(home.crew.workers).filter(Objects::nonNull).map(w->w.blockPosition().subtract(hall.root()).toShortString()).toList());
             }
-            if(done<8&&age<5400){h.runAfterDelay(1,this::sample);return;}
+            if(done<8&&age<(run==29?18000:5400)){h.runAfterDelay(1,this::sample);return;}
             if(done<8||home.crew.loaded()||Cargo.racks(world,hall).stream().anyMatch(r->!r.chest().isEmpty()))failed++;
             System.out.println("MAD_BENCH "+(hall.tower()?"tower":"hall")+" "+crew+" "+(run/8+1)+" "+done+" "+age+" "+
                 Arrays.stream(received).sum()+" "+idle+" "+queued+" "+work+" "+stalls+" "+((System.nanoTime()-start)/1000)+" "+Arrays.toString(received));

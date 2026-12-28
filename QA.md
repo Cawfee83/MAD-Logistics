@@ -38,4 +38,4 @@ Read MAD_BENCH lines in the server log. Fields are layout, couriers, round, comp
 
 WarehouseTrials adds four directional design pairings after the 24 single-site benchmarks. Each uses four home couriers with eight signed requests, 64 local and 192 remote units per item. Assert local and one-sided isolation, builder and power filtering, save/load, courier travel, exact receipts and empty racks. Fourth pairing cuts peer power for 120 ticks during travel. Signed fixtures isolate fulfillment from mailbox discovery.
 
-Two additional stress cases run both boards simultaneously (four couriers per side, opposing shortages) and remove chunk tickets after a reservation at a Tower 64 blocks away. Require absence, no automatic reload during the gap, a fresh networked block entity, and exact receipts.
+Two additional stress cases run both boards simultaneously (four couriers per side, opposing shortages) and remove chunk tickets after a reservation at a Tower 192 blocks away. Require absence, no automatic reload during the gap, a fresh networked block entity, and exact receipts.
