@@ -38,7 +38,10 @@ final class OrderNote {
     }
     // Use the root's ownership for every child row, and the actual option's
     // stack size. A pickaxe alternative must not exempt a stack of ingots.
-    boolean exact(ItemStack sample){return key.isBlank()||key.equals("compost")||sample.getMaxStackSize()==1;}
+    private boolean reusableBucket(ItemStack sample){
+        return key.equals("guardian_food")&&sample.is(net.minecraft.world.item.Items.BUCKET);
+    }
+    boolean exact(ItemStack sample){return reusableBucket(sample)||key.isBlank()||key.equals("compost")||sample.getMaxStackSize()==1;}
     int minimum(ItemStack sample){
         return BatchPolicy.target(sample.getMaxStackSize(),wanted(sample),exact(sample));
     }
@@ -52,7 +55,7 @@ final class OrderNote {
         if(key.isBlank())return false;
         for(var line:lines)if(line.remaining>0){
             var main=line.options.getFirst();
-            if(main.getMaxStackSize()==1||line.need(0)>=(main.getMaxStackSize()+1)/2)return false;
+            if(reusableBucket(main)||main.getMaxStackSize()==1||line.need(0)>=(main.getMaxStackSize()+1)/2)return false;
         }
         return true;
     }

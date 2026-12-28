@@ -108,6 +108,20 @@ public final class WorkerMail {
     public static boolean trimMine(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts){
         return updateChoices(worker,address,"mine_supplies",rows,amounts,true,true);
     }
+    /** One reusable tool, even when the player leaves a stack in the inbox. */
+    public static boolean caretakerBucket(BlockEntity worker,BlockPos address,boolean take){
+        var p=find(worker);
+        if(p==null||!p.getBlockPos().equals(address))return false;
+        var sample=new ItemStack(Items.BUCKET);
+        for(int i=0;i<p.in.getContainerSize();i++){
+            if(ItemStack.isSameItemSameComponents(sample,p.in.getItem(i)))
+                return !take||!p.in.removeItem(i,1).isEmpty();
+        }
+        return false;
+    }
+    public static void reviewCaretakerBucket(BlockEntity worker,boolean needed){
+        review(worker,"guardian_food",item->item==Items.BUCKET?(needed?1:0):-1,null);
+    }
     /** Same physical papers and inbox credit as mine orders, with independent ownership. */
     public static boolean caretakerList(BlockEntity worker,BlockPos address,List<List<ItemStack>> rows,int[] amounts,boolean post,boolean trim){
         return updateChoices(worker,address,"guardian_food",rows,amounts,post,trim);
