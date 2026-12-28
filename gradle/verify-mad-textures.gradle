@@ -1,10 +1,17 @@
 // Shared MAD model sprite check. Run against the same resources that enter the jar.
 def verifyMadTextures = tasks.register('verifyMadTextures') {
     dependsOn 'compileJava', 'processResources'
+    def root = tasks.named('processResources').get().destinationDir
+    def models = fileTree(root).matching { include 'assets/*/models/**/*.json' }
+    def dependencies = configurations.compileClasspath.incoming.files
+    def mc = project.findProperty('minecraft_version') ?: '1.21.1'
+    def overrideJar = project.findProperty('minecraftClientJar')
+    def jars = overrideJar ? [file(overrideJar)] : fileTree(new File(gradle.gradleUserHomeDir, 'caches/neoformruntime')) {
+        include "**/*${mc}*client*.jar"
+    }
     doLast {
-        def root = tasks.named('processResources').get().destinationDir
         def refs = [:].withDefault { new TreeSet() }
-        fileTree(root).matching { include 'assets/*/models/**/*.json' }.each { model ->
+        models.each { model ->
             def json = new groovy.json.JsonSlurper().parse(model, 'UTF-8')
             (json.textures ?: [:]).values().each { id ->
                 if (id instanceof String && !id.startsWith('#')) {
@@ -26,16 +33,11 @@ def verifyMadTextures = tasks.register('verifyMadTextures') {
             }
         }
         if (missing.any { it.startsWith('assets/minecraft/') }) {
-            def mc = project.findProperty('minecraft_version') ?: '1.21.1'
-            def overrideJar = project.findProperty('minecraftClientJar')
-            def jars = overrideJar ? [file(overrideJar)] : fileTree(new File(gradle.gradleUserHomeDir, 'caches/neoformruntime')) {
-                include "**/*${mc}*client*.jar"
-            }.files
             if (!jars.any { checkArchive(it, true) })
                 throw new GradleException("Missing vanilla client ${mc}. Set -PminecraftClientJar=<path>.")
         }
         if (missing.any { !it.startsWith('assets/minecraft/') }) {
-            configurations.compileClasspath.files.findAll { it.isFile() && it.name.endsWith('.jar') }.each {
+            dependencies.files.findAll { it.isFile() && it.name.endsWith('.jar') }.each {
                 if (missing) checkArchive(it, false)
             }
         }
