@@ -38,7 +38,7 @@ public class WarehouseTrials {
         long start;
         Hall hall;
         Warehouse.Record home,peer;
-        boolean interrupted,visited;
+        boolean interrupted,visited,locked;
         @SuppressWarnings("unchecked")
         Trials(GameTestHelper helper){
             h=helper;world=h.getLevel();directory=MailDirectory.get(world);
@@ -66,7 +66,7 @@ public class WarehouseTrials {
             if(HallProtection.get(world).sources(world,home).size()!=n)throw new IllegalStateException("network membership "+n);
         }
         void setupPeer(){
-            interrupted=visited=false;
+            interrupted=visited=locked=false;
             var other=new Hall(hall.root().east(19),Rotation.NONE).layout(run>=26);
             other.plan().forEach((p,s)->world.setBlock(p,s,2));
             var hook=Crew.hook(other,0);
@@ -147,6 +147,7 @@ public class WarehouseTrials {
                 var item=new ItemStack(items[i]);
                 box.write(0,new OrderNote("worker_"+i,256,List.of(item),new int[]{1},new int[1]));
                 if(!home.crew.orders.collect(home,box,0))throw new IllegalStateException("order intake");
+                if(peer!=null&&peer.crew.orders.collect(peer,box,0))throw new IllegalStateException("second board stole paper");
             }
             // onLoad joins posts on the next server tick. Seed the live map
             // after that initial assignment pass, before the 10-tick crew loop.
@@ -169,8 +170,23 @@ public class WarehouseTrials {
             access(directory,"next",Long.MAX_VALUE);
             if(directory.workplaces(home.getBlockPos()).size()!=8)throw new IllegalStateException("assignment fixture");
         }
+        @SuppressWarnings("unchecked")
+        void checkReservation(){
+            var live=(List<SupplyBook.Order>)access(home.crew.orders,"orders");
+            for(var order:live){
+                var pick=order.pick;
+                if(pick==null||!pick.source().equals(peer.getBlockPos()))continue;
+                var rival=new SupplyBook.Order(UUID.randomUUID(),order.box,0,0);
+                var row=new Sharing.Stock(peer,Cargo.stock(world,peer.hall()));
+                int before=row.free(world,order,pick.stack());
+                int after=row.free(world,rival,pick.stack());
+                if(before-after!=pick.stack().getCount())throw new IllegalStateException("contested stock");
+                locked=true;return;
+            }
+        }
         void sample(){
             age++;
+            if(peer!=null&&!locked)checkReservation();
             access(directory,"next",Long.MAX_VALUE);
             if(age==20&&directory.workplaces(home.getBlockPos()).size()!=8)throw new IllegalStateException("lost assignments");
             int done=0;
@@ -213,8 +229,8 @@ public class WarehouseTrials {
             System.out.println("MAD_BENCH "+(hall.tower()?"tower":"hall")+" "+crew+" "+(run/8+1)+" "+done+" "+age+" "+
                 Arrays.stream(received).sum()+" "+idle+" "+queued+" "+work+" "+stalls+" "+((System.nanoTime()-start)/1000)+" "+Arrays.toString(received));
             if(peer!=null){
-                if(!visited||run==27&&!interrupted||!Cargo.stock(world,peer.hall()).isEmpty())failed++;
-                System.out.println("MAD_NETWORK "+hall.title()+" from "+peer.hall().title()+" done="+done+" visited="+visited+" powerCut="+interrupted);
+                if(!locked||!visited||run==27&&!interrupted||!Cargo.stock(world,peer.hall()).isEmpty())failed++;
+                System.out.println("MAD_NETWORK "+hall.title()+" from "+peer.hall().title()+" done="+done+" visited="+visited+" locked="+locked+" powerCut="+interrupted);
                 peer.crew.clear();peer.built=false;
                 HallProtection.get(world).remove(peer.getBlockPos());
                 peer=null;

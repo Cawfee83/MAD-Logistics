@@ -74,6 +74,10 @@ final class Sharing {
         int result=-1;
         if(level.hasChunkAt(pick.source)&&level.getBlockEntity(pick.source) instanceof Warehouse.Record site
             &&site.sharing.pending.get(job)==pick&&valid(level,site,job,pick)){
+            // A path to a deep shelf can terminate against the outside wall.
+            // Enter through the clear landing used by board visits first.
+            if(site!=home&&!site.hall().containsFloor(courier.blockPosition())
+                &&!courier.walk(site.hall().at(6,0,2),courier.workSpeed(1.2)))return 0;
             int count=Math.min(limit,pick.stack.getCount());
             int locked=site.sharing.locked(level,site,job,want);
             if(locked>0)count=Math.min(count,Cargo.count(Cargo.stock(level,site.hall()),want)-locked);
