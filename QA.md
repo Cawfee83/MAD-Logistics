@@ -27,3 +27,5 @@ Run `bash gradlew checkHall` for JVM regression tests. Run `bash gradlew runGame
 For live play, repeat with both couriers, a wolf and a cat. Move chicken from a rack to the coop, block the inbox, unload the destination and remove one pet in transit. Verify reserves, independent cancellation, physical delivery and return reports. Check that reloading never duplicates held cargo.
 
 The JVM order matrix sweeps 64 deficits, nine inbox counts and nine pending balances across nine worker keys. It exercises the shared allocator after first-order eligibility. The server also checks mailbox front selection in four directions at all eight snow depths with blocked headroom and water controls. Require MAD_QA_MAILBOX_SNOW_PASSED. This measures a destination, not an entire walk.
+
+The mixed supplier fixture reserves 16 rack beef and 16 advertised chicken. It injects the partial receipt, consumes two groups of 16 and verifies the separate 32-unit paper merges only at the board. Require MAD_QA_MIXED_PARTIAL_PASSED. Actual coop production and courier walking remain separate tests.

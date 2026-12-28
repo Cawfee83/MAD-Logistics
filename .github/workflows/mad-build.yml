@@ -48,3 +48,4 @@ jobs:
           bash gradlew runGameTestServer -PmadQA "-PmadCoreJar=$CORE_JAR" --console=plain | tee order-server.log
           grep -F MAD_QA_PARALLEL_CLAIMS_PASSED order-server.log
           grep -F MAD_QA_MAILBOX_SNOW_PASSED order-server.log
+          grep -F MAD_QA_MIXED_PARTIAL_PASSED order-server.log
