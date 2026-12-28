@@ -23,6 +23,7 @@ public class HallCheck {
         DoorLaneCheck.main(args);
         CargoCheck.check();
         SupplyCheck.check();
+        OrderMatrix.check();
         var blocks=BuiltInRegistries.BLOCK;
         ((MappedRegistry<Block>)blocks).unfreeze();
         Registry.register(blocks,CONTROL.getId(),new Warehouse());

@@ -13,7 +13,35 @@ import net.neoforged.neoforge.gametest.*;
 @PrefixGameTestTemplate(false)
 public class OrderGameTests {
     private static void require(boolean ok,String message){
-        if(!ok)throw new AssertionError(message);
+        if(!ok)throw new IllegalStateException(message);
+    }
+
+    @GameTest(template="order_lab",timeoutTicks=200)
+    public static void envelopeSnow(GameTestHelper helper){
+        var level=helper.getLevel();
+        var post=helper.absolutePos(new BlockPos(5,1,5));
+        for(var side:Direction.Plane.HORIZONTAL){
+            level.setBlock(post,Logistics.MAIL.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,side),2);
+            var front=post.relative(side);
+            level.setBlock(front.below(),Blocks.STONE.defaultBlockState(),2);
+            for(int layers=1;layers<=8;layers++){
+                var snow=Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,layers);
+                level.setBlock(front,snow,2);
+                var shape=snow.getCollisionShape(level,front);
+                double height=shape.isEmpty()?0:shape.max(Direction.Axis.Y);
+                var access=com.cawfee83.mad_core.navigation.MailboxAccess.front(level,post);
+                require(access!=null&&access.getX()==front.getX()&&access.getZ()==front.getZ()
+                    &&Math.abs(access.getY()-front.getY()-height)<=.55,"Snow stance "+side+" layers="+layers);
+                level.setBlock(front.above(),Blocks.STONE.defaultBlockState(),2);
+                require(com.cawfee83.mad_core.navigation.MailboxAccess.front(level,post)==null,"blocked headroom");
+                level.setBlock(front.above(),Blocks.AIR.defaultBlockState(),2);
+            }
+            level.setBlock(front,Blocks.WATER.defaultBlockState(),2);
+            require(com.cawfee83.mad_core.navigation.MailboxAccess.front(level,post)==null,"flooded stance");
+        }
+        System.out.println("MAD_QA_MAILBOX_SNOW_PASSED");
+        helper.succeed();
     }
 
     @GameTest(template="order_lab",timeoutTicks=200)
