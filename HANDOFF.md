@@ -2,6 +2,9 @@
 
 ## Resume here
 
+0.1.98 • Line up before snowy jumps and route around diagonal or too-high snow climbs. Test in Workshop after CI.
+
+
 0.1.97 • Show free warehouse slots and occupied shelf fractions without overlapping footer. Test in Workshop after CI.
 
 

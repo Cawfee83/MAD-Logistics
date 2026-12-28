@@ -258,6 +258,37 @@ public final class Courier extends PathfinderMob {
         if(l.getBlockCollisions(this,getBoundingBox().expandTowards(dx,0,dz)).iterator().hasNext())return;
         getMoveControl().setWantedPosition(center.x,center.y,center.z,Math.min(speed,.8));
     }
+    // Snow can be at the path node or directly beneath it, depending on depth.
+    private static int snowDepth(Level world,BlockPos node){
+        if(!world.hasChunkAt(node))return 0;
+        var state=world.getBlockState(node);
+        if(!state.is(Blocks.SNOW))state=world.getBlockState(node.below());
+        return state.is(Blocks.SNOW)?state.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS):0;
+    }
+    private static double snowFloor(Level world,BlockPos node,int layers){
+        return node.getY()+(world.getBlockState(node).is(Blocks.SNOW)?0:-1)+(layers-1)/8.0;
+    }
+    private void guideSnowRise(ServerLevel world,double speed){
+        if(!onGround()||isSleeping()||isPassenger())return;
+        var path=getNavigation().getPath();
+        if(path==null||path.isDone())return;
+        var next=path.getNextNodePos();
+        var here=blockPosition();
+        int dx=next.getX()-here.getX(),dz=next.getZ()-here.getZ();
+        if(Math.abs(dx)+Math.abs(dz)!=1||next.getY()<getY()+.45||!world.hasChunkAt(next))return;
+        int layers=snowDepth(world,next);
+        if(layers==0&&snowDepth(world,here)==0)return;
+        double landing=layers==0?next.getY():snowFloor(world,next,layers);
+        if(landing-getY()<.55)return;
+        // Align on the lower tile before the jump so shoulders miss the inside corner.
+        double x=here.getX()+.5,z=here.getZ()+.5;
+        double offset=dx==0?x-getX():z-getZ();
+        if(Math.abs(offset)>.12){
+            getMoveControl().setWantedPosition(x,getY(),z,Math.min(.75,speed));
+        }else{
+            getMoveControl().setWantedPosition(x+dx,landing,z+dz,speed);
+        }
+    }
     private BlockPos avoidNode;
     private long avoidUntil;
     // Change the next search only after actual failure. Never exclude the
@@ -286,7 +317,17 @@ public final class Courier extends PathfinderMob {
                             var next=out[i];
                             if(next.y>from.y){
                                 var floor=new BlockPos(next.x,next.y-1,next.z);
-                                if(!world.hasChunkAt(floor)||!Stroll.canStep(from.y,next.y,
+                                if(!world.hasChunkAt(floor))continue;
+                                var a=new BlockPos(from.x,from.y,from.z);
+                                var b=floor.above();
+                                int bottom=snowDepth(world,a),top=snowDepth(world,b);
+                                if(top!=0||bottom!=0){
+                                    if(next.x!=from.x&&next.z!=from.z)continue;
+                                    double rise=(top==0?next.y:snowFloor(world,b,top))
+                                        -(bottom==0?from.y:snowFloor(world,a,bottom));
+                                    if(rise>1.2)continue;
+                                }
+                                if(!Stroll.canStep(from.y,next.y,
                                     stackedSupply(world.getBlockState(floor))))continue;
                             }
                             out[kept++]=next;
@@ -315,7 +356,7 @@ public final class Courier extends PathfinderMob {
             }
             @Override public void tick(){
                 super.tick();
-                if(world instanceof ServerLevel server){guideFarmCorner(server,speedModifier);guideDoor(server,speedModifier);}
+                if(world instanceof ServerLevel server){guideSnowRise(server,speedModifier);guideFarmCorner(server,speedModifier);guideDoor(server,speedModifier);}
             }
         };
     }
