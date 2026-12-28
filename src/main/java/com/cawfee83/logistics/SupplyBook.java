@@ -665,7 +665,7 @@ final class SupplyBook {
                     ||!existing.id.equals(box.tickets[existing.slot])||box.drafting[existing.slot])continue;
                 var list=box.notes[existing.slot];
                 if(list==null||!list.key.equals(extra.key)||list.lines.size()+extra.lines.size()>256)continue;
-                list.lines.addAll(extra.snapshot().lines);
+                list.mergePaper(extra);
                 list.revision++;
                 existing.retry=existing.nextSupplier=0;
                 box.write(arriving.slot,null);

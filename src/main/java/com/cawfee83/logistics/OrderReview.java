@@ -10,6 +10,8 @@ import net.minecraft.world.item.ItemStack;
 final class OrderReview {
     private final List<ItemStack> goods;
     private final WorkerDemand.Inbox budget;
+    // One live budget per supply across every slot and merged board line.
+    private final java.util.Map<Object,Integer> remaining=new java.util.HashMap<>();
     OrderReview(List<ItemStack> goods){
         this.goods=goods;
         budget=new WorkerDemand.Inbox(goods.size());
@@ -43,7 +45,13 @@ final class OrderReview {
             if(live>=0){
                 if(reserve!=null)for(int k=0;k<keep.length;k++)
                     keep[k]=WorkerDemand.remaining(line.keep[k],reserve.applyAsInt(line.options.get(k).getItem()),false);
-                int need=apply(live,line.options,line.value,keep);
+                Object group=switch(key){
+                    case "compost","legacy","pig_feed","chicken_feed" -> key;
+                    default -> line.options.getFirst().getItem();
+                };
+                var available=remaining.get(group);
+                int need=available==null?apply(live,line.options,line.value,keep):available;
+                remaining.put(group,Math.max(0,need-left));
                 left=WorkerDemand.remaining(left,need,false);
                 // Without a fresh reserve snapshot avoid repeatedly spending the same inbox on Keep.
                 if(reserve==null)keep=line.keep;

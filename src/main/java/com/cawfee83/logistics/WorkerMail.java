@@ -134,46 +134,60 @@ public final class WorkerMail {
         for(int i=0;i<amounts.length;i++){
             var choices=rows.get(i);
             if(choices.isEmpty()||amounts[i]<=0||choices.stream().anyMatch(ItemStack::isEmpty))return false;
-            int slot=papers.slot(choices.getFirst());
-            if(trim!=(slot>=0))continue;
-            var line=new OrderNote(key,amounts[i],choices,
-                choices.stream().mapToInt(ItemStack::getCount).toArray(),new int[choices.size()]);
-            int cap=Integer.MAX_VALUE;
-            if(trim){
-                var prior=papers.prior(slot,choices.getFirst());
-                cap=(int)Math.min(Integer.MAX_VALUE,(long)prior.need(0)*line.value[0]);
-            }
-            int live=inbox.apply(line.remaining,line.options,line.value,line.keep);
-            line.remaining=WorkerDemand.remaining(cap,live,!trim);
-            if(line.done())continue;
-            papers.add(slot,line);
+            papers.allocate(new OrderNote(key,amounts[i],choices,
+                choices.stream().mapToInt(ItemStack::getCount).toArray(),new int[choices.size()]),inbox,trim,!trim);
         }
         return trim?papers.trim():papers.submit(post);
     }
     // Each slot is a separate trip. Existing papers may shrink, but new lines
     // only go onto an unused paper when the worker is physically at the box.
-    private static final class Papers {
+    static final class Papers {
         final Mailbox.Post box;
         final String key;
-        final OrderNote[] retained;
+        final OrderNote[] notes,retained;
+        final boolean[] drafting;
         int free=-1;
         OrderNote fresh;
         Papers(Mailbox.Post box,String key){
-            this.box=box;this.key=key;
-            retained=new OrderNote[box.notes.length];
-            for(int i=0;i<box.notes.length;i++)if(!box.drafting[i]&&box.notes[i]==null){free=i;break;}
+            this(box,key,box.notes,box.drafting);
+        }
+        Papers(Mailbox.Post box,String key,OrderNote[] notes,boolean[] drafting){
+            this.box=box;this.key=key;this.notes=notes;this.drafting=drafting;
+            retained=new OrderNote[notes.length];
+            for(int i=0;i<notes.length;i++)if(!drafting[i]&&notes[i]==null){free=i;break;}
         }
         boolean owns(int i){
-            return !box.drafting[i]&&box.notes[i]!=null&&key.equals(box.notes[i].key);
+            return notes[i]!=null&&WorkerDemand.owns(notes[i].key,key,drafting[i]);
         }
-        int slot(ItemStack sample){
-            for(int i=0;i<box.notes.length;i++)if(owns(i)&&prior(i,sample)!=null)return i;
-            return -1;
-        }
-        OrderNote prior(int slot,ItemStack sample){
-            if(slot>=0)for(var line:box.notes[slot].lines)
-                if(line.remaining>0&&line.index(sample)==0)return line;
-            return null;
+        // A ticket stays outstanding through pickup and travel. Only physical
+        // delivery lowers remaining, at which point the inbox supplies the credit.
+        void allocate(OrderNote demand,OrderReview inbox,boolean trim,boolean offer){
+            int live=inbox.apply(demand.remaining,demand.options,demand.value,demand.keep);
+            var main=demand.options.getFirst();
+            boolean single=key.equals("pig_feed")||key.equals("chicken_feed")||key.equals("compost")||key.equals("legacy");
+            boolean pending=false;
+            for(int i=0;i<notes.length&&live>0;i++){
+                if(!owns(i))continue;
+                for(var old:notes[i].lines){
+                    if(old.remaining<=0||!single&&old.index(main)!=0)continue;
+                    int covered=Math.min(live,old.remaining);
+                    if(covered==0)break;
+                    if(trim){
+                        int delivered=old.total-old.remaining;
+                        var row=new OrderNote(key,delivered+covered,demand.options,demand.value,demand.keep);
+                        row.remaining=covered;
+                        add(i,row);
+                    }
+                    live-=covered;
+                    pending=true;
+                    // A local reserve applies once across the outstanding papers.
+                    Arrays.fill(demand.keep,0);
+                }
+            }
+            if(!offer||live<=0)return;
+            long batch=(long)((main.getMaxStackSize()+1)/2)*demand.value[0];
+            if(pending&&live<batch)return;
+            add(-1,new OrderNote(key,live,demand.options,demand.value,demand.keep));
         }
         void add(int slot,OrderNote line){
             if(slot<0){
@@ -212,12 +226,11 @@ public final class WorkerMail {
         if(p==null||!p.getBlockPos().equals(address)||key.isBlank()||items.isEmpty()
             ||items.size()!=quantities.length||items.getFirst().isEmpty()||quantities[0]<=0)return false;
         var papers=new Papers(p,key);
+        var inbox=new OrderReview(p.in.getItems());
         for(int i=0;i<items.size();i++){
             var item=items.get(i);
             if(item.isEmpty()||quantities[i]<=0)return false;
-            if(papers.slot(item)>=0)continue;
-            if(papers.fresh==null)papers.fresh=new OrderNote(key,quantities[i],List.of(item),new int[]{1},new int[]{0});
-            else if(!papers.fresh.add(item,quantities[i]))return false;
+            papers.allocate(new OrderNote(key,quantities[i],List.of(item),new int[]{1},new int[]{0}),inbox,false,true);
         }
         return papers.submit(post);
     }
@@ -228,27 +241,11 @@ public final class WorkerMail {
         if(p==null||!p.getBlockPos().equals(address)||key.isBlank()||total<=0||choices.isEmpty()
             ||choices.size()!=values.length||values.length!=keep.length)return false;
         for(int i=0;i<values.length;i++)if(values[i]<=0||keep[i]<0||choices.get(i).isEmpty())return false;
-        int slot=-1;
-        for(int i=0;i<p.notes.length;i++){
-            var old=p.notes[i];
-            if(old==null){if(slot<0&&!p.drafting[i])slot=i;continue;}
-            // Refill requests share one outstanding balance across all foods.
-            if(key.equals("pig_feed")&&old.key.equals(key))return false;
-            if(old.key.equals(key)||old.key.equals("legacy")&&key.equals("compost")){
-                boolean changed=!key.equals(old.key)||old.options.size()!=choices.size();
-                for(var x:choices)if(old.index(x)<0)changed=true;
-                if(!MailSignal.revise(p.phases[i],old.remaining,changed?0:total,false,false))return false;
-                slot=i;break;
-            }
-        }
-        if(slot<0)return false;
-        var note=new OrderNote(key,total,choices,values,keep);
-        if(p.notes[slot]==null&&p.defer(note))return false;
-        if(post){
-            if(p.notes[slot]==null)p.write(slot,note);
-            else revise(p,slot,p.notes[slot].key,note);
-        }
-        return true;
+        var papers=new Papers(p,key);
+        // Old compost papers predate named ownership. Let them finish before switching.
+        if(key.equals("compost"))for(var old:p.notes)if(old!=null&&old.key.equals("legacy"))return false;
+        papers.allocate(new OrderNote(key,total,choices,values,keep),new OrderReview(p.in.getItems()),false,true);
+        return papers.submit(post);
     }
     /** Invalidate the ticket just like manual cancellation. The warehouse releases
      * both runners and returns packed goods. No inbox or player paper is touched. */
@@ -291,12 +288,13 @@ public final class WorkerMail {
     static void review(BlockEntity worker,String key,ToIntFunction<Item> deficit,ToIntFunction<Item> reserve){
         var p=find(worker);
         if(p==null)return;
+        var review=new OrderReview(p.in.getItems());
         for(int slot=0;slot<p.notes.length;slot++){
             var old=p.notes[slot];
             if(old==null)continue;
             String owner="compost".equals(key)&&"legacy".equals(old.key)?"legacy":key;
             if(!WorkerDemand.owns(old.key,owner,p.drafting[slot]))continue;
-            var next=new OrderReview(p.in.getItems()).reduce(old,owner,false,deficit,reserve);
+            var next=review.reduce(old,owner,false,deficit,reserve);
             if(!sameOrder(old,next))revise(p,slot,owner,next);
         }
     }
@@ -348,11 +346,8 @@ public final class WorkerMail {
         for(int i=-1;i<16;i++){
             var item=i<0?Items.WHEAT:DyeItem.byColor(DyeColor.byId(i));
             var sample=new ItemStack(item);
-            int slot=papers.slot(sample);
-            var prior=papers.prior(slot,sample);
-            int left=prior==null?0:prior.remaining;
-            int want=i<0?(left>0?wheat:order):dyes[i];
-            if(want<=0&&left==0)continue;
+            int want=i<0?wheat:dyes[i];
+            if(want<=0)continue;
             List<ItemStack> alternatives=i<0?List.of():flowers.get(i);
             var options=new ArrayList<ItemStack>();
             options.add(sample);
@@ -365,13 +360,7 @@ public final class WorkerMail {
                 want-=keep[0];
             }
             for(int k=1;k<values.length;k++)values[k]=options.get(k).getCount();
-            want=inbox.apply(want,options,values,keep);
-            if(prior!=null)want=Math.min(left,want);
-            if(want<=0)continue;
-            int credit=prior==null?0:Math.min(Integer.MAX_VALUE-want,prior.total-left);
-            var row=new OrderNote("sheep_feed",want+credit,options,values,keep);
-            row.remaining=want;
-            papers.add(slot,row);
+            papers.allocate(new OrderNote("sheep_feed",want,options,values,keep),inbox,true,i>=0||order>0);
         }
         papers.trim();
         return papers.submit(post);

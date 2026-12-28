@@ -103,6 +103,19 @@ final class OrderNote {
         }
         return 0;
     }
+    // Consolidate only after the courier brings the new paper to the board.
+    void mergePaper(OrderNote extra){
+        for(var row:extra.snapshot().lines){
+            var match=lines.stream().filter(old->old.remaining>0
+                &&old.options.size()==row.options.size()&&Arrays.equals(old.value,row.value)
+                &&Arrays.stream(row.keep).allMatch(n->n==0)
+                &&(long)old.total+row.total<=Integer.MAX_VALUE
+                &&java.util.stream.IntStream.range(0,row.options.size()).allMatch(k->old.index(row.options.get(k))==k))
+                .findFirst().orElse(null);
+            if(match==null)lines.add(row);
+            else{match.total+=row.total;match.remaining+=row.remaining;}
+        }
+    }
     OrderNote snapshot(){
         var first=copyLine();
         for(int i=1;i<lines.size();i++)first.lines.add(lines.get(i).copyLine());

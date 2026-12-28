@@ -8,6 +8,33 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 
 final class SupplyCheck {
+    private static void checkRepeatOrders(){
+        var food=List.of(new ItemStack(Items.BEEF),new ItemStack(Items.CHICKEN));
+        for(String key:List.of("guardian_food","cow_feed","pig_feed","chicken_feed","sheep_feed","farmer","forestry_supplies","mine_supplies","compost")){
+            var first=new OrderNote(key,64,food,new int[]{1,1},new int[2]);
+            first.apply(food.get(1),32);
+            var slots=new OrderNote[]{first,null,OrderNote.plain(food.getFirst()),null};
+            var draft=new boolean[4];
+            var papers=new WorkerMail.Papers(null,key,slots,draft);
+            papers.allocate(new OrderNote(key,48,food,new int[]{1,1},new int[2]),new OrderReview(List.of()),false,true);
+            assert papers.fresh==null;
+            papers.allocate(new OrderNote(key,64,food,new int[]{1,1},new int[2]),new OrderReview(List.of(food.getFirst())),false,true);
+            assert papers.fresh==null;
+            papers.allocate(new OrderNote(key,64,food,new int[]{1,1},new int[2]),new OrderReview(List.of()),false,true);
+            assert papers.fresh.remaining==32&&first.remaining==32&&first.total==64;
+            slots[1]=papers.fresh;
+            var repeat=new WorkerMail.Papers(null,key,slots,draft);
+            repeat.allocate(new OrderNote(key,64,food,new int[]{1,1},new int[2]),new OrderReview(List.of()),true,true);
+            assert repeat.fresh==null&&repeat.retained[0].remaining==32&&repeat.retained[1].remaining==32;
+            var review=new OrderReview(List.of(food.getFirst().copyWithCount(8)));
+            assert review.reduce(first,key,false,i->48,null).remaining==32;
+            assert review.reduce(slots[1],key,false,i->48,null).remaining==8;
+            first.mergePaper(slots[1]);
+            assert first.lines.size()==1&&first.remaining==64&&first.total==96;
+            first.apply(food.get(0),64);
+            assert first.done();
+        }
+    }
     private static void checkMixedLoads(){
         var meats=List.of(new ItemStack(Items.BEEF),new ItemStack(Items.CHICKEN),
             new ItemStack(Items.MUTTON),new ItemStack(Items.PORKCHOP));
@@ -142,6 +169,7 @@ final class SupplyCheck {
         checkRefills();
         checkAutomaticBatches();
         checkMixedLoads();
+        checkRepeatOrders();
         var carrots=new ItemStack(Items.CARROT);
         var potatoes=new ItemStack(Items.POTATO);
         var wheat=new ItemStack(Items.WHEAT);
