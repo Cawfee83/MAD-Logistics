@@ -2,6 +2,8 @@
 
 ## Resume here
 
+0.1.100 • Use shared Cow Barn overview with dedicated job status and aligned stats. Check the overview at GUI scale 2 after CI.
+
 0.1.99 • Use MAD Core 0.1.48 snow navigation for Logistics workers. Test in Workshop after CI.
 
 

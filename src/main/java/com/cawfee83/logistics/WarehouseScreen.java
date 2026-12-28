@@ -30,7 +30,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         e.register(Logistics.CONSTRUCTION.get(),com.cawfee83.mad_core.construction.ConstructionScreen<HallConstruction>::new);
     }
     WarehouseScreen(WarehouseMenu m,Inventory inv,Component title){
-        super(m,inv,title);imageWidth=300;imageHeight=220;
+        super(m,inv,title);imageWidth=300;imageHeight=246;
     }
     @Override protected void init(){
         super.init();
@@ -68,6 +68,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
         Dashboard.frame(g,leftPos,topPos,imageWidth,imageHeight);
+        if(page==0)Dashboard.overview(g,leftPos,topPos);
     }
     private static final Look[] CREW={Look.PIP,Look.HAZEL,Look.JASPER,Look.CLOVER};
     private void courier(GuiGraphics g,int i,int x,int y,int w,int h,boolean full){
@@ -79,7 +80,7 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
         int n=menu.value(8),mask=menu.value(9);
         boolean on=menu.value(10)!=0;
         Dashboard.heading(g,font,Dashboard.Icon.CRATE,title.getString(),on,300);
-        Dashboard.footer(g,font,196,"Couriers "+Integer.bitCount(mask)+" / 4","Speed: "+Math.round(Warehouse.rate(menu.value(15))*100)+"%");
+        Dashboard.footer(g,font,222,"Couriers "+Integer.bitCount(mask)+" / 4","Speed: "+Math.round(Warehouse.rate(menu.value(15))*100)+"%");
         if(page==3){
             int count=menu.value(15);
             label(g,"Courier Movement",12,58,TEXT);
@@ -97,21 +98,28 @@ public final class WarehouseScreen extends AbstractContainerScreen<WarehouseMenu
             }
             return;
         }
-        if(n<0){label(g,"Warehouse partially unloaded",12,60,RED);return;}
+        if(n<0){
+            if(page==0)Dashboard.job(g,font,"Warehouse partially unloaded",RED);
+            else label(g,"Warehouse partially unloaded",12,60,RED);
+            return;
+        }
         if(page==0){
-            label(g,"Installed Double Chests",14,58,GOLD);
-            label(g,n+" / 32",236,58,TEXT);
-            bar(g,14,75,272,6,n/32.0,CYAN);
-            int free=n*54;for(int i=0;i<32;i++)free-=menu.value(16+i);
-            label(g,"Available Slots",14,96,TEXT);
-            label(g,free+" / "+(n*54),201,96,TEXT);
-            label(g,"Equipped Stations",14,118,TEXT);
-            label(g,Integer.bitCount(mask)+" / 4",236,118,GREEN);
-            if(mask==0)label(g,"Place paired chests facing the aisle.",14,157,MUTED);
-            else {
-                Dashboard.segments(g,14,140,Integer.bitCount(mask),4,19);
-                label(g,"See Couriers for current assignments.",14,166,MUTED);
-            }
+            int stations=Integer.bitCount(mask),free=n*54;
+            for(int i=0;i<32;i++)free-=menu.value(16+i);
+            label(g,"Courier stations",13,55,GOLD);
+            Dashboard.segments(g,13,72,stations,4,19);
+            label(g,"Installed double chests",13,104,TEXT);
+            label(g,n+" / 32",13,119,GREEN);
+            bar(g,13,136,148,9,n/32.0,GREEN);
+            Dashboard.stat(g,font,0,"Stations",stations+" / 4",GREEN);
+            Dashboard.stat(g,font,1,"Chests",n+" / 32",TEXT);
+            Dashboard.stat(g,font,2,"Free",free+" / "+(n*54),free==0?RED:GREEN);
+            Dashboard.stat(g,font,3,"Capacity",n*54,TEXT);
+            Dashboard.stat(g,font,5,"Used",n*54-free,TEXT);
+            Dashboard.progress(g,n==0?0:(n*54-free)/(54.0*n),GREEN);
+            label(g,"Storage used",179,152,MUTED);
+            Dashboard.job(g,font,!on?"No power":n==0?"Place paired chests facing the aisle.":
+                stations==0?"Equip a courier station.":free==0?"Storage full":"See Couriers for current assignments.",TEXT);
         }else if(page==1){
             for(int i=0;i<8;i++){
                 int dx=15+i%4*69,dy=56+i/4*69;
